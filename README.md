@@ -32,7 +32,7 @@
 <details><summary>Text version</summary>
 
 ```
-  █▀▀▄ ▄▀▀█   pq-doctor  0.20.0
+  █▀▀▄ ▄▀▀█   pq-doctor  0.20.1
   █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
   █       █   host · 11 layers checked
 
@@ -88,7 +88,7 @@
       rsa-sha2-256 (RSA, SSH host key): 1 row: ssh-server:ssh-server
       rsa-sha2-512 (RSA, SSH host key): 1 row: ssh-server:ssh-server
     Certificates:
-      localhost · RSA-2048 · expires 2036-12-03 (3645 days): https-local:https-on-this-box,
+      localhost · RSA-2048 · expires 2036-12-15 (3649 days): https-local:https-on-this-box,
         postgres:postgresql
   Post-quantum = key exchange (protects recorded traffic). Certificates and SSH host keys are still
   classical almost everywhere.
@@ -170,7 +170,7 @@ pq-doctor probe example.com ssh://git.example.com postgres://db.internal smtp://
 pq-doctor logs /var/log/nginx/pq.log
 
 # 5. Audit a whole Kubernetes cluster (or kubectl apply -f deploy/k8s/pq-doctor.yaml)
-helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.0 -n pq-doctor --create-namespace
+helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.1 -n pq-doctor --create-namespace
 ```
 
 ## Commands
@@ -259,7 +259,7 @@ Most fixes are upgrades rather than code changes: move to a distro with OpenSSL 
 The [composite action](https://fakiolinho.github.io/pq-doctor/guides/github-action/) installs a pinned pq-doctor and runs one command:
 
 ```yaml
-- uses: fakiolinho/pq-doctor@v0.20.0
+- uses: fakiolinho/pq-doctor@v0.20.1
   with:
     command: probe
     args: --strict --fix https://staging.example.com postgres://staging-db.internal

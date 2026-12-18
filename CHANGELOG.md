@@ -4,6 +4,20 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.20.1 - 2026-12-18
+
+### Added
+
+- **Signed apt and dnf repositories.** `apt-get install pq-doctor` and `dnf install pq-doctor` now work from the public Cloudsmith repository, with package-manager upgrades. The release workflow publishes each version and smoke-tests both repositories in clean Debian and Fedora containers.
+
+### Fixed
+
+- **Install documentation now matches the published channels.** winget is marked as awaiting Microsoft review, and the Kubernetes guide uses `pq-doctor cluster` until the krew plugin is published.
+
+### Changed
+
+- **krew manifest text.** The plugin description and caveats no longer contain command usage strings, following the krew review; the usage stays in the linked documentation.
+
 ## 0.20.0 - 2026-12-10
 
 ### Security
