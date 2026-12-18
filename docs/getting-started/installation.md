@@ -10,7 +10,7 @@ pq-doctor is a single binary with no runtime dependencies. Pick whichever instal
     curl -sSfL https://fakiolinho.github.io/pq-doctor/install.sh | sh
     ```
 
-    Picks the right binary, verifies it against `SHA256SUMS`, and installs to `/usr/local/bin` (with sudo if needed) or `~/.local/bin`, with [shell completions and the man page](#shell-completions-and-man-page) under the matching `share/`. Pin a version with `PQ_DOCTOR_VERSION=0.20.0` (`curl -sSfL https://fakiolinho.github.io/pq-doctor/install.sh | PQ_DOCTOR_VERSION=0.20.0 sh`), choose the directory with `PQ_DOCTOR_DIR`, or skip the completions and man page with `PQ_DOCTOR_NO_EXTRAS=1`. [Read the script](https://github.com/fakiolinho/pq-doctor/blob/main/install.sh) first if you like; it's short.
+    Picks the right binary, verifies it against `SHA256SUMS`, and installs to `/usr/local/bin` (with sudo if needed) or `~/.local/bin`, with [shell completions and the man page](#shell-completions-and-man-page) under the matching `share/`. Pin a version with `PQ_DOCTOR_VERSION=0.20.1` (`curl -sSfL https://fakiolinho.github.io/pq-doctor/install.sh | PQ_DOCTOR_VERSION=0.20.1 sh`), choose the directory with `PQ_DOCTOR_DIR`, or skip the completions and man page with `PQ_DOCTOR_NO_EXTRAS=1`. [Read the script](https://github.com/fakiolinho/pq-doctor/blob/main/install.sh) first if you like; it's short.
 
 === "Windows (PowerShell)"
 
@@ -50,19 +50,20 @@ pq-doctor is a single binary with no runtime dependencies. Pick whichever instal
 === "Debian / Ubuntu"
 
     ```bash
-    curl -sSfLO https://github.com/fakiolinho/pq-doctor/releases/latest/download/pq-doctor_amd64.deb
-    sudo apt install ./pq-doctor_amd64.deb
+    curl -1sLf 'https://dl.cloudsmith.io/public/fakiolinho/pq-doctor/setup.deb.sh' | sudo -E bash
+    sudo apt-get install pq-doctor
     ```
 
-    Use `arm64` instead of `amd64` on ARM servers. See [Packages](#packages) for exact file names.
+    Signed apt repository, x86_64 and arm64. `sudo apt-get upgrade` picks up new releases. See [Packages](#packages) for direct downloads without adding the repository.
 
 === "RHEL / Fedora / Rocky"
 
     ```bash
-    sudo dnf install https://github.com/fakiolinho/pq-doctor/releases/latest/download/pq-doctor.x86_64.rpm
+    curl -1sLf 'https://dl.cloudsmith.io/public/fakiolinho/pq-doctor/setup.rpm.sh' | sudo -E bash
+    sudo dnf install pq-doctor
     ```
 
-    Use `aarch64` instead of `x86_64` on ARM servers.
+    Signed dnf repository, x86_64 and aarch64. `sudo dnf upgrade pq-doctor` picks up new releases. See [Packages](#packages) for direct downloads without adding the repository.
 
 === "FreeBSD"
 
@@ -99,7 +100,9 @@ Every release has `.deb` and `.rpm` packages for x86_64 and arm64. They install 
 
 For a stable "latest" link without the version number, each release also carries `pq-doctor_amd64.deb`, `pq-doctor_arm64.deb`, `pq-doctor.x86_64.rpm` and `pq-doctor.aarch64.rpm`.
 
-The packages aren't GPG-signed yet. Their checksums are in `SHA256SUMS` and they carry build provenance (`gh attestation verify`). `apt install ./file.deb` and `dnf install ./file.rpm` accept them as they are.
+The apt and dnf repositories are hosted on Cloudsmith and signed; the setup commands above install the repository key and configuration, then `apt-get` or `dnf` handles upgrades.
+
+A direct `.deb` or `.rpm` download isn't GPG-signed. Its checksum is in `SHA256SUMS`, and it carries build provenance (`gh attestation verify`); `apt install ./file.deb` and `dnf install ./file.rpm` accept it as a local package.
 
 ## Prebuilt binaries
 
@@ -150,7 +153,7 @@ COPY --from=ghcr.io/fakiolinho/pq-doctor:latest /usr/local/bin/pq-doctor /usr/lo
 `pq-doctor k8s` as a weekly CronJob with read-only RBAC (or namespaced, OpenShift, service-mesh and node DaemonSet modes), from the OCI chart on ghcr.io, signed with cosign:
 
 ```bash
-helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.0 -n pq-doctor --create-namespace
+helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.1 -n pq-doctor --create-namespace
 ```
 
 The chart's version is the pq-doctor release it installs. See [Kubernetes](../guides/kubernetes.md#install-with-helm) for the modes, pushing reports to a fleet server and verifying the chart.
