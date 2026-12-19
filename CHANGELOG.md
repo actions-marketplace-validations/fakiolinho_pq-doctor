@@ -4,6 +4,8 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-19
+
 ### Added
 
 - **Launch post: the 2027 PQC target.** Added a blog post on Microsoft's accelerated end-of-2027 target, why runtime evidence matters, crypto-agility, and how pq-doctor complements enterprise exposure-management inventories.
