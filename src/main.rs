@@ -6,6 +6,7 @@ mod cbom;
 mod cert;
 mod cloud;
 mod cluster;
+mod code;
 mod diff;
 mod docker;
 mod ecs;
@@ -587,6 +588,9 @@ impl Cli {
                     }
                     | Cmd::Pcap {
                         rows, judge, wait, ..
+                    }
+                    | Cmd::Audit {
+                        rows, judge, wait, ..
                     },
                 ),
                 _,
@@ -626,6 +630,14 @@ impl Cli {
             }
             (Some(Cmd::Merge { judge, cbom, .. }), _) => {
                 self.cbom = *cbom;
+                self.strict = judge.strict;
+                self.min_coverage = judge.min_coverage;
+                (None, None, None, None)
+            }
+            (Some(Cmd::Code { rows, judge, .. }), _) => {
+                self.cbom = rows.cbom;
+                self.brief = rows.brief;
+                self.fix = rows.fix;
                 self.strict = judge.strict;
                 self.min_coverage = judge.min_coverage;
                 (None, None, None, None)
@@ -681,6 +693,14 @@ impl Cli {
             return Err(top.clone().error(
                 ErrorKind::ArgumentConflict,
                 "--cbom is an output format of its own; drop --json/--format",
+            ));
+        }
+        if matches!(self.command, Some(Cmd::Code { diff: true, .. }))
+            && (self.format() != Format::Table || self.cbom)
+        {
+            return Err(top.clone().error(
+                ErrorKind::ArgumentConflict,
+                "`pq-doctor code --diff` prints a unified diff; use table output without --cbom",
             ));
         }
         if self.sign_key.is_some() {
@@ -1200,6 +1220,42 @@ enum Cmd {
         /// Exit with status 2 if any new row isn't PQ ready or any row regressed (got worse than BEFORE).
         #[arg(long)]
         fail_on_new: bool,
+    },
+    /// Audit a Laravel/PHP repository's source code for post-quantum gaps: TLS pins, database TLS, outbound HTTP and PQ crypto libraries. Read-only and offline.
+    #[command(display_order = 23)]
+    Code {
+        /// Repository or directory to scan
+        #[arg(default_value = ".", value_name = "PATH")]
+        path: PathBuf,
+        /// Print a unified diff of the safe fixes without changing files
+        #[arg(long, conflicts_with = "write")]
+        diff: bool,
+        /// Apply the safe fixes to files in the repository (database sslmode and OpenSSL group lists)
+        #[arg(long)]
+        write: bool,
+        #[command(flatten)]
+        rows: Rows,
+        #[command(flatten)]
+        judge: MergeJudge,
+    },
+    /// Audit a project end to end: source code (Laravel/PHP), this host (unless --no-host) and optional targets, in one report and fix plan.
+    #[command(display_order = 24)]
+    Audit {
+        /// Repository or source directory to scan
+        #[arg(default_value = ".", value_name = "PATH")]
+        path: PathBuf,
+        /// Also probe this endpoint (repeatable): host[:port], https://, ssh://, postgres://, ...
+        #[arg(long = "target", value_name = "TARGET")]
+        targets: Vec<String>,
+        /// Skip the local host audit (source code and --target endpoints only)
+        #[arg(long)]
+        no_host: bool,
+        #[command(flatten)]
+        rows: Rows,
+        #[command(flatten)]
+        judge: Judge,
+        #[command(flatten)]
+        wait: Wait,
     },
     /// Print a shell completion script: bash, zsh, fish, powershell or elvish (see the install docs for where it goes).
     #[command(display_order = 19)]
@@ -1796,6 +1852,35 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
             }
         }
         Some(Cmd::App { packages, .. }) => plan::files_only(&ctx, "app", &paths(packages)),
+        Some(Cmd::Code { path, .. }) => plan::files_only(&ctx, "code", &[path]),
+        Some(Cmd::Audit {
+            path,
+            targets,
+            no_host,
+            ..
+        }) => {
+            let mut p = if *no_host {
+                plan::files_only(&ctx, "audit", &[path])
+            } else {
+                let mut p = plan::scan(&ctx, "audit");
+                p.reads.push(format!(
+                    "{}: Laravel/PHP source files (PHP, composer.json/lock, openssl*.cnf)",
+                    path.display()
+                ));
+                p
+            };
+            p.command = "audit".into();
+            if *no_host {
+                p.reads = vec![format!(
+                    "{}: Laravel/PHP source files (PHP, composer.json/lock, openssl*.cnf)",
+                    path.display()
+                )];
+            }
+            for t in targets {
+                p.outbound.push(format!("{t}: probe (audit --target)"));
+            }
+            p
+        }
         Some(Cmd::Verify { pack, .. }) => plan::verify(&ctx, pack),
         Some(Cmd::VerifyReport { file, .. }) => {
             plan::files_only(&ctx, "verify-report", &[file.as_path()])
@@ -3285,6 +3370,98 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
             drop(spin);
             let scan = scan?;
             emit(&cli, "app", scan.findings, &scan.footer, &heal::Os::Remote)
+        }
+        Some(Cmd::Code {
+            path, diff, write, ..
+        }) => {
+            let spin = progress::start("Auditing source code", spin_color(cli.color));
+            let scan = code::scan(path);
+            drop(spin);
+            let mut scan = scan?;
+            if *diff {
+                let out = if scan.fixes.is_empty() {
+                    "No safe fixes found.\n".to_string()
+                } else {
+                    code::render_diff(&scan.fixes)
+                };
+                cli.deliver(&out)?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mut note = String::new();
+            if *write {
+                if scan.fixes.is_empty() {
+                    note = "No safe fixes to apply.".into();
+                } else {
+                    let n = scan.fixes.len();
+                    let changed = code::apply_fixes(&scan.root, &scan.fixes)?;
+                    note = format!(
+                        "Applied {n} safe fix(es) in {} file(s): {}.",
+                        changed.len(),
+                        changed.join(", ")
+                    );
+                    let spin = progress::start("Re-auditing source code", spin_color(cli.color));
+                    let rescanned = code::scan(&scan.root);
+                    drop(spin);
+                    scan = rescanned?;
+                }
+            }
+            if cli.wants_default_asset() {
+                if let Some(name) = scan.root.file_name().and_then(|n| n.to_str()) {
+                    cli.default_asset(Some(name.to_string()));
+                }
+            }
+            let mut footer = scan.footer.clone();
+            if !note.is_empty() {
+                footer.push('\n');
+                footer.push_str(&note);
+            }
+            emit(&cli, "code", scan.findings, &footer, &heal::Os::Remote)
+        }
+        Some(Cmd::Audit {
+            path,
+            targets,
+            no_host,
+            ..
+        }) => {
+            let mut findings = Vec::new();
+            let mut footers: Vec<String> = Vec::new();
+            if !*no_host {
+                let (mut host_findings, host_footer) = scan_host(&cli, timeout)?;
+                report::assign_sections(&mut host_findings);
+                findings.extend(host_findings);
+                footers.push(host_footer);
+            }
+            let code_scan = code::scan(path)?;
+            if code_scan.php_files > 0 {
+                findings.extend(code_scan.findings.clone());
+                footers.push(code_scan.footer.clone());
+                if *no_host && cli.wants_default_asset() {
+                    if let Some(name) = code_scan.root.file_name().and_then(|n| n.to_str()) {
+                        cli.default_asset(Some(name.to_string()));
+                    }
+                }
+            }
+            if !targets.is_empty() {
+                let mut parsed = Vec::new();
+                for t in targets {
+                    match target::parse_target(t) {
+                        Ok(x) => parsed.push(x),
+                        Err(e) => findings.push(Finding::new(
+                            t.clone(),
+                            Status::Unknown,
+                            format!("{e:#}"),
+                        )),
+                    }
+                }
+                let why = net::Why::Target("audit target");
+                net::refuse_targets(parsed.iter().map(|t| (t.host.as_str(), t.port)), why)?;
+                net::set_purpose(why);
+                let spin = progress::start("Probing", spin_color(cli.color));
+                findings.extend(target::probe_all(&parsed, timeout, 16));
+                drop(spin);
+            }
+            let footer = footers.join("\n");
+            emit(&cli, "audit", findings, &footer, &heal::Os::detect())
         }
     }
 }

@@ -18,7 +18,7 @@ jobs:
   pq:
     runs-on: ubuntu-latest
     steps:
-      - uses: fakiolinho/pq-doctor@v0.22.0
+      - uses: fakiolinho/pq-doctor@v0.24.0
         with:
           command: probe
           args: --format sarif -o pq.sarif --strict https://shop.example.com https://api.example.com
@@ -39,30 +39,51 @@ the job red.
 
 | Input | Default | What it does |
 |---|---|---|
-| `command` | `scan` | The pq-doctor command: `scan`, `probe`, `k8s`, `pcap`, `docker`, `cloud`, `merge`, ... |
+| `command` | `scan` | The pq-doctor command: `scan`, `code`, `probe`, `k8s`, `pcap`, `docker`, `cloud`, `merge`, ... |
 | `args` | `--strict --fix` for `scan`, empty otherwise | Arguments for that command, as one shell string |
-| `version` | action tag | Version to install, for example `0.22.0`. Defaults to the version in the action ref, or the latest release when the ref isn't a version tag |
+| `version` | action tag | Version to install, for example `0.24.0`. Defaults to the version in the action ref, or the latest release when the ref isn't a version tag |
 | `install-dir` | runner temp | Where to install the binary |
 | `install-only` | `false` | Install pq-doctor and skip running a command, for a later shell step |
 
 ## Scan this machine on a schedule
 
 ```yaml
-      - uses: fakiolinho/pq-doctor@v0.22.0
+      - uses: fakiolinho/pq-doctor@v0.24.0
         with:
           command: scan
           args: --min-coverage 80 --fix
-          version: 0.22.0
+          version: 0.24.0
 ```
 
 Start with `--min-coverage` and raise it as rows turn green; switch to
 `--strict` when nothing is left. Both exit **2** on failure and **3** when there
 was nothing to judge.
 
+## Audit source code (Laravel/PHP)
+
+`pq-doctor code` emits SARIF locations pointing at the real PHP/Composer/config lines, so alerts show inline in GitHub code scanning:
+
+```yaml
+      - uses: actions/checkout@v4
+      - uses: fakiolinho/pq-doctor@v0.24.0
+        with:
+          command: code
+          args: . --strict --format sarif -o pq-code.sarif
+
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: pq-code.sarif
+          category: pq-doctor-code
+```
+
+For a non-blocking first run, omit `--strict`, or use `--min-coverage 0`. `--diff` prints the safe fixes as a unified diff, and `--write` applies them in the workspace (useful before a commit or PR).
+
 ## Probe a list of endpoints
 
 ```yaml
-      - uses: fakiolinho/pq-doctor@v0.22.0
+      - uses: fakiolinho/pq-doctor@v0.24.0
         with:
           command: probe
           args: --file endpoints.txt --cbom -o cbom.json
@@ -77,7 +98,7 @@ The action runs one command with arguments; it can't pipe `docker save` into
 `pq-doctor image`. Install first, then use a shell step:
 
 ```yaml
-      - uses: fakiolinho/pq-doctor@v0.22.0
+      - uses: fakiolinho/pq-doctor@v0.24.0
         with:
           install-only: "true"
       - run: docker save my-app:${{ github.sha }} | pq-doctor image - --strict
@@ -92,7 +113,7 @@ jobs:
   pq:
     permissions:
       contents: write
-    uses: fakiolinho/pq-doctor/.github/workflows/pq-badge.yml@v0.22.0
+    uses: fakiolinho/pq-doctor/.github/workflows/pq-badge.yml@v0.24.0
     with:
       targets: https://shop.example.com https://api.example.com
 ```
@@ -103,9 +124,9 @@ jobs:
 
 ## Pinning
 
-`uses: fakiolinho/pq-doctor@v0.22.0` pins the action to the release tag. For a
+`uses: fakiolinho/pq-doctor@v0.24.0` pins the action to the release tag. For a
 fully immutable pin, use the tag's commit SHA. `version` pins the binary; it
-defaults to the version in the action ref (`v0.22.0` installs `0.22.0`), so the
+defaults to the version in the action ref (`v0.24.0` installs `0.24.0`), so the
 action ref and the binary stay in lockstep. Set `version` explicitly when the
 action ref isn't a version tag (a branch or a commit SHA).
 

@@ -33,7 +33,7 @@
 <details><summary>Text version</summary>
 
 ```
-  █▀▀▄ ▄▀▀█   pq-doctor  0.22.0
+  █▀▀▄ ▄▀▀█   pq-doctor  0.24.0
   █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
   █       █   host · 11 layers checked
 
@@ -171,7 +171,7 @@ pq-doctor probe example.com ssh://git.example.com postgres://db.internal smtp://
 pq-doctor logs /var/log/nginx/pq.log
 
 # 5. Audit a whole Kubernetes cluster (or kubectl apply -f deploy/k8s/pq-doctor.yaml)
-helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.22.0 -n pq-doctor --create-namespace
+helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.24.0 -n pq-doctor --create-namespace
 ```
 
 ## Commands
@@ -193,6 +193,8 @@ helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.22.
 | `pq-doctor cloud aws\|gcp\|azure` | An AWS account, Google Cloud project or Azure subscription: every load balancer, CDN, API and app front end's TLS policy (PQ or not) and the managed certificates. Runs the cloud's CLI with `--online`, or reads its saved JSON. |
 | `pq-doctor pcap <files>` | Reads a packet capture (tcpdump, Wireshark) and gives a verdict per TLS and SSH connection: for phones, TVs, IoT devices and payment terminals that can't run pq-doctor. Says whether the client or the server wasn't ready. |
 | `pq-doctor app <packages>` | Reads a mobile app package (APK, AAB, IPA or `.app`) locally: the TLS stacks it ships or relies on, whether each can offer ML-KEM, and what holds it back (minimum OS, old bundled libraries, plain-HTTP exceptions). |
+| `pq-doctor code <path>` | Audits a Laravel/PHP repository's source code for post-quantum gaps: TLS protocol/group pins, `sslmode` defaults, outbound HTTP call sites and PQ crypto use. Auto-finds the repo root; `--diff`/`--write` offer safe fixes; SARIF locations point at real lines. |
+| `pq-doctor audit <path>` | Runs source-code, host and `--target` probe checks together in one report and fix plan (`--no-host` for code + targets only). |
 | `pq-doctor logs <files>` | Reads access logs that record the key-exchange group and reports the share of connections that were PQ. |
 | `pq-doctor verify <pack.zip>` | Checks a signed evidence pack offline (the `jackline-control-evidence-pack/1` format, as exported by Jackline Control): the Ed25519 signature (and an ML-DSA-65 co-signature when present), the signer with `--key`, and every file's size and SHA-256. Names every changed, missing or added file; exits 2 if the pack doesn't verify. |
 | `pq-doctor verify-report <report.json>` | Checks a signed `--json` report offline: Ed25519 signature, optional ML-DSA-65 co-signature, and the signer with `--key`. Sign reports with `--sign-key`; `merge` reports each asset's signature status. |
@@ -265,7 +267,7 @@ Most fixes are upgrades rather than code changes: move to a distro with OpenSSL 
 The [composite action](https://fakiolinho.github.io/pq-doctor/guides/github-action/) installs a pinned pq-doctor and runs one command:
 
 ```yaml
-- uses: fakiolinho/pq-doctor@v0.22.0
+- uses: fakiolinho/pq-doctor@v0.24.0
   with:
     command: probe
     args: --strict --fix https://staging.example.com postgres://staging-db.internal

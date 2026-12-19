@@ -4,6 +4,25 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Added
+
+- **Docker Desktop extension.** Added a local Docker Desktop extension under `docker-extension/`: scan this host, audit a Laravel/PHP repository, probe an endpoint and view fix plans from a Docker Desktop tab. Ships signed `pq-doctor` release binaries as host executables for macOS/Linux/Windows on amd64/arm64; offline and read-only by default.
+
+## 0.24.0 - 2026-12-19
+
+### Added
+
+- **End-to-end project audit:** `pq-doctor audit [PATH]` combines the Laravel/PHP source scan, the host audit (unless `--no-host`) and `--target` probes in one report and fix plan.
+- **Repo-root auto-detection:** `pq-doctor code` walks up from the given path to `composer.json` or `.git`, so it works from any subdirectory.
+- **Safe source fixes:** `pq-doctor code --diff` prints a unified diff of mechanical fixes (PostgreSQL `sslmode` default to `verify-full`, OpenSSL group lists); `--write` applies them after checking the line still matches, then re-scans.
+- **Inline SARIF locations:** `pq-doctor code --format sarif` now points at the real PHP/Composer/config file and line from each row, instead of a placeholder URI. Added the GitHub Action snippet for code scanning in the action guide.
+
+## 0.23.0 - 2026-12-19
+
+### Added
+
+- **Laravel/PHP source scanning (`pq-doctor code [PATH]`).** Starts the `code` command with a read-only, offline audit of Laravel/PHP repositories: detects PHP TLS protocol and group pins (`STREAM_CRYPTO_METHOD_*`, `CURLOPT_SSLVERSION`, `CURLOPT_SSL_EC_CURVES`), OpenSSL configs that leave ML-KEM out, Laravel PostgreSQL `sslmode` defaults, PHP/Laravel outbound HTTP call sites and post-quantum crypto use (ML-DSA-65 via `paragonie/pqcrypto_compat`). Adds `code-*` checks with fixes and glossary entries; the report schema accepts `scope: code`. See the [source-code guide](https://fakiolinho.github.io/pq-doctor/guides/code/).
+
 ## 0.22.0 - 2026-12-19
 
 ### Added
