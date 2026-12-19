@@ -4,6 +4,8 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-19
+
 ### Added
 
 - **End-to-end project audit:** `pq-doctor audit [PATH]` combines the Laravel/PHP source scan, the host audit (unless `--no-host`) and `--target` probes in one report and fix plan.

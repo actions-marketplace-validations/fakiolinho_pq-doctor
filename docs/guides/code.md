@@ -28,7 +28,7 @@ PHP protocol pins and runtime upgrades are left as printed fix steps; they need 
 In GitHub Actions:
 
 ```yaml
-      - uses: fakiolinho/pq-doctor@v0.23.0
+      - uses: fakiolinho/pq-doctor@v0.24.0
         with:
           command: code
           args: . --strict --format sarif -o pq-code.sarif

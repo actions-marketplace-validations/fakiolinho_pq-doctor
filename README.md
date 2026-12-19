@@ -33,7 +33,7 @@
 <details><summary>Text version</summary>
 
 ```
-  █▀▀▄ ▄▀▀█   pq-doctor  0.23.0
+  █▀▀▄ ▄▀▀█   pq-doctor  0.24.0
   █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
   █       █   host · 11 layers checked
 
@@ -171,7 +171,7 @@ pq-doctor probe example.com ssh://git.example.com postgres://db.internal smtp://
 pq-doctor logs /var/log/nginx/pq.log
 
 # 5. Audit a whole Kubernetes cluster (or kubectl apply -f deploy/k8s/pq-doctor.yaml)
-helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.23.0 -n pq-doctor --create-namespace
+helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.24.0 -n pq-doctor --create-namespace
 ```
 
 ## Commands
@@ -267,7 +267,7 @@ Most fixes are upgrades rather than code changes: move to a distro with OpenSSL 
 The [composite action](https://fakiolinho.github.io/pq-doctor/guides/github-action/) installs a pinned pq-doctor and runs one command:
 
 ```yaml
-- uses: fakiolinho/pq-doctor@v0.23.0
+- uses: fakiolinho/pq-doctor@v0.24.0
   with:
     command: probe
     args: --strict --fix https://staging.example.com postgres://staging-db.internal
