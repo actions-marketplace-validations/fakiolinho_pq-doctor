@@ -1,10 +1,10 @@
 # JSON output
 
-Every command prints the same shape with `--json` (or `--format json`, the same thing; add `-o report.json` to write it to a file), `logs` and `heal` included. The shape is published as a JSON Schema: [`report.schema.json`](report.schema.json) (draft 2020-12), and `schema_version` says which version of it a report follows.
+Every audit command prints the same shape with `--json` (or `--format json`, the same thing; add `-o report.json` to write it to a file), `logs` and `heal` included. The shape is published as a JSON Schema: [`report.schema.json`](report.schema.json) (draft 2020-12), and `schema_version` says which version of it a report follows. `diff --json` prints its own comparison document ([below](#diff-reports-diff)).
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "tool": "pq-doctor",
   "version": "0.20.1",
   "generated_at_unix": 1796489003,
@@ -41,7 +41,7 @@ Every command prints the same shape with `--json` (or `--format json`, the same 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | string | The version of this shape, `"1.1"`. Fields are only added within a major version, and each addition bumps the minor; a breaking change would bump the major. 1.1 added `profile`, `exposure`, the `mlkem1024_*` evidence fields and the fleet `assets[].profile`. |
+| `schema_version` | string | The version of this shape, `"1.2"`. Fields are only added within a major version, and each addition bumps the minor; a breaking change would bump the major. 1.2 added the optional `signature` field and the fleet `assets[].signature`; 1.1 added `profile`, `exposure`, the `mlkem1024_*` evidence fields and the fleet `assets[].profile`. |
 | `tool` | string | Always `pq-doctor` |
 | `version` | string | pq-doctor version |
 | `generated_at_unix` | integer | When the report was made (Unix seconds) |
@@ -57,6 +57,7 @@ Every command prints the same shape with `--json` (or `--format json`, the same 
 | `summary` | any, optional | A command's own summary: `pcap`'s who-to-fix totals, `logs`' line and group counts ([below](#logs-json)). |
 | `contacted` | array, optional | Every host outside this machine the run contacted, as the network gate recorded it: `host`, `port`, `why` (`probe`, `--domain`, `k8s`, `Kubernetes API`, `swarm`, `nomad`, `Nomad API`, `ecs`, `ecs: AWS API, called by the aws CLI`, `cloud aws: AWS API, called by the aws CLI`, `cloud gcp: Google Cloud API, called by gcloud`, `cloud azure: Azure API, called by the az CLI`, `cloud --probe`, `pcap --probe`, `outbound checks`, `gh API handshake`, `docker pull`). Left out when nothing was contacted. See [the contact line](security.md#the-contact-line) |
 | `findings` | array | One entry per row, in scan order |
+| `signature` | object, optional | Added by `--sign-key`: the Ed25519 signature over the canonical report JSON, and an optional `pq` ML-DSA-65 co-signature ([Signed reports](../guides/verify.md#signed-reports)) |
 | `exposure` | object, optional | The [classical public-key exposure](../concepts/what-is-pq.md#ai-disclosures-and-your-inventory) summary ([below](#classical-public-key-exposure)). Left out when no row shows a classical algorithm. |
 
 `hostname`, `machine_id`, `os` and `labels` describe the machine pq-doctor ran on, for every command: for `probe`, `k8s` and `docker` that's the machine (or pod) that ran the probes, not the targets, and for `heal --from` the machine that made the plan, not the one the saved report came from. `asset` names what the report is about, which for `k8s` and a single-target `probe` is not that machine.
@@ -73,7 +74,7 @@ With [`--redact`](security.md#redacted-reports), `asset` and `hostname` are pseu
 | Scope | `asset` |
 |---|---|
 | `k8s`, in the cluster | The UID of the `kube-system` namespace (one `GET /api/v1/namespaces/kube-system`; the [manifest](../guides/kubernetes.md#install-with-kubectl) grants `get` on that one namespace). If it can't be read (403, an older manifest), the API server address `$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT`, with a note on stderr. Never the pod's hostname. |
-| `k8s`, from `--services-json` / `--ingresses-json` | The current kubeconfig context, from `kubectl config current-context` (local, no network). Without kubectl or a current context: the hostname. |
+| `k8s`, from `--services-json` / `--ingresses-json` / `--gateways-json` | The current kubeconfig context, from `kubectl config current-context` (local, no network). Without kubectl or a current context: the hostname. |
 | `mesh` | As `k8s`: the `kube-system` namespace UID in the cluster, the kubectl context from `--from-json` files. |
 | `swarm` | The swarm's cluster ID (`docker info`); with `--services-json`, the `--swarm-host` address. |
 | `nomad` | `NOMAD_REGION` when set, else the API address `host:port`; from `--services-json`, the one datacenter all registrations are in (else the hostname). |
@@ -178,6 +179,43 @@ Each report's `hostname` and `os` describe the machine that made it, which is th
 !!! note "Unpacking a fleet report"
     Every finding's `asset` equals the `asset` of an entry in `assets[]` (and its `scope`, when the finding has one), also with `--redact`, where both get the same pseudonym. A tool can split a fleet report back into one report per asset by matching the two. A test (`every_finding_names_an_entry_of_assets`) keeps this true. Without `--all`, each (`asset`, `scope`) appears once in `assets[]`. With `--all`, one asset can appear once per merged report, and its findings can't be told apart by report, so don't unpack `--all` output per asset.
 
+## Diff reports (`diff`)
+
+`pq-doctor diff BEFORE AFTER --json` prints a comparison document rather than a report envelope:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `tool`, `version` | string | `pq-doctor` and its version |
+| `scope` | string | `diff` |
+| `generated_at_unix` | integer | When the diff was made |
+| `before`, `after` | object | Each side's `asset`, `scope`, `hostname`, `os`, `version`, `profile` and `generated_at_unix` |
+| `summary` | object | Counts: `new`, `regressed`, `fixed`, `improved`, `changed`, `removed`, `unchanged`, and `needs_attention` (new rows that are not PQ ready plus regressions; `--fail-on-new` exits 2 when this is non-zero) |
+| `changes[]` | array | One entry per changed row: `kind` (`new`, `regressed`, `fixed`, `improved`, `changed` or `removed`), `asset`, `id`, `layer`, `check`, `before` (or `null`), `after` (or `null`), each side with `status` and `detail`, and `fix` (the remedy summary when the row has one) |
+
+Rows are matched by asset and finding id, falling back to check + layer when an id is missing or changed (for fleet reports, the asset comes from each finding). `unchanged` rows are not listed in `changes[]`.
+
+## Signed reports
+
+With the global `--sign-key <FILE>` (and optionally `--sign-pq-key <FILE>`), JSON report output adds a top-level `signature` field:
+
+```json
+"signature": {
+  "format": "pq-doctor-report-signature/1",
+  "algorithm": "Ed25519",
+  "public_key": "<base64 32-byte key>",
+  "fingerprint": "7b9e:be78:122e:18e6:03b4:88fe:37dd:fda5",
+  "value": "<base64 64-byte signature>",
+  "pq": {
+    "algorithm": "ML-DSA-65",
+    "public_key": "<base64 ML-DSA-65 key>",
+    "fingerprint": "...",
+    "value": "<base64 ML-DSA-65 signature>"
+  }
+}
+```
+
+The signature covers the canonical JSON of the report with the top-level `signature` field removed: object keys sorted, no insignificant whitespace, UTF-8. Formatting or key-order changes keep a report verifiable; any change to a value fails. `pq-doctor verify-report report.json --key <KEY>` verifies offline. In a fleet report from `merge`, each `assets[]` entry carries `signature`: `status` (`verified`, `unsigned` or `invalid`), `signer` (fingerprint when signed), and `pq` (whether a verified ML-DSA-65 co-signature is present).
+
 ## `heal --json`
 
 `heal --json` adds one field, `actions`: the plan as `heal` prints it, ranked and grouped.
@@ -214,7 +252,7 @@ Each report's `hostname` and `os` describe the machine that made it, which is th
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "scope": "logs",
   "counts": { "pq": 1, "partial": 1, "not_pq": 2, "unknown": 0, "info": 0, "total": 4 },
   "coverage": { "pq": 166656, "partial": 0, "not_pq": 15674, "unknown": 0, "total": 182330, "percent": 91 },

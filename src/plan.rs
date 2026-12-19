@@ -126,11 +126,13 @@ pub fn kind_desc(k: &Kind) -> String {
             StartTls::Mysql => "MySQL SSLRequest, then TLS handshake",
             StartTls::Mssql => "TDS PRELOGIN, then TLS handshake",
             StartTls::Nats => "NATS INFO, then TLS handshake",
+            StartTls::Ldap => "LDAP ExtendedRequest StartTLS, then TLS handshake",
         }
     }
     match k {
         Kind::Ssh => s("SSH key-exchange negotiation"),
         Kind::Ike => s("IKEv2 IKE_SA_INIT only (no IKE_AUTH, no SA; up to 4 requests, each sent at most twice)"),
+        Kind::Quic => s("QUIC Initial with a TLS 1.3 ClientHello, then decrypt the ServerHello (PQ-only and mixed attempts)"),
         Kind::Tls(m) => s(mode(m)),
         Kind::MaybeTls(name) => format!("{name}: TLS handshake if the port offers it"),
         Kind::Service(name, m) => format!("{name}: {}", mode(m)),
@@ -153,7 +155,11 @@ fn target_lines(ctx: &Ctx, targets: &[Target], what: &str) -> Vec<String> {
                 if refused(ctx, &t.host) { REFUSED } else { "" },
                 t.host,
                 t.port,
-                if t.kind == Kind::Ike { "udp" } else { "tcp" },
+                if matches!(t.kind, Kind::Ike | Kind::Quic) {
+                    "udp"
+                } else {
+                    "tcp"
+                },
                 match (&t.kind, t.port) {
                     (Kind::Tls(StartTls::None), 443) => format!(
                         "{}, then one HEAD / for appliance headers",
@@ -427,7 +433,7 @@ pub fn k8s(
                 if no_ingresses {
                     ""
                 } else {
-                    ", /apis/networking.k8s.io/v1/ingresses and, on OpenShift, /apis/route.openshift.io/v1/routes"
+                    ", /apis/networking.k8s.io/v1/ingresses, /apis/gateway.networking.k8s.io/v1 (gateways, httproutes, grpcroutes, tlsroutes; skipped quietly when the Gateway API CRDs are absent) and, on OpenShift, /apis/route.openshift.io/v1/routes"
                 }
             ));
             outbound.push(format!(
@@ -441,7 +447,7 @@ pub fn k8s(
             ));
             if !no_ingresses {
                 outbound.push(format!(
-                    "{}<ingress TLS host>:443/tcp for each host under an Ingress's spec.tls, and each OpenShift Route host with TLS: a TLS handshake",
+                    "{}<ingress TLS host>:443/tcp for each host under an Ingress's spec.tls, each Gateway API HTTPS/TLS/GRPC listener hostname/port (and attached route hostnames, or the Gateway's addresses), and each OpenShift Route host with TLS: a TLS handshake",
                     if ctx.gate.airgap.is_some() { REFUSED } else { "" }
                 ));
             }
@@ -460,7 +466,7 @@ pub fn k8s(
     )];
     if discovered.is_none() {
         privileges.push(s(
-            "RBAC: list services and list networking.k8s.io ingresses, cluster-wide (read-only); get on namespace kube-system, for a stable cluster identity (without it the asset is the API server address); on OpenShift also list route.openshift.io routes (deploy/k8s/pq-doctor-openshift.yaml; without it Routes are skipped with a note)",
+            "RBAC: list services, networking.k8s.io ingresses and gateway.networking.k8s.io gateways/httproutes/grpcroutes/tlsroutes, cluster-wide (read-only; the Gateway API rule is harmless when the CRDs are absent); get on namespace kube-system, for a stable cluster identity (without it the asset is the API server address); on OpenShift also list route.openshift.io routes (deploy/k8s/pq-doctor-openshift.yaml; without it Routes are skipped with a note)",
         ));
         privileges.push(s(
             "or namespace-scoped (deploy/k8s/pq-doctor-namespaced.yaml, a Role): when the cluster-wide list is refused (403), the same lists in the pod's namespace (or each --namespace) only, and the asset is the API server address",

@@ -6,6 +6,7 @@ mod cbom;
 mod cert;
 mod cloud;
 mod cluster;
+mod diff;
 mod docker;
 mod ecs;
 mod export;
@@ -31,12 +32,14 @@ mod plan;
 mod privs;
 mod profile;
 mod progress;
+mod prometheus;
 mod push;
 mod quic;
 mod redact;
 mod report;
 mod services;
 mod shell;
+mod sign;
 mod ssh;
 mod swarm;
 mod target;
@@ -89,7 +92,8 @@ struct Cli {
     command: Option<Cmd>,
 
     /// Output format: table, json, html (a self-contained report to open in a browser), markdown
-    /// (summary and table, for issues and PRs) or sarif (SARIF 2.1.0, for GitHub code scanning).
+    /// (summary and table, for issues and PRs), sarif (SARIF 2.1.0, for GitHub code scanning) or
+    /// prometheus (Prometheus text exposition for a textfile collector).
     #[arg(
         long,
         global = true,
@@ -143,7 +147,7 @@ struct Cli {
 
     /// Name the report (JSON, HTML, Markdown, SARIF): its `asset` field. Default: the hostname; for
     /// `k8s` the cluster (kube-system namespace UID, or the kubectl context with --services-json /
-    /// --ingresses-json); for `probe` with one target, that host:port.
+    /// --ingresses-json / --gateways-json); for `probe` with one target, that host:port.
     #[arg(long, global = true, value_name = "NAME", value_parser = identity::parse_asset)]
     asset: Option<String>,
 
@@ -167,6 +171,16 @@ struct Cli {
     /// across runs. Default: a random key per run. Also read from PQ_DOCTOR_REDACT_KEY.
     #[arg(long, global = true, value_name = "KEY")]
     redact_key: Option<String>,
+
+    /// Sign JSON report output (and `push`) with this Ed25519 PKCS#8 private key (PEM or DER).
+    /// The signature is stored in the report's `signature` field; verify with `verify-report`.
+    #[arg(long, global = true, value_name = "FILE")]
+    sign_key: Option<PathBuf>,
+
+    /// Optional ML-DSA-65 PKCS#8 private key (PEM or DER) to add a post-quantum co-signature to
+    /// reports signed with --sign-key.
+    #[arg(long, global = true, value_name = "FILE", requires = "sign_key")]
+    sign_pq_key: Option<PathBuf>,
 
     /// The scan options, for `pq-doctor` with no command (which runs `scan`).
     #[command(
@@ -244,6 +258,8 @@ enum Format {
     Markdown,
     /// SARIF 2.1.0, for GitHub code scanning (results for rows that aren't PQ ready).
     Sarif,
+    /// Prometheus text exposition for a textfile collector or scrape (no listener)
+    Prometheus,
 }
 
 impl Format {
@@ -254,6 +270,7 @@ impl Format {
             Format::Html => "html",
             Format::Markdown => "markdown",
             Format::Sarif => "sarif",
+            Format::Prometheus => "prometheus",
         }
     }
 }
@@ -297,6 +314,23 @@ impl Cli {
             eprintln!("Open it in a browser: {open} {}", path.display());
         }
         Ok(())
+    }
+
+    fn sign_value(&self, v: &mut serde_json::Value) -> Result<()> {
+        if let Some(key) = &self.sign_key {
+            sign::sign_report(v, key, self.sign_pq_key.as_deref())?;
+        }
+        Ok(())
+    }
+
+    /// Serialize JSON, signing it first when --sign-key was given.
+    fn json<T: serde::Serialize>(&self, value: &T) -> Result<String> {
+        if self.sign_key.is_none() {
+            return Ok(format!("{}\n", serde_json::to_string_pretty(value)?));
+        }
+        let mut v = serde_json::to_value(value)?;
+        self.sign_value(&mut v)?;
+        Ok(format!("{}\n", serde_json::to_string_pretty(&v)?))
     }
 
     fn report(
@@ -352,7 +386,8 @@ impl Cli {
                 "{}\n",
                 serde_json::to_string_pretty(&export::sarif(report))?
             ),
-            _ => format!("{}\n", serde_json::to_string_pretty(report)?),
+            Format::Prometheus => prometheus::report(report),
+            _ => self.json(report)?,
         })
     }
 
@@ -606,10 +641,25 @@ impl Cli {
             self.https_port = l.https_port;
             self.config_root = l.config_root.clone();
         }
-        if matches!(self.command, Some(Cmd::Verify { .. })) && self.format() == Format::Html {
+        if matches!(
+            self.command,
+            Some(Cmd::Verify { .. } | Cmd::VerifyReport { .. })
+        ) && matches!(self.format(), Format::Html | Format::Prometheus)
+        {
             return Err(top.clone().error(
                 ErrorKind::ArgumentConflict,
-                "`pq-doctor verify` prints a table or JSON; --format html is not available for it",
+                "`pq-doctor verify` and `verify-report` print a table or JSON; --format html/prometheus is not available",
+            ));
+        }
+        if matches!(self.command, Some(Cmd::Diff { .. }))
+            && !matches!(
+                self.format(),
+                Format::Table | Format::Json | Format::Markdown | Format::Prometheus
+            )
+        {
+            return Err(top.clone().error(
+                ErrorKind::ArgumentConflict,
+                "`pq-doctor diff` prints a table, JSON, Markdown or Prometheus; --format html/sarif is not available for it",
             ));
         }
         if matches!(self.command, Some(Cmd::Push { .. }))
@@ -625,6 +675,25 @@ impl Cli {
                 ErrorKind::ArgumentConflict,
                 "--cbom is an output format of its own; drop --json/--format",
             ));
+        }
+        if self.sign_key.is_some() {
+            let push = matches!(self.command, Some(Cmd::Push { .. }));
+            let no_report = matches!(
+                self.command,
+                Some(
+                    Cmd::Verify { .. }
+                        | Cmd::VerifyReport { .. }
+                        | Cmd::Completions { .. }
+                        | Cmd::Man
+                        | Cmd::TraceServer { .. }
+                )
+            );
+            if no_report || self.cbom || (!push && self.format() != Format::Json) {
+                return Err(top.clone().error(
+                    ErrorKind::ArgumentConflict,
+                    "--sign-key signs JSON reports: use --json (or --format json), or `pq-doctor push`",
+                ));
+            }
         }
         Ok(())
     }
@@ -688,7 +757,7 @@ enum Cmd {
     /// Audit this machine from the inside: TLS libraries, servers, SSH, outbound runtimes, databases, developer tools (the default)
     #[command(display_order = 1)]
     Scan(ScanArgs),
-    /// Probe endpoints: host[:port], https://, tls://, ssh://, ike:// (IKEv2 over UDP), postgres://, mysql://, mssql://, oracle://, cockroach://, nats://, kafka://, amqps://, etcd://, vault://, smtp://, sips://, wss://, turns://, redis://, mongodb://, qdrant://, ...
+    /// Probe endpoints: host[:port], https://, tls://, ssh://, ike:// (IKEv2 over UDP), quic:// (HTTP/3 over UDP), postgres://, mysql://, mssql://, oracle://, cockroach://, nats://, kafka://, amqps://, etcd://, vault://, smtp://, sips://, wss://, turns://, redis://, mongodb://, qdrant://, ...
     #[command(display_order = 3)]
     Probe {
         /// Endpoints, e.g. example.com, db.internal:5432, ssh://git.example.com, sips://pbx:5061, ike://vpn.example.com
@@ -711,7 +780,7 @@ enum Cmd {
         #[command(flatten)]
         wait: Wait,
     },
-    /// Discover Services, Ingresses and OpenShift Routes in a Kubernetes cluster and probe them (run as a pod).
+    /// Discover Services, Ingresses, Gateway API listeners and OpenShift Routes in a Kubernetes cluster and probe them (run as a pod).
     #[command(display_order = 6)]
     K8s {
         /// Only these namespaces (repeatable).
@@ -723,7 +792,7 @@ enum Cmd {
         /// Try TLS on every TCP port, not only ones that look like TLS, SSH or databases.
         #[arg(long)]
         all_ports: bool,
-        /// Don't probe Ingress TLS hosts or OpenShift Route hosts.
+        /// Don't probe Ingress TLS hosts, Gateway API listeners or OpenShift Route hosts.
         #[arg(long)]
         no_ingresses: bool,
         /// Probes to run at once.
@@ -740,6 +809,12 @@ enum Cmd {
         /// Read OpenShift Routes from `oc get routes -A -o json` output instead of the API.
         #[arg(long)]
         routes_json: Option<PathBuf>,
+        /// Read Gateway API Gateways from `kubectl get gateways -A -o json` output instead of the API.
+        #[arg(long)]
+        gateways_json: Option<PathBuf>,
+        /// Read Gateway API routes (HTTPRoute, GRPCRoute, TLSRoute; one file, or kubectl get ... -o json) instead of the API.
+        #[arg(long, requires = "gateways_json")]
+        gateway_routes_json: Option<PathBuf>,
         #[command(flatten)]
         rows: Rows,
         #[command(flatten)]
@@ -760,7 +835,7 @@ enum Cmd {
         /// Try TLS on every TCP port, not only ones that look like TLS, SSH or databases.
         #[arg(long)]
         all_ports: bool,
-        /// Don't probe Ingress TLS hosts or OpenShift Route hosts.
+        /// Don't probe Ingress TLS hosts, Gateway API listeners or OpenShift Route hosts.
         #[arg(long)]
         no_ingresses: bool,
         /// Probes to run at once (in the cluster).
@@ -1038,6 +1113,17 @@ enum Cmd {
         #[arg(long, value_name = "KEY", value_parser = verify::parse_key)]
         key: Option<String>,
     },
+    /// Check a signed --json report offline: its Ed25519 signature, optional ML-DSA-65 co-signature and signer.
+    #[command(display_order = 22)]
+    VerifyReport {
+        /// The saved --json report, signed with --sign-key (- reads stdin)
+        #[arg(value_name = "FILE")]
+        file: PathBuf,
+        /// The signer you expect: its base64 Ed25519 public key or its fingerprint (32 hex digits, colons optional).
+        /// Without it the key inside the report is used, and the output says so.
+        #[arg(long, value_name = "KEY", value_parser = verify::parse_key)]
+        key: Option<String>,
+    },
     /// Send this host's scan (or a saved --json report) to a fleet server that accepts pq-doctor JSON. Contacts only that URL (--online adds the scan's outbound checks); the token comes from PQ_DOCTOR_TOKEN.
     #[command(display_order = 16)]
     Push {
@@ -1076,6 +1162,19 @@ enum Cmd {
         cbom: bool,
         #[command(flatten)]
         judge: MergeJudge,
+    },
+    /// Compare two saved --json reports: new, regressed, improved, changed and removed rows. Reads only local files.
+    #[command(display_order = 21)]
+    Diff {
+        /// The baseline report, saved with --json
+        #[arg(value_name = "BEFORE")]
+        before: PathBuf,
+        /// The newer report to compare against the baseline
+        #[arg(value_name = "AFTER")]
+        after: PathBuf,
+        /// Exit with status 2 if any new row isn't PQ ready or any row regressed (got worse than BEFORE).
+        #[arg(long)]
+        fail_on_new: bool,
     },
     /// Print a shell completion script: bash, zsh, fish, powershell or elvish (see the install docs for where it goes).
     #[command(display_order = 19)]
@@ -1221,7 +1320,7 @@ fn emit_with(
         format!("{}\n", serde_json::to_string_pretty(&bom)?)
     } else {
         match cli.format() {
-            Format::Json | Format::Markdown | Format::Sarif => {
+            Format::Json | Format::Markdown | Format::Sarif | Format::Prometheus => {
                 cli.render(&cli.report(scope, findings, coverage, summary.map(|s| s.json)))?
             }
             Format::Html => {
@@ -1444,6 +1543,8 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
             services_json,
             ingresses_json,
             routes_json,
+            gateways_json,
+            gateway_routes_json,
             parallel,
             pace,
             ..
@@ -1452,6 +1553,8 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
                 .iter()
                 .chain(ingresses_json.iter())
                 .chain(routes_json.iter())
+                .chain(gateways_json.iter())
+                .chain(gateway_routes_json.iter())
                 .map(PathBuf::as_path)
                 .collect();
             let mut p = if files.is_empty() {
@@ -1476,6 +1579,16 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
                 }
                 if let (Some(p), false) = (routes_json, no_ingresses) {
                     k8s::routes(&read(p)?, &filter, &mut d);
+                }
+                if !no_ingresses {
+                    if let Some(gw) = gateways_json {
+                        let routes = gateway_routes_json
+                            .as_ref()
+                            .map(read)
+                            .transpose()?
+                            .unwrap_or_else(|| serde_json::json!({"items": []}));
+                        k8s::gateways(&read(gw)?, &routes, &filter, &mut d);
+                    }
                 }
                 plan::k8s(&ctx, &files, Some(&d.targets), *no_ingresses, *all_ports)
             };
@@ -1641,6 +1754,9 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
         }
         Some(Cmd::App { packages, .. }) => plan::files_only(&ctx, "app", &paths(packages)),
         Some(Cmd::Verify { pack, .. }) => plan::verify(&ctx, pack),
+        Some(Cmd::VerifyReport { file, .. }) => {
+            plan::files_only(&ctx, "verify-report", &[file.as_path()])
+        }
         Some(Cmd::Push { url, file, ca, .. }) => plan::push(
             &ctx,
             file.as_deref(),
@@ -1649,6 +1765,9 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
             std::env::var_os(push::TOKEN_ENV).is_some_and(|t| !t.is_empty()),
         ),
         Some(Cmd::Merge { sources, .. }) => plan::merge(&ctx, sources),
+        Some(Cmd::Diff { before, after, .. }) => {
+            plan::files_only(&ctx, "diff", &[before.as_path(), after.as_path()])
+        }
         Some(Cmd::Completions { .. }) => plan::files_only(&ctx, "completions", &[]),
         Some(Cmd::Man) => plan::files_only(&ctx, "man", &[]),
         Some(Cmd::TraceServer {
@@ -1666,7 +1785,18 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
         ),
     };
     let mut p = p;
-    if !cli.cbom && cli.format() != Format::Table && !matches!(cli.command, Some(Cmd::Push { .. }))
+    if let Some(k) = &cli.sign_key {
+        p.reads.push(k.display().to_string());
+    }
+    if let Some(k) = &cli.sign_pq_key {
+        p.reads.push(k.display().to_string());
+    }
+    if !cli.cbom
+        && cli.format() != Format::Table
+        && !matches!(
+            cli.command,
+            Some(Cmd::Push { .. } | Cmd::Diff { .. } | Cmd::VerifyReport { .. })
+        )
     {
         plan::add_identity(&mut p);
     }
@@ -1947,7 +2077,13 @@ fn real_main() -> Result<ExitCode> {
     }
     if !matches!(
         cli.command,
-        Some(Cmd::Completions { .. } | Cmd::Man | Cmd::TraceServer { .. } | Cmd::Verify { .. })
+        Some(
+            Cmd::Completions { .. }
+                | Cmd::Man
+                | Cmd::TraceServer { .. }
+                | Cmd::Verify { .. }
+                | Cmd::VerifyReport { .. }
+        )
     ) {
         CONTACT_LINE.store(true, std::sync::atomic::Ordering::Relaxed);
     }
@@ -2053,6 +2189,7 @@ fn merge(cli: &Cli, sources: &[PathBuf], all: bool, by: &fleet::GroupBy) -> Resu
                     assets: &f.assets,
                 };
                 match fmt {
+                    Format::Prometheus => prometheus::report_with_assets(&report, &f.assets),
                     Format::Sarif => format!(
                         "{}\n",
                         serde_json::to_string_pretty(&export::sarif(&report))?
@@ -2075,7 +2212,7 @@ fn merge(cli: &Cli, sources: &[PathBuf], all: bool, by: &fleet::GroupBy) -> Resu
                         };
                         html::render(&serde_json::to_value(&doc)?, &meta)
                     }
-                    _ => format!("{}\n", serde_json::to_string_pretty(&doc)?),
+                    _ => cli.json(&doc)?,
                 }
             }
         }
@@ -2142,6 +2279,67 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
             cli.deliver(&out)?;
             Ok(ExitCode::from(if v.verified { 0 } else { 2 }))
         }
+        Some(Cmd::VerifyReport { file, key }) => {
+            let v = sign::verify_file(file, key.as_deref())?;
+            let out = match cli.format() {
+                Format::Json => {
+                    #[derive(serde::Serialize)]
+                    struct Out<'a> {
+                        tool: &'static str,
+                        version: &'static str,
+                        file: String,
+                        #[serde(flatten)]
+                        verdict: &'a sign::Verdict,
+                    }
+                    let o = Out {
+                        tool: "pq-doctor",
+                        version: env!("CARGO_PKG_VERSION"),
+                        file: file.display().to_string(),
+                        verdict: &v,
+                    };
+                    format!("{}\n", serde_json::to_string_pretty(&o)?)
+                }
+                _ => {
+                    let mut st = ui::Style::detect(cli.color(), cli.style);
+                    st.verbose = cli.verbose;
+                    sign::render(&v, &file.display().to_string(), &st)
+                }
+            };
+            cli.deliver(&out)?;
+            Ok(ExitCode::from(if v.verified { 0 } else { 2 }))
+        }
+        Some(Cmd::Diff {
+            before,
+            after,
+            fail_on_new,
+        }) => {
+            let mut b = diff::load(before)?;
+            let mut a = diff::load(after)?;
+            if let Some(r) = redact::active() {
+                diff::redact(&mut b, r);
+                diff::redact(&mut a, r);
+            }
+            let d = diff::build(b, a);
+            let out = match cli.format() {
+                Format::Json => cli.json(&d)?,
+                Format::Markdown => diff::markdown(&d),
+                Format::Prometheus => prometheus::diff(&d),
+                Format::Table => {
+                    let mut st = ui::Style::detect(cli.color(), cli.style);
+                    st.verbose = cli.verbose;
+                    diff::table(&d, &st)
+                }
+                _ => unreachable!("format checked in resolve"),
+            };
+            cli.deliver(&out)?;
+            Ok(ExitCode::from(
+                if *fail_on_new && d.summary.needs_attention > 0 {
+                    2
+                } else {
+                    0
+                },
+            ))
+        }
         Some(Cmd::Merge {
             sources,
             all,
@@ -2170,7 +2368,14 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
                             "a saved report is sent as it is: give --redact when you save it, not to push --file"
                         );
                     }
-                    push::read_file(f)?
+                    let mut report = push::read_file(f)?;
+                    if cli.sign_key.is_some() {
+                        let mut v: serde_json::Value = serde_json::from_slice(&report.json)
+                            .with_context(|| format!("{} is not JSON", f.display()))?;
+                        cli.sign_value(&mut v)?;
+                        report.json = serde_json::to_vec(&v)?;
+                    }
+                    report
                 }
                 None => {
                     let (mut findings, _) = scan_host(&cli, timeout)?;
@@ -2181,9 +2386,16 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
                     }
                     let coverage = Coverage::of(&findings);
                     let r = cli.report("host", findings, coverage, None);
+                    let json = if cli.sign_key.is_some() {
+                        let mut v = serde_json::to_value(&r)?;
+                        cli.sign_value(&mut v)?;
+                        serde_json::to_vec(&v)?
+                    } else {
+                        serde_json::to_vec(&r)?
+                    };
                     push::Report {
                         asset: r.identity.asset.clone(),
-                        json: serde_json::to_vec(&r)?,
+                        json,
                     }
                 }
             };
@@ -2316,10 +2528,15 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
             services_json,
             ingresses_json,
             routes_json,
+            gateways_json,
+            gateway_routes_json,
             ..
         }) => {
-            let from_files =
-                services_json.is_some() || ingresses_json.is_some() || routes_json.is_some();
+            let from_files = services_json.is_some()
+                || ingresses_json.is_some()
+                || routes_json.is_some()
+                || gateways_json.is_some()
+                || gateway_routes_json.is_some();
             if let Some(r) = pace.rate {
                 net::set_rate(r);
             }
@@ -2360,6 +2577,16 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
                 if let Some(p) = routes_json {
                     if !no_ingresses {
                         k8s::routes(&read(p)?, &filter, &mut d);
+                    }
+                }
+                if !no_ingresses {
+                    if let Some(gw) = gateways_json {
+                        let routes = gateway_routes_json
+                            .as_ref()
+                            .map(read)
+                            .transpose()?
+                            .unwrap_or_else(|| serde_json::json!({"items": []}));
+                        k8s::gateways(&read(gw)?, &routes, &filter, &mut d);
                     }
                 }
                 if cli.wants_default_asset() {
@@ -2787,7 +3014,7 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
             let coverage = Coverage::of(&findings);
             let code = exit_for(&cli, &findings, &coverage);
             let out = match cli.format() {
-                Format::Markdown | Format::Sarif => {
+                Format::Markdown | Format::Sarif | Format::Prometheus => {
                     cli.render(&cli.report("heal", findings, coverage, None))?
                 }
                 Format::Json => {
@@ -2804,7 +3031,7 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
                         report: cli.report("heal", findings, coverage, None),
                         actions,
                     };
-                    format!("{}\n", serde_json::to_string_pretty(&r)?)
+                    cli.json(&r)?
                 }
                 Format::Html => {
                     let mut footer = FOOTER.to_string();
