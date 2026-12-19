@@ -13,6 +13,7 @@
   <a href="https://fakiolinho.github.io/pq-doctor/"><strong>Documentation</strong></a> ·
   <a href="https://fakiolinho.github.io/pq-doctor/getting-started/quickstart/">Quickstart</a> ·
   <a href="https://fakiolinho.github.io/pq-doctor/concepts/coverage/">Coverage guide</a> ·
+  <a href="https://fakiolinho.github.io/pq-doctor/blog/2026-12-19-pqc-deadline-moved-to-2027/">Blog</a> ·
   <a href="https://github.com/fakiolinho/pq-doctor/releases">Releases</a>
 </p>
 
@@ -32,7 +33,7 @@
 <details><summary>Text version</summary>
 
 ```
-  █▀▀▄ ▄▀▀█   pq-doctor  0.20.1
+  █▀▀▄ ▄▀▀█   pq-doctor  0.22.0
   █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
   █       █   host · 11 layers checked
 
@@ -88,7 +89,7 @@
       rsa-sha2-256 (RSA, SSH host key): 1 row: ssh-server:ssh-server
       rsa-sha2-512 (RSA, SSH host key): 1 row: ssh-server:ssh-server
     Certificates:
-      localhost · RSA-2048 · expires 2036-12-15 (3649 days): https-local:https-on-this-box,
+      localhost · RSA-2048 · expires 2036-12-15 (3648 days): https-local:https-on-this-box,
         postgres:postgresql
   Post-quantum = key exchange (protects recorded traffic). Certificates and SSH host keys are still
   classical almost everywhere.
@@ -109,7 +110,7 @@
 
 "Harvest now, decrypt later" means traffic recorded today can be read once a large quantum computer exists. The fix is hybrid ML-KEM key exchange (`X25519MLKEM768` in TLS, `mlkem768x25519-sha256` in SSH). Browsers, OpenSSL 3.5, OpenSSH 10, Go and Cloudflare now turn it on by default.
 
-Not every layer gets it, though: an old distro, a pinned config line, a database that can't use it yet, a runtime with its own TLS library, or a tunnel. Regulators now have dates: NIST deprecates RSA/ECC after 2030 and disallows it after 2035, the EU wants high-risk systems migrated by 2030, and the UK NCSC wants an inventory by 2028.
+Not every layer gets it, though: an old distro, a pinned config line, a database that can't use it yet, a runtime with its own TLS library, or a tunnel. Regulators now have dates: NIST deprecates RSA/ECC after 2030 and disallows it after 2035, the EU wants high-risk systems migrated by 2030, and the UK NCSC wants an inventory by 2028. Industry timelines are tightening too: Microsoft moved its target for critical products and services to hybrid PQC from 2029 to the end of 2027, citing AI-accelerated discoveries of weaknesses in classical cryptography and a cross-industry crypto-agility effort at the Linux Foundation's PQCA ([Microsoft Security blog](https://www.microsoft.com/en-us/security/blog/2026/12/18/accelerating-the-transition-to-stronger-cryptography/)). The practical direction is the same either way: a living inventory of where classical crypto still runs, hybrid key exchange where possible, and crypto-agile configuration instead of hard-coded algorithm choices.
 
 pq-doctor answers the practical question **layer by layer, from the inside**. It doesn't just scan what a server *offers* from outside: it tests what each component actually *negotiates*.
 
@@ -170,7 +171,7 @@ pq-doctor probe example.com ssh://git.example.com postgres://db.internal smtp://
 pq-doctor logs /var/log/nginx/pq.log
 
 # 5. Audit a whole Kubernetes cluster (or kubectl apply -f deploy/k8s/pq-doctor.yaml)
-helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.1 -n pq-doctor --create-namespace
+helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.22.0 -n pq-doctor --create-namespace
 ```
 
 ## Commands
@@ -209,6 +210,7 @@ helm install pq-doctor oci://ghcr.io/fakiolinho/charts/pq-doctor --version 0.20.
 | `--asset <name>` | The `asset` the report is filed under (default: the hostname). |
 | `--asset-label k=v` | Add a label to the report's `labels`, e.g. `env=prod`. Repeatable. |
 | `--sign-key <file>` | Sign the JSON report with an Ed25519 PKCS#8 key (PEM or DER), adding a `signature` field; `--sign-pq-key <file>` adds an optional ML-DSA-65 co-signature. Works with `--json` and `push`. |
+| `--otel-endpoint <url>` | Push OTLP/HTTP JSON metrics for the report to a collector (same metric model as Prometheus; headers/token from environment variables only). Off by default. |
 | `-o <file>` | Write the output to a file instead of stdout. |
 | `--fix` | After the table, print a step-by-step fix plan for every red row (not `heal`, which is the fix plan). |
 | `--cbom` | Every command but `heal`: print a CycloneDX 1.6 CBOM (cryptography bill of materials, with a certificate inventory) instead of a table, e.g. for PCI DSS 12.3.3 or NIST IR 8547 evidence. |
@@ -263,7 +265,7 @@ Most fixes are upgrades rather than code changes: move to a distro with OpenSSL 
 The [composite action](https://fakiolinho.github.io/pq-doctor/guides/github-action/) installs a pinned pq-doctor and runs one command:
 
 ```yaml
-- uses: fakiolinho/pq-doctor@v0.20.1
+- uses: fakiolinho/pq-doctor@v0.22.0
   with:
     command: probe
     args: --strict --fix https://staging.example.com postgres://staging-db.internal

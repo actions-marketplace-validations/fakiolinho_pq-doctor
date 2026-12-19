@@ -4,8 +4,13 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.22.0 - 2026-12-19
+
 ### Added
 
+- **Launch post: the 2027 PQC target.** Added a blog post on Microsoft's accelerated end-of-2027 target, why runtime evidence matters, crypto-agility, and how pq-doctor complements enterprise exposure-management inventories.
+- **Docs: 2027 acceleration, hybrid cryptography and crypto-agility.** Added the Microsoft end-of-2027 industry target, PQCA crypto-agility context and a [hybrid cryptography and crypto-agility guide](https://fakiolinho.github.io/pq-doctor/concepts/crypto-agility/), plus freshness updates to the deadlines and inventory guidance.
+- **OTLP/HTTP JSON metrics export.** `--otel-endpoint <URL>` (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` / `OTEL_EXPORTER_OTLP_ENDPOINT`) pushes coverage, row counts, per-row gauges and `diff` change metrics to an OTLP/HTTP collector, sharing the Prometheus metric model with resource attributes (`service.name`, `service.version`, `pq_doctor.asset`, `pq_doctor.scope`, `pq_doctor.profile`). Headers and bearer token come from environment variables only and are never printed; HTTPS only except localhost; respects `--airgapped`, `--redact` and `--plan`; no OpenTelemetry SDK. See the [OTLP guide](https://fakiolinho.github.io/pq-doctor/guides/otlp/).
 - **Active QUIC / HTTP/3 probe.** `probe quic://host[:port]` sends QUIC v1/v2 Initial packets with a TLS 1.3 ClientHello (PQ-only then mixed groups), decrypts the ServerHello and reports the selected key-exchange group and PQ verdict; the host audit also probes a local UDP/443 QUIC listener. Certificate remains hidden in the encrypted handshake; unreachable endpoints are unknown. See the [QUIC findings entry](https://fakiolinho.github.io/pq-doctor/reference/findings/#quic).
 - **Kubernetes Gateway API discovery.** `pq-doctor k8s` now lists `gateway.networking.k8s.io/v1` Gateways, HTTPRoutes, GRPCRoutes and TLSRoutes (when the CRDs are installed; silently skipped when absent), probes each HTTPS/TLS/GRPC listener on its listener hostname, attached route hostnames or Gateway addresses, and skips plaintext/wildcard-only listeners with notes. Saved JSON works with `--gateways-json` and `--gateway-routes-json`; RBAC manifests, the Helm chart, `kubectl pq-doctor`'s in-cluster Job and e2e fixtures are updated read-only (`list` only). See [Kubernetes](https://fakiolinho.github.io/pq-doctor/guides/kubernetes/).
 - **Fedora COPR and openSUSE OBS repositories.** `sudo dnf copr enable fakiolinho/pq-doctor && sudo dnf install pq-doctor` installs on Fedora 43/44 (x86_64 and aarch64), and `zypper addrepo` installs from the openSUSE Build Service repository on Tumbleweed and Leap 16.0 (x86_64 and aarch64).

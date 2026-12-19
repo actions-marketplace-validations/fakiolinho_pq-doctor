@@ -8,7 +8,7 @@ pq-doctor merge reports/ --format prometheus -o pq_doctor_fleet.prom
 pq-doctor diff before.json after.json --format prometheus
 ```
 
-It works for every report command (`scan`, `probe`, `k8s`, `logs`, `heal`, ...), `merge`, and `diff`. `--format prometheus` is not available for `verify`, `verify-report`, `push` or with `--cbom`.
+It works for every report command (`scan`, `probe`, `k8s`, `logs`, `heal`, ...), `merge`, and `diff`. `--format prometheus` is not available for `verify`, `verify-report`, `push` or with `--cbom`. For push-based collection, the same metric model can be sent over OTLP/HTTP with [`--otel-endpoint`](otlp.md).
 
 ## Metrics
 
@@ -49,7 +49,7 @@ A scan report looks like this (abridged):
 ```text
 # HELP pq_doctor_info Information about a pq-doctor report or fleet asset; the value is always 1.
 # TYPE pq_doctor_info gauge
-pq_doctor_info{scope="host",asset="web-01",version="0.20.1",profile="pq"} 1
+pq_doctor_info{scope="host",asset="web-01",version="0.22.0",profile="pq"} 1
 # HELP pq_doctor_coverage_percent Share of judged rows that are PQ ready (0 to 100; connections for logs). Absent when nothing was judged.
 # TYPE pq_doctor_coverage_percent gauge
 pq_doctor_coverage_percent{scope="host",asset="web-01",profile="pq"} 54

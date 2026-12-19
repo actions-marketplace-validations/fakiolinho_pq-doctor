@@ -16,7 +16,7 @@ hide:
 ??? note "Text version"
 
     ```
-      █▀▀▄ ▄▀▀█   pq-doctor  0.20.1
+      █▀▀▄ ▄▀▀█   pq-doctor  0.22.0
       █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
       █       █   host · 11 layers checked
 
@@ -72,7 +72,7 @@ hide:
           rsa-sha2-256 (RSA, SSH host key): 1 row: ssh-server:ssh-server
           rsa-sha2-512 (RSA, SSH host key): 1 row: ssh-server:ssh-server
         Certificates:
-          localhost · RSA-2048 · expires 2036-12-15 (3649 days): https-local:https-on-this-box,
+          localhost · RSA-2048 · expires 2036-12-15 (3648 days): https-local:https-on-this-box,
             postgres:postgresql
       Post-quantum = key exchange (protects recorded traffic). Certificates and SSH host keys are still
       classical almost everywhere.
@@ -83,7 +83,7 @@ hide:
     ```
 <!-- /screenshot:scan -->
 
-Traffic recorded today can be decrypted once a large quantum computer exists ("harvest now, decrypt later"). The fix is hybrid **ML-KEM** key exchange, which browsers, OpenSSL 3.5, OpenSSH 10, Go and Cloudflare now turn on by default. But not every layer gets it. An old distro, a config line pinned years ago, a database that can't use it yet, or a runtime with its own TLS library quietly stays classical.
+Traffic recorded today can be decrypted once a large quantum computer exists ("harvest now, decrypt later"), and AI-accelerated cryptographic risk is moving industry timelines earlier — Microsoft now targets end of 2027 for critical systems. The fix is hybrid **ML-KEM** key exchange, which browsers, OpenSSL 3.5, OpenSSH 10, Go and Cloudflare now turn on by default. But not every layer gets it. An old distro, a config line pinned years ago, a database that can't use it yet, or a runtime with its own TLS library quietly stays classical.
 
 pq-doctor finds those layers and tells you how to fix each one.
 
