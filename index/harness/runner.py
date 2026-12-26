@@ -288,10 +288,16 @@ def wait_for_probe(
     network: str,
     target: str,
     timeout: int = TIMEOUT_SERVICE,
+    container: str | None = None,
 ) -> tuple[dict[str, Any], str]:
     deadline = time.time() + timeout
     last_output = ""
     while time.time() < deadline:
+        if container:
+            state = docker("inspect", "-f", "{{.State.Running}} {{.State.ExitCode}}", container, check=False, timeout=30)
+            if state.returncode != 0 or not state.stdout.strip().startswith("true"):
+                details = (state.stdout + state.stderr).strip() or "container is not running"
+                raise RuntimeError(f"service container exited before becoming probeable: {details}")
         report, output = probe_in_container(binary, network, target)
         last_output = output
         if report is not None and report.get("findings"):
@@ -308,7 +314,11 @@ _PROFILE_SUPPORT: dict[tuple[str, str], bool] = {}
 def profile_supported(binary: Path, profile: str) -> bool:
     key = (str(binary.resolve()), profile)
     if key not in _PROFILE_SUPPORT:
-        proc = run([str(binary), "probe", "--help"], timeout=30, check=False)
+        proc = docker(
+            "run", "--rm", "-v", f"{binary.resolve()}:/pq-doctor:ro",
+            "--entrypoint", "/pq-doctor", PROBER_IMAGE, "probe", "--help",
+            timeout=60, check=False,
+        )
         _PROFILE_SUPPORT[key] = profile in (proc.stdout + proc.stderr)
     return _PROFILE_SUPPORT[key]
 
@@ -419,6 +429,9 @@ def harness_server_tls(
         ],
         timeout=60,
     )
+    tls_dir.chmod(0o755)
+    key.chmod(0o644)
+    cert.chmod(0o644)
     product_src = lib.INDEX_DIR / "harness" / "server-tls" / product["id"]
     enable = product_src / "enable-tls.sh"
     if not enable.exists():
@@ -429,7 +442,7 @@ def harness_server_tls(
     docker("network", "create", network)
     try:
         args = [
-            "run", "-d", "--rm", "--name", name,
+            "run", "-d", "--name", name,
             "--network", network, "--network-alias", "subject",
             "-v", f"{tls_dir.resolve()}:/harness/tls:ro",
             "-v", f"{product_src.resolve()}:/harness/product:ro",
@@ -443,7 +456,7 @@ def harness_server_tls(
         docker(*args)
         target = str(case.get("target") or "https://subject:443")
         try:
-            report, _ = wait_for_probe(binary, network, target)
+            report, _ = wait_for_probe(binary, network, target, container=name)
             cnsa2_report, _ = probe_in_container(binary, network, target, profile="cnsa2")
             fips_report = probe_profile_if_supported(binary, network, target, "fips")
         except Exception:
@@ -479,7 +492,7 @@ def harness_server_ssh(
     docker("network", "create", network)
     try:
         args = [
-            "run", "-d", "--rm", "--name", name,
+            "run", "-d", "--name", name,
             "--network", network, "--network-alias", "subject",
             "-v", f"{product_src.resolve()}:/harness/product:ro",
         ]
@@ -492,7 +505,7 @@ def harness_server_ssh(
         docker(*args)
         target = str(case.get("target") or "ssh://subject:22")
         try:
-            report, _ = wait_for_probe(binary, network, target)
+            report, _ = wait_for_probe(binary, network, target, container=name)
             cnsa2_report, _ = probe_in_container(binary, network, target, profile="cnsa2")
             fips_report = probe_profile_if_supported(binary, network, target, "fips")
         except Exception:
@@ -519,6 +532,7 @@ def kex_verdict(kex: str) -> str:
 def generate_client_test_certs(tls_dir: Path) -> tuple[Path, Path, Path]:
     """Create a test CA and a leaf for subject so every client verifies a real chain."""
     tls_dir.mkdir(parents=True, exist_ok=True)
+    tls_dir.chmod(0o755)
     ca_cert = tls_dir / "tls.crt"
     ca_key = tls_dir / "ca.key"
     leaf_key = tls_dir / "leaf.key"
@@ -561,6 +575,9 @@ def generate_client_test_certs(tls_dir: Path) -> tuple[Path, Path, Path]:
         "-CA", str(ca_cert), "-CAkey", str(ca_key), "-CAcreateserial", "-days", "2",
         "-extfile", str(ext), "-extensions", "v3_leaf", "-out", str(leaf_cert),
     ], timeout=60)
+    for p in (ca_cert, ca_key, leaf_key, leaf_cert):
+        if p.exists():
+            p.chmod(0o644)
     return ca_cert, leaf_cert, leaf_key
 
 
