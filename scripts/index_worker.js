@@ -176,8 +176,8 @@ function searchIndex(index, query, limit) {
     const cases = Array.isArray(product.cases) ? product.cases : [];
     const pieces = [
       product.id, product.name, product.category, product.id,
-      ...versions.flatMap((v) => [v.version, v.headline, v.key_exchange, v.url]),
-      ...cases.flatMap((c) => [c.version, c.variant, c.config, c.role, c.verdict, c.key_exchange]),
+      ...versions.flatMap((v) => [v.version, v.headline, v.key_exchange, v.url, v.lts ? "lts" : ""]),
+      ...cases.flatMap((c) => [c.version, c.variant, c.config, c.role, c.verdict, c.key_exchange, c.cnsa2_verdict, c.fips_verdict]),
     ];
     const haystack = pieces.filter(Boolean).join(" ").toLowerCase();
     if (!terms.every((term) => haystack.includes(term))) continue;
@@ -190,8 +190,8 @@ function searchIndex(index, query, limit) {
     else if (haystack.includes(terms[0])) score = 5;
     const matchingVersions = versions
       .filter((v) => {
-        const text = `${v.version} ${v.headline || ""} ${v.key_exchange || ""} ${v.url || ""}`.toLowerCase();
-        const versionCases = cases.filter((c) => c.version === v.version).map((c) => `${c.variant} ${c.config} ${c.role} ${c.verdict} ${c.key_exchange}`).join(" ");
+        const text = `${v.version} ${v.headline || ""} ${v.key_exchange || ""} ${v.url || ""} ${v.lts ? "lts" : ""}`.toLowerCase();
+        const versionCases = cases.filter((c) => c.version === v.version).map((c) => `${c.variant} ${c.config} ${c.role} ${c.verdict} ${c.key_exchange} ${c.cnsa2_verdict} ${c.fips_verdict}`).join(" ");
         const full = `${text} ${versionCases}`.toLowerCase();
         return terms.every((term) => full.includes(term));
       })
