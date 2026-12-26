@@ -2544,6 +2544,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/usage.json"><strong>usage.json</strong><span>Per-version usage weights with sources and dates</span></a>',
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
         '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared security notices and contacts</span></a>',
+        '<a class="data-card" href="/data/crosscheck/pqstatus.json"><strong>pqstatus cross-check</strong><span>Independent comparison dataset</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',
         '<a class="data-card" href="/data/schema/product.schema.json"><strong>Product schema</strong><span>JSON Schema for product definitions</span></a>',
         '<a class="data-card" href="/changelog/"><strong>Changelog + RSS</strong><span>Every verdict change and reason</span></a>',
