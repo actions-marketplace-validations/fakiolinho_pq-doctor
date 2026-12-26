@@ -1,6 +1,7 @@
 # Host harness: map a product id and version line to an existing e2e Dockerfile.
 # The harness builds the image with the released pq-doctor binary, starts the
 # distribution's services and runs `pq-doctor scan --json` inside it.
+ubuntu-22.04: e2e/Dockerfile.ubuntu2204
 ubuntu-24.04: e2e/Dockerfile.ubuntu2404
 debian-13: e2e/Dockerfile.debian
 rocky-linux-9: e2e/Dockerfile.rocky9

@@ -61,6 +61,30 @@ cases:
     NODE_EXTRA_CA_CERTS: /harness/tls/tls.crt
   config: default
   variant: alpine
+- version: '22'
+  platform: docker.io/library/node:22-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/node/request.js
+  client_command: node /harness/clients/node/request.js https://subject:8443/cdn-cgi/trace
+  client_env:
+    NODE_EXTRA_CA_CERTS: /harness/tls/tls.crt
+  config: default
+  variant: alpine
+- version: '20'
+  platform: docker.io/library/node:20-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/node/request.js
+  client_command: node /harness/clients/node/request.js https://subject:8443/cdn-cgi/trace
+  client_env:
+    NODE_EXTRA_CA_CERTS: /harness/tls/tls.crt
+  config: default
+  variant: alpine
 asserted: []
 artifact_label: The official Node.js {version} Docker image
 cause: Node.js inherits its TLS groups from the OpenSSL build bundled with the runtime.
@@ -69,6 +93,7 @@ tls_library: OpenSSL
 tls_probe: node -e "console.log('OpenSSL ' + process.versions.openssl)"
 lts_versions:
 - '24'
+- '22'
 - '26'
 usage:
   source: dockerhub

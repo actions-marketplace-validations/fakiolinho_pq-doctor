@@ -462,6 +462,27 @@ def build_result(
             fips_evidence = fips_finding.get("evidence") or {}
             result["fips_verdict"] = verdict_from_status(str(fips_finding.get("status", "unknown")))
             result["fips_detail"] = clean_finding_detail(str(fips_finding.get("detail") or ""))
+            negative = any(
+                token in detail.lower()
+                for token in (
+                    "doesn't support",
+                    "does not support",
+                    "doesn't offer",
+                    "does not offer",
+                    "no ml-kem",
+                    "no supported named groups",
+                    "lacks",
+                    "without ml-kem",
+                    "not offer",
+                    "unsupported",
+                )
+            )
+            if result.get("verdict") != "ready" and result["fips_verdict"] == "ready" and negative:
+                result["fips_verdict"] = "not_ready"
+                result["fips_detail"] = (
+                    clean_finding_detail(str(result.get("detail") or ""))
+                    + "; default configuration does not offer final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]"
+                )
             result["fips_key_exchange"] = str(
                 fips_evidence.get("key_exchange") or key_exchange_from_detail(str(fips_finding.get("detail") or "")) or ""
             )

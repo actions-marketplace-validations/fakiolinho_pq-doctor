@@ -53,6 +53,16 @@ cases:
   client_command: java /harness/clients/java/Request.java https://subject:8443/cdn-cgi/trace
   config: default
   variant: temurin-jdk
+- version: '17'
+  platform: docker.io/library/eclipse-temurin:17-jdk
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/java/Request.java
+  client_command: java /harness/clients/java/Request.java https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: temurin-jdk
 asserted: []
 artifact_label: The official Eclipse Temurin {version} JDK image
 cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`. Java 25 LTS and 27 include X25519MLKEM768; Java 26 in this index does not. Check yours with `java -version` and the JDK's security settings.
@@ -61,6 +71,7 @@ tls_probe: java -version 2>&1 | head -1
 lts_versions:
 - '25'
 - '21'
+- '17'
 usage:
   source: dockerhub
   repository: library/eclipse-temurin
