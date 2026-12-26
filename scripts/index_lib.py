@@ -162,6 +162,49 @@ def load_notice_drafts(
     return drafts
 
 
+def report_records(reports_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Structured verified-report records, including Markdown bodies."""
+    directory = reports_dir or (ROOT / "index" / "reports")
+    records: list[dict[str, Any]] = []
+    if not directory.exists():
+        return records
+    for path in sorted(directory.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        meta: dict[str, Any] = {}
+        body = text
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) == 3:
+                meta = yaml.safe_load(parts[1]) or {}
+                body = parts[2].lstrip("\n")
+        slug = path.stem
+        evidence = RESULTS_DIR / "evidence" / f"{slug}.json"
+        records.append({
+            "slug": slug,
+            "title": str(meta.get("title") or slug),
+            "description": str(meta.get("description") or ""),
+            "published_at": str(meta.get("published_at") or ""),
+            "status": str(meta.get("status") or "verified"),
+            "products": [str(x) for x in (meta.get("products") or [])],
+            "cases": [str(x) for x in (meta.get("cases") or [])],
+            "verification": str(meta.get("verification") or ""),
+            "featured": bool(meta.get("featured")),
+            "url": f"/reports/{slug}/",
+            "evidence_url": f"/data/evidence/{slug}.json" if evidence.exists() else None,
+            "body": body,
+        })
+    records.sort(key=lambda r: (bool(r["featured"]), r["published_at"], r["slug"]), reverse=True)
+    return records
+
+
+def reports_payload(reports_dir: Path | None = None) -> dict[str, Any]:
+    return {
+        "schema": "postquantumindex.reports",
+        "schema_version": "1.0",
+        "reports": report_records(reports_dir),
+    }
+
+
 def notice_records() -> dict[str, Any]:
     """Compact published notice dataset (also included in the signed snapshot)."""
     return {

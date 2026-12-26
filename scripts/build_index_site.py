@@ -2642,6 +2642,23 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
             copy_id="developers-cli-query",
             language="bash",
         )
+        + '<h2 id="mcp">MCP for AI agents</h2>'
+        '<p>The hosted MCP endpoint at <code>https://postquantumindex.org/mcp</code> uses stateless Streamable HTTP JSON-RPC 2.0 with no API key. '
+        'It exposes <code>pq_index_search</code>, <code>pq_index_lookup</code>, <code>pq_index_catalog</code> and <code>pq_index_reports</code>.</p>'
+        + code_block(
+            "{\n"
+            "  \"mcpServers\": {\n"
+            "    \"postquantum-index\": {\n"
+            "      \"type\": \"http\",\n"
+            "      \"url\": \"https://postquantumindex.org/mcp\"\n"
+            "    }\n"
+            "  }\n"
+            "}",
+            copy_id="developers-mcp-config",
+            language="json",
+        )
+        + '<p class="small muted">Metadata: <a href="/mcp.json"><code>/mcp.json</code></a>. '
+        'Locally, <code>pq-doctor mcp</code> provides a stdio MCP server including <code>pq_doctor_index</code>.</p>'
         + '<h2>Usage weights</h2>'
         '<p>Per-product weights and provenance live in <a href="/data/usage.json"><code>usage.json</code></a>. '
         'See the <a href="/methodology/#usage-weighted-share">method and limits</a>.</p>'
@@ -2690,6 +2707,7 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<li><a href="/llms.txt">llms.txt</a>: concise map of this site, products, reports and data for LLM and agent tools.</li>'
         '<li><a href="/llms-full.txt">llms-full.txt</a>: every product version and case verdict in plain Markdown.</li>'
         '<li><a href="/data/v1/index.json">v1/index.json</a>: compact versioned JSON dataset; <a href="/data/v1/schema.json">JSON Schema</a>.</li>'
+        '<li><a href="/mcp">Remote MCP endpoint</a> (<code>https://postquantumindex.org/mcp</code>): read-only tools for searching, looking up, cataloging and reading reports.</li>'
         '<li><a href="/sitemap.xml">sitemap.xml</a>, <a href="/robots.txt">robots.txt</a> and <a href="/.well-known/security.txt">security.txt</a>.</li>'
         '</ul>'
         '<h2>Scope</h2>'
@@ -2786,7 +2804,9 @@ def render_llms_txt(
         f"- [JSON Schema]({base}data/v1/schema.json): schema for the compact v1 dataset",
         f"- [Signed snapshot]({base}data/signed/snapshot.json): manifest of every published data file; Ed25519 and ML-DSA-65 signatures",
         f"- [pqstatus cross-check]({base}reports/pqstatus-cross-check/): independent comparison dataset",
-        f"- [Build on this data]({base}developers/): embed, npm/PyPI package sources and CLI examples",
+        f"- [Verified reports dataset]({base}data/reports.json): report metadata and Markdown bodies",
+        f"- [Remote MCP endpoint]({base}mcp): JSON-RPC 2.0 tools for agents (Streamable HTTP, no API key)",
+        f"- [Build on this data]({base}developers/#mcp): embed, npm/PyPI package sources, MCP and CLI examples",
         "",
         "## Products",
         "",
@@ -2812,6 +2832,7 @@ def render_llms_txt(
         f"- [Sitemap]({base}sitemap.xml): all canonical pages",
         f"- [Robots]({base}robots.txt): crawling and AI indexing policy",
         f"- [Security]({base}.well-known/security.txt): vulnerability reporting contact",
+        f"- [MCP metadata]({base}mcp.json): remote MCP endpoint and tool list",
         "",
         "License: data CC BY 4.0; code MIT. Attribution: Post-Quantum Index, pq-doctor and HelloWorld PC.",
     ]
@@ -2884,6 +2905,8 @@ def render_llms_full(
         f"- Notices: {base}notices/",
         f"- Requests: {base}requests/",
         f"- About: {base}about/",
+        f"- Remote MCP endpoint: {base}mcp",
+        f"- MCP metadata: {base}mcp.json",
         "",
     ]
     return "\n".join(lines) + "\n"
@@ -2903,6 +2926,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/usage.json"><strong>usage.json</strong><span>Per-version usage weights with sources and dates</span></a>',
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
         '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared security notices and contacts</span></a>',
+        '<a class="data-card" href="/data/reports.json"><strong>reports.json</strong><span>Verified reports with Markdown bodies</span></a>',
         '<a class="data-card" href="/data/crosscheck/pqstatus.json"><strong>pqstatus cross-check</strong><span>Independent comparison dataset</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',
         '<a class="data-card" href="/data/schema/product.schema.json"><strong>Product schema</strong><span>JSON Schema for product definitions</span></a>',
@@ -3052,6 +3076,16 @@ def main() -> int:
     data_v1 = lib.current_data_v1()
     write_file(SITE / "data" / "v1" / "index.json", json.dumps(data_v1, indent=2, sort_keys=False) + "\n")
     write_file(SITE / "data" / "notices.json", json.dumps(lib.notice_records(), indent=2, sort_keys=False) + "\n")
+    write_file(SITE / "data" / "reports.json", json.dumps(lib.reports_payload(), indent=2, sort_keys=False) + "\n")
+    write_file(SITE / "mcp.json", json.dumps({
+        "name": "postquantum-index",
+        "title": "Post-Quantum Index",
+        "description": "Measured post-quantum key-exchange readiness with evidence and open data.",
+        "transport": "streamable-http",
+        "url": f"{base}mcp",
+        "tools": ["pq_index_search", "pq_index_lookup", "pq_index_catalog", "pq_index_reports"],
+        "docs": f"{base}developers/#mcp",
+    }, indent=2) + "\n")
     crosscheck_src = lib.RESULTS_DIR / "crosscheck" / "pqstatus.json"
     if crosscheck_src.exists():
         write_file(SITE / "data" / "crosscheck" / "pqstatus.json", crosscheck_src.read_text(encoding="utf-8"))
