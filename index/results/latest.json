@@ -203,9 +203,9 @@
       "cnsa2_verdict": "not_ready",
       "cnsa2_detail": "OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; classical: the CNSA 2.0 TLS profile asks for TLS 1.3 with pure ML-KEM-1024, which the server MUST select whenever a client offers it [CNSA 2.0]",
       "cnsa2_key_exchange": "",
-      "fips_verdict": "ready",
-      "fips_detail": "OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; configuration offers final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
-      "fips_key_exchange": "final",
+      "fips_verdict": "not_ready",
+      "fips_detail": "OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; default configuration does not offer final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
+      "fips_key_exchange": "",
       "stale": false
     },
     {
@@ -753,9 +753,9 @@
       "cnsa2_verdict": "not_ready",
       "cnsa2_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; classical: the CNSA 2.0 TLS profile asks for TLS 1.3 with pure ML-KEM-1024, which the server MUST select whenever a client offers it [CNSA 2.0]",
       "cnsa2_key_exchange": "",
-      "fips_verdict": "ready",
-      "fips_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; configuration offers final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
-      "fips_key_exchange": "final",
+      "fips_verdict": "not_ready",
+      "fips_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; default configuration does not offer final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
+      "fips_key_exchange": "",
       "stale": false
     },
     {
@@ -5547,9 +5547,9 @@
       "cnsa2_verdict": "not_ready",
       "cnsa2_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; classical: the CNSA 2.0 TLS profile asks for TLS 1.3 with pure ML-KEM-1024, which the server MUST select whenever a client offers it [CNSA 2.0]",
       "cnsa2_key_exchange": "",
-      "fips_verdict": "ready",
-      "fips_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; configuration offers final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
-      "fips_key_exchange": "final",
+      "fips_verdict": "not_ready",
+      "fips_detail": "OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it; default configuration does not offer final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
+      "fips_key_exchange": "",
       "stale": false
     },
     {

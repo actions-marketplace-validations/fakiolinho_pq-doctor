@@ -1122,7 +1122,14 @@ def render_case_evidence(
         parts.append("</div>")
 
     raw_payload = finding if finding is not None else report
-    if raw_payload is not None:
+    if raw_url:
+        parts.append(
+            '<details class="raw-json"><summary>Raw pq-doctor report JSON</summary>'
+            f'<div class="raw-json-body" data-raw-url="{esc(raw_url)}">'
+            f'<p class="small muted">Loaded from <a href="{esc(raw_url)}" target="_blank" rel="noopener">the raw report</a> when opened.</p>'
+            '</div></details>'
+        )
+    elif raw_payload is not None:
         parts.append(
             '<details class="raw-json"><summary>Raw pq-doctor finding JSON</summary>'
             + code_block(

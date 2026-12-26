@@ -115,6 +115,35 @@
 
     ensureCodeCopyButtons();
 
+    Array.prototype.forEach.call(document.querySelectorAll("details.raw-json"), function (details) {
+      details.addEventListener("toggle", function () {
+        if (!details.open) return;
+        var body = details.querySelector(".raw-json-body");
+        if (!body || body.getAttribute("data-loaded")) return;
+        var url = body.getAttribute("data-raw-url");
+        if (!url) return;
+        body.setAttribute("data-loaded", "1");
+        body.innerHTML = '<p class="small muted">Loading raw report…</p>';
+        fetch(url)
+          .then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.text();
+          })
+          .then(function (text) {
+            body.innerHTML = "";
+            var pre = document.createElement("pre");
+            var code = document.createElement("code");
+            code.textContent = text;
+            pre.appendChild(code);
+            body.appendChild(pre);
+            ensureCodeCopyButtons();
+          })
+          .catch(function () {
+            body.innerHTML = '<p class="small muted">Could not load the raw report. <a href="' + url + '" target="_blank" rel="noopener">Open it directly</a>.</p>';
+          });
+      });
+    });
+
     var menuBtn = document.getElementById("menu-btn");
     var closeBtn = document.getElementById("sidebar-close");
     var backdrop = document.getElementById("sidebar-backdrop");
