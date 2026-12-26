@@ -64,7 +64,7 @@ Common rules:
 
 Container images can differ from installer and cloud images. The host harness results published here describe the tested container images and their recorded digests, not every cloud or installer image of the same version.
 
-**Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
+**Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published and refreshed weekly by `.github/workflows/crosscheck.yml`, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
 
 ## Automation and change control
 

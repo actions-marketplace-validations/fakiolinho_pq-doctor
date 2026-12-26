@@ -12,7 +12,7 @@ verification: "Automated comparison against the public pqstatus API and each pro
 
 ## Method
 
-The comparison matches each measured case to the pqstatus artifact with the same image tag or release line. It compares default TLS/SSH hybrid key-exchange behavior only; configured cases are skipped. pqstatus data was generated `2026-12-26T19:01:52+00:00` by `pqstatus/0.0.0.dev0`. The full machine-readable comparison is at [data/crosscheck/pqstatus.json](https://postquantumindex.org/data/crosscheck/pqstatus.json).
+The comparison matches each measured case to the pqstatus artifact with the same image tag or release line. It compares default TLS/SSH hybrid key-exchange behavior only; configured cases are skipped. pqstatus data was generated `2026-12-26T20:55:40+00:00` by `pqstatus/0.0.0.dev0`. The full machine-readable comparison is at [data/crosscheck/pqstatus.json](https://postquantumindex.org/data/crosscheck/pqstatus.json).
 
 ## Compared products
 

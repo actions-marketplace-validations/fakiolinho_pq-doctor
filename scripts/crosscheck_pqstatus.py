@@ -222,9 +222,18 @@ def main() -> int:
         })
 
     disagreements = [c for c in compared if not c["agree"]]
+    input_times = [
+        dt for dt in (
+            lib.parse_datetime(str(index_data.get("generated") or "")),
+            lib.parse_datetime(str(latest.get("generated_at") or "")),
+        )
+        if dt is not None
+    ]
+    generated_at = lib.iso_utc(max(input_times)) if input_times else lib.iso_utc(datetime.now(timezone.utc))
     summary = {
         "format": "postquantumindex-pqstatus-crosscheck/1",
-        "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "generated_at": generated_at,
+        "our_results_generated": latest.get("generated_at"),
         "pqstatus_api": args.api,
         "pqstatus_generated": index_data.get("generated"),
         "pqstatus_generator": index_data.get("generator"),
