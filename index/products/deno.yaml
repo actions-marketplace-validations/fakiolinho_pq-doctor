@@ -8,7 +8,7 @@ wave: 2
 usage_rank: 10
 summary: Deno fetch HTTPS client using the runtime's bundled TLS stack and default
   settings.
-check_command: deno eval "console.log(await (await fetch('https://your-server/cdn-cgi/trace')).text())"
+check_command: pq-doctor scan
 version_command: deno --version
 published: true
 added_at: '2026-12-26'

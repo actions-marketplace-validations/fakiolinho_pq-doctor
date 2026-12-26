@@ -7,7 +7,7 @@ security_contact: https://github.com/dart-lang/sdk/security/policy
 wave: 2
 usage_rank: 13
 summary: Dart dart:io HttpClient using the SDK's bundled TLS stack and default settings.
-check_command: dart run https://your-server/cdn-cgi/trace
+check_command: pq-doctor scan
 version_command: dart --version
 published: true
 added_at: '2026-12-26'

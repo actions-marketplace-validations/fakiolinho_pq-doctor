@@ -7,7 +7,7 @@ security_contact: https://go.dev/security/policy
 wave: 2
 usage_rank: 6
 summary: Go net/http client using crypto/tls defaults and the Go standard library.
-check_command: go run ./client https://your-server/cdn-cgi/trace
+check_command: pq-doctor scan
 version_command: go version
 published: true
 added_at: '2026-12-26'
@@ -79,8 +79,7 @@ cases:
   variant: debian
 asserted: []
 artifact_label: The official Go {version} Docker image
-cause: Go uses its own crypto/tls package, with group defaults compiled into the Go
-  release. Check yours with `go version`.
+cause: Go uses its own crypto/tls package; the Go release decides the groups, not the base image or its OpenSSL. Check yours with `go version`.
 tls_library: Go crypto/tls
 tls_probe: go version | cut -d' ' -f3
 usage:

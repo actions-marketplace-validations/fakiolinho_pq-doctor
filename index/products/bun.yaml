@@ -8,7 +8,7 @@ wave: 2
 usage_rank: 11
 summary: Bun fetch HTTPS client using the runtime's bundled TLS stack and default
   settings.
-check_command: bun -e "console.log(await (await fetch('https://your-server/cdn-cgi/trace')).text())"
+check_command: pq-doctor scan
 version_command: bun --version
 published: true
 added_at: '2026-12-26'

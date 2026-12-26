@@ -402,6 +402,7 @@ def build_result(
         "raw_report": raw_report,
         "base_os": base_os,
         "tls_library": tls_library,
+        "tls_library_version": tls_library_version({"tls_library": tls_library, "tls_version": tls_version}),
         "tls_version": tls_version,
         "command": command,
         "test_certificate": bool(test_certificate),
@@ -443,7 +444,7 @@ def build_result(
         if cnsa2_finding is not None:
             cnsa2_evidence = cnsa2_finding.get("evidence") or {}
             result["cnsa2_verdict"] = verdict_from_status(str(cnsa2_finding.get("status", "unknown")))
-            result["cnsa2_detail"] = str(cnsa2_finding.get("detail") or "")
+            result["cnsa2_detail"] = clean_finding_detail(str(cnsa2_finding.get("detail") or ""))
             result["cnsa2_key_exchange"] = str(
                 cnsa2_evidence.get("mlkem1024_key_exchange")
                 or cnsa2_evidence.get("key_exchange")
@@ -460,7 +461,7 @@ def build_result(
         if fips_finding is not None:
             fips_evidence = fips_finding.get("evidence") or {}
             result["fips_verdict"] = verdict_from_status(str(fips_finding.get("status", "unknown")))
-            result["fips_detail"] = str(fips_finding.get("detail") or "")
+            result["fips_detail"] = clean_finding_detail(str(fips_finding.get("detail") or ""))
             result["fips_key_exchange"] = str(
                 fips_evidence.get("key_exchange") or key_exchange_from_detail(str(fips_finding.get("detail") or "")) or ""
             )
@@ -636,6 +637,16 @@ def tls_library_display(result: dict[str, Any] | None) -> str:
     if library and not version.lower().startswith(library.lower()):
         return f"{library} {version}"
     return version
+
+
+def tls_library_version(result: dict[str, Any] | None) -> str:
+    if not result:
+        return ""
+    display = tls_library_display(result).strip()
+    library = str(result.get("tls_library") or "").strip()
+    if display and library and display.lower().startswith(library.lower()):
+        return display[len(library):].strip() or display
+    return display
 
 
 def key_exchange_from_detail(detail: str) -> str:
@@ -878,9 +889,12 @@ def build_data_v1(
                     "variant": case_variant(case),
                     "verdict": result.get("verdict"),
                     "key_exchange": result.get("key_exchange") or "",
+                    "tls_library": result.get("tls_library") or "",
+                    "tls_library_version": result.get("tls_library_version") or tls_library_version(result),
                     "evidence_level": result.get("evidence_level") or "",
                     "cnsa2_verdict": result.get("cnsa2_verdict") or "not_measured",
                     "fips_verdict": result.get("fips_verdict") or "not_measured",
+                    "test_certificate": bool(result.get("test_certificate")),
                     "url": f"{base}{product['id']}/{version}/#case-{k.replace('/', '-')}",
                     "receipt_url": f"{base}data/signed/results/{k.replace('/', '-')}.json",
                 })

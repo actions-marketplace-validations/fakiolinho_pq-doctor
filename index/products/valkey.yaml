@@ -13,8 +13,7 @@ version_command: valkey-server --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official Valkey {version} Docker image
-cause: Valkey TLS inherits the negotiated group from the OpenSSL build in its image.
-  Check yours with `valkey-server --version` and `openssl version`.
+cause: Valkey inherits the negotiated group from the OpenSSL build in its image. Every version line here is tested from its current image; an older Valkey built against an older OpenSSL would not be ready. Check yours with `valkey-server --version`.
 tls_library: OpenSSL
 tls_probe: (dpkg-query -W -f='${Version}' libssl3t64 2>/dev/null || dpkg-query -W
   -f='${Version}' libssl3 2>/dev/null) | cut -d- -f1

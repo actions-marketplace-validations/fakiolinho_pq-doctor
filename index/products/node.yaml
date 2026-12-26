@@ -8,8 +8,7 @@ wave: 2
 usage_rank: 2
 summary: Node.js https module client using the runtime's bundled OpenSSL and default
   TLS settings.
-check_command: node -e "require('https').get('https://your-server/cdn-cgi/trace',
-  r => r.pipe(process.stdout))"
+check_command: pq-doctor scan
 version_command: node --version
 published: true
 added_at: '2026-12-26'

@@ -51,6 +51,9 @@ def published_data_files() -> dict[str, bytes]:
     files["v1/index.json"] = (json.dumps(lib.current_data_v1(), indent=2, sort_keys=False) + "\n").encode("utf-8")
     files["notices.json"] = (json.dumps(lib.notice_records(), indent=2, sort_keys=False) + "\n").encode("utf-8")
     files["reports.json"] = (json.dumps(lib.reports_payload(), indent=2, sort_keys=False) + "\n").encode("utf-8")
+    eol = lib.INDEX_DIR / "eol.json"
+    if eol.exists():
+        files["eol.json"] = eol.read_bytes()
     crosscheck = lib.RESULTS_DIR / "crosscheck" / "pqstatus.json"
     if crosscheck.exists():
         files["crosscheck/pqstatus.json"] = crosscheck.read_bytes()

@@ -7,7 +7,7 @@ security_contact: https://github.com/erlang/otp/security/policy
 wave: 2
 usage_rank: 7
 summary: Erlang inets/ssl HTTPS client using OTP's default TLS configuration.
-check_command: escript request.escript https://your-server/cdn-cgi/trace
+check_command: pq-doctor scan
 version_command: erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]),
   halt().'
 published: true
@@ -45,9 +45,7 @@ cases:
   variant: debian
 asserted: []
 artifact_label: The official Erlang/OTP {version} Docker image
-cause: Erlang's ssl application inherits groups from the OpenSSL crypto library in
-  the image. Check yours with `erl -noshell -eval 'io:format("~p~n", [crypto:info_lib()]),
-  halt().'`.
+cause: Erlang/OTP's ssl application inherits groups from the OpenSSL crypto library in its base image; the measured OTP releases show the boundary at different patch levels. Check yours with `erl -noshell -eval 'io:format("~p~n", [crypto:info_lib()]), halt().'`.
 tls_library: OpenSSL
 tls_probe: erl -noshell -eval 'io:format("~s (OTP ~s)~n", [element(3, hd(crypto:info_lib())),
   erlang:system_info(otp_release)]), halt().'

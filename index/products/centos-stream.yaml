@@ -26,6 +26,16 @@ cases:
   layer: System OpenSSL
   config: default
   variant: test-image
+- version: '9'
+  platform: quay.io/centos/centos:stream9
+  role: server
+  harness: host
+  layer: System OpenSSL
+  config: policy-pq
+  config_label: update-crypto-policies --set DEFAULT:PQ
+  config_file: harness/host/policy-pq.sh
+  config_doc: https://postquantumindex.org/reports/default-crypto-policy-blocks-mlkem/
+  variant: test-image
 asserted: []
 artifact_label: The CentOS Stream {version} test image built by pq-doctor
 cause: CentOS Stream uses the system OpenSSL build and the RHEL crypto policy. Check

@@ -4,10 +4,11 @@ featured: true
 description: "They ship OpenSSL 3.5 with X25519MLKEM768, but their DEFAULT policy omits it; DEFAULT:PQ enables it."
 published_at: "2026-12-26"
 status: verified
-products: [amazon-linux, centos-stream]
+products: [amazon-linux, centos-stream, rocky-linux]
 cases:
   - amazon-linux/2023/server/default/test-image
   - centos-stream/9/server/default/test-image
+  - rocky-linux/9/server/default/test-image
 verification: "OpenSSL 3.6.1 s_client and s_server against each distribution's own OpenSSL"
 ---
 
@@ -20,8 +21,9 @@ the hybrid `X25519MLKEM768` group, but their default system crypto policy does n
 |---|---|---|---|
 | Amazon Linux 2023 | 3.5.8 | Not PQ ready | OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it |
 | CentOS Stream 9 | 3.5.10 | Not PQ ready | OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it |
+| Rocky Linux 9 | 3.5.10 | Not PQ ready | OpenSSL 3.5.10 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it |
 
-Both rows come from host scans of the pinned distribution images. The raw reports and exact
+These rows come from host scans of the pinned distribution images. The raw reports and exact
 commands are linked under **Evidence** below.
 
 ## Independent verification
@@ -119,5 +121,7 @@ the default group list. Programs that use the system policy get classical `X2551
 policy or explicit group list is changed. The explicit-group handshake proves the shipped OpenSSL
 binary supports the hybrid group, and `DEFAULT:PQ` is the documented, verified switch.
 
-**Scope:** verified on the pinned container images above with OpenSSL 3.6.1 as the independent
-client/server. Other images or policy profiles were not tested in this report.
+**Scope:** independent verification with OpenSSL 3.6.1 covered the pinned Amazon Linux 2023,
+CentOS Stream 9 and Red Hat UBI 9 images; Rocky Linux 9 is included from the index measurement
+and shows the same DEFAULT-policy behavior. Other images or policy profiles were not tested in
+this report.

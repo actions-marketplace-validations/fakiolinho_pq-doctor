@@ -13,8 +13,7 @@ version_command: haproxy -v
 published: true
 added_at: '2026-12-26'
 artifact_label: The official HAProxy {version} Docker image
-cause: HAProxy inherits the negotiated group from the OpenSSL build in its image.
-  Check yours with `haproxy -vv`.
+cause: HAProxy inherits the negotiated group from the OpenSSL build in its image. Every version line here is tested from its current image; an older HAProxy built against an older OpenSSL would not be ready. Check yours with `haproxy -vv`.
 tls_library: OpenSSL
 tls_probe: 'haproxy -vv | grep -m1 -E ''Running on (SSL library|OpenSSL) version''
   | sed ''s/.*: //'''

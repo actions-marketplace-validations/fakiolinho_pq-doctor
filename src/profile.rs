@@ -429,13 +429,28 @@ fn judge_fips(f: &mut Finding) {
     let draft_kyber = words
         .iter()
         .any(|w| w.to_ascii_uppercase().contains("KYBER"));
+    let detail_lower = f.detail.to_ascii_lowercase();
+    let negative = [
+        "doesn't support",
+        "does not support",
+        "doesn't offer",
+        "does not offer",
+        "no ml-kem",
+        "no supported named groups",
+        "lacks",
+        "without ml-kem",
+        "not offer",
+        "unsupported",
+    ]
+    .iter()
+    .any(|p| detail_lower.contains(p));
     if f.inferred() {
         fips_verdict(
             f,
             Status::Unknown,
             format!("inferred from versions; FIPS mode needs a handshake or explicit configuration, not a version guess ({note})"),
         );
-    } else if final_mlkem {
+    } else if final_mlkem && !negative {
         fips_verdict(
             f,
             Status::Pq,
@@ -489,6 +504,8 @@ mod tests {
                 "OpenSSL 3.5 supports X25519MLKEM768 (inferred)",
             ),
             Finding::new("host", Status::Pq, "Groups = X25519MLKEM768"),
+            Finding::new("host2", Status::NotPq, "OpenSSL 3.3.7: doesn't support X25519MLKEM768 (tested)"),
+            Finding::new("host3", Status::NotPq, "OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it"),
         ];
         apply(&mut fs, Profile::Fips, &crate::heal::Os::Remote);
         assert_eq!(fs[0].status, Status::Pq);
@@ -497,6 +514,8 @@ mod tests {
         assert_eq!(fs[2].status, Status::NotPq);
         assert_eq!(fs[3].status, Status::Unknown);
         assert_eq!(fs[4].status, Status::Pq);
+        assert_eq!(fs[5].status, Status::NotPq);
+        assert_eq!(fs[6].status, Status::NotPq);
     }
 
     #[test]

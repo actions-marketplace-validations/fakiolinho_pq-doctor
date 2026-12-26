@@ -13,8 +13,7 @@ version_command: rabbitmqctl version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official RabbitMQ {version} Docker image
-cause: RabbitMQ TLS uses Erlang/OTP linked to the OpenSSL library in its image. Check
-  yours with `rabbitmqctl version` and `openssl version`.
+cause: RabbitMQ's TLS comes from Erlang/OTP and the OpenSSL crypto library in its base image. Check yours with `rabbitmqctl version` and `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version
 cases:

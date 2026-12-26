@@ -36,9 +36,9 @@ Versions that are vendor long-term support (LTS) releases carry an **LTS** label
 
 Evidence level is stored per test case: `negotiated` (a handshake ran and the group was read back), `configured` (read from configuration/version, with no handshake possible), or `asserted` (upstream documentation only; shown as **untested** and not a published verdict).
 
-## Usage-weighted share
+## Share of measured versions
 
-Every product page and home row shows the share of measured-version usage that is PQ ready by default, PQ ready after configuration, not ready or unknown. Weights and their provenance live in `index/usage/weights.json`, collected by `scripts/collect_usage.py` with the source URL and capture date. For Python, weights come from PyPI download statistics by Python minor version (`pypistats`, package `pip`). For container images, product definitions declare their Docker Hub repository and the collector reads per-tag `pull_count` when the public API exposes it. When a source does not expose per-version counts, the page labels the figure as an equal-weighted share of measured versions rather than pretending it is exact usage. Pulls and downloads are proxies for deployments, not counts of production servers, and they only rank measured versions, not unmeasured ones.
+Every product page and home row shows the share of measured versions that is PQ ready by default, PQ ready after configuration, not ready or unknown. When a source exposes per-version counts for every measured version, the page labels the figure as usage-weighted and shows the basis and capture date; weights and their provenance live in `index/usage/weights.json`, collected by `scripts/collect_usage.py`. For container images, product definitions declare their Docker Hub repository and the collector reads per-tag `pull_count` when the public API exposes it. When a source does not expose per-version counts, the page labels the figure as an equal-weighted share of measured versions rather than pretending it is exact usage. PyPI download counts are not used as weights for the Python Docker images because they cover every Python install, not the measured official images. Pulls and downloads are proxies for deployments, not counts of production servers, and they only rank measured versions, not unmeasured ones.
 
 ## Harness rules
 
@@ -63,6 +63,10 @@ Common rules:
 ## Virtual machine cross-check
 
 Container images can differ from installer and cloud images. The host harness results published here describe the tested container images and their recorded digests, not every cloud or installer image of the same version.
+
+**Support status:** where the upstream lifecycle source (endoflife.date) exposes it, product pages and version tables show the version line's end-of-life/support date from `index/eol.json`. LTS badges are suppressed on lines recorded as end of life. The collected dates and source URLs are published in `/data/eol.json`.
+
+**Field availability:** `signature` is recorded only for negotiated TLS handshakes; configuration, SSH, host-scan and client rows may leave it empty. `test_certificate` marks cases that use the harness's ephemeral self-signed certificate (server/client TLS and SSH); host and distribution scans do not use a test certificate. `tls_library_version` is the parsed version of the measured TLS/SSH library and is present on every result record.
 
 **Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published and refreshed weekly by `.github/workflows/crosscheck.yml`, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
 

@@ -114,10 +114,12 @@ def usage_share_block(product: dict[str, Any], results: dict[str, dict[str, Any]
     info = usage_for(product, results, usage)
     shares = info["shares"]
     if info["weighted"]:
+        title = "Usage-weighted share"
         basis = f"Usage-weighted by {info['basis']} (captured {info['captured_at'] or 'n/a'})"
     else:
+        title = "Share of measured versions"
         reason = info.get("note") or "per-version usage counts are not available for every measured line"
-        basis = f"Equal-weighted across measured versions ({reason})"
+        basis = f"Equal weights across measured versions: {reason}"
     segments = []
     labels = [
         ("ready", "Ready by default", "var(--ok-bg)", "var(--ok-fg)"),
@@ -140,9 +142,9 @@ def usage_share_block(product: dict[str, Any], results: dict[str, dict[str, Any]
     )
     return (
         '<div class="usage-share">'
-        '<div class="usage-head"><span class="usage-title">Usage-weighted share</span>'
+        f'<div class="usage-head"><span class="usage-title">{esc(title)}</span>'
         f'<span class="usage-basis">{esc(basis)}</span></div>'
-        '<div class="usage-bar" role="img" aria-label="Usage share by readiness state">'
+        f'<div class="usage-bar" role="img" aria-label="{esc(title)} by readiness state">'
         + "".join(segments)
         + "</div>"
         '<div class="usage-legend">' + legend + "</div>"
@@ -157,6 +159,58 @@ def lts_badge(title: str = "Long-term support release") -> str:
 def site_url(config: dict[str, Any]) -> str:
     url = str(config.get("site_url") or "https://postquantumindex.org/")
     return url if url.endswith("/") else url + "/"
+
+
+EOL_DATA: dict[str, Any] = {}
+
+
+def load_eol_data() -> dict[str, Any]:
+    path = lib.INDEX_DIR / "eol.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def version_eol_status(product: dict[str, Any], version: str, today: datetime) -> dict[str, Any]:
+    cycles = ((EOL_DATA.get("products") or {}).get(product["id"]) or {}).get("cycles") or {}
+    entry = cycles.get(str(version))
+    if not entry:
+        return {"known": False, "eol": False, "label": "", "date": None}
+    raw = entry.get("eol")
+    date_text = raw[:10] if isinstance(raw, str) else ""
+    is_eol = raw is True or (isinstance(raw, str) and len(raw) >= 10 and raw[:10] <= today.strftime("%Y-%m-%d"))
+    support = entry.get("support")
+    support_text = support[:10] if isinstance(support, str) else ""
+    if is_eol:
+        label = f"End of life ({date_text})" if date_text else "End of life"
+    elif date_text:
+        label = f"Supported until {date_text}"
+    elif support_text:
+        label = f"Supported until {support_text}"
+    elif raw is False:
+        label = "Supported"
+    else:
+        label = "Support status unknown"
+    return {"known": True, "eol": is_eol, "label": label, "date": date_text or support_text or None}
+
+
+def lts_badge_for(product: dict[str, Any], version: str, today: datetime) -> str:
+    if not lib.is_lts(product, version):
+        return ""
+    status = version_eol_status(product, version, today)
+    if status.get("eol"):
+        return ""
+    return lts_badge()
+
+
+def eol_badge_for(product: dict[str, Any], version: str, today: datetime) -> str:
+    status = version_eol_status(product, version, today)
+    if status.get("eol"):
+        return f'<span class="eol-badge" title="{esc(status["label"])}">EOL</span>'
+    return ""
 
 
 def stale_markup(result: dict[str, Any], stale_days: int, now: datetime) -> str:
@@ -341,9 +395,6 @@ def code_block(
 
 
 def product_latest_url(product: dict[str, Any]) -> str:
-    version = lib.latest_version(product)
-    if version:
-        return f"/{product['id']}/{version}/"
     return f"/{product['id']}/"
 
 
@@ -844,7 +895,7 @@ def render_overview(
             usage_info = usage_for(product, results, load_usage())
             shares = usage_info["shares"]
             usage_line = (
-                f'<div class="product-usage" title="{esc("Usage-weighted" if usage_info["weighted"] else "Equal-weighted across measured versions")}">'
+                f'<div class="product-usage" title="{esc("Usage-weighted share" if usage_info["weighted"] else "Share of measured versions, equal-weighted")}">'
                 f'{shares.get("ready", 0.0)}% ready · {shares.get("after_config", 0.0)}% after config · '
                 f'{shares.get("not_ready", 0.0)}% not ready</div>'
             )
@@ -996,7 +1047,7 @@ def render_case_evidence(
     facts = [
         ("Measured artifact", artifact),
         ("Base OS", base_os or "n/a"),
-        ("TLS library", tls_display),
+        ("SSH implementation" if is_ssh_product(product, [case]) else "TLS library", tls_display),
         ("Key exchange", key_exchange or "n/a"),
         ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
         ("Handshake signature", f"{signature or 'n/a'} (not part of verdict)"),
@@ -1132,83 +1183,106 @@ SHORT_NOTES = [
 STALE_IMAGE_NOTES = {("python", "3.8"), ("node", "23"), ("php", "8.0"), ("ruby", "3.1")}
 
 
-def grid_note(product, version, state, result):
+def grid_note_info(product, version, state, result):
     if state == "config":
-        return "needs setting"
+        return ("needs setting", "Default is not ready; a documented configuration enables ML-KEM.")
     if state == "unknown":
-        return "untested"
+        return ("untested", "No measurement exists for this version and variant yet.")
     if state == "not_ready" and result:
         if (product["id"], str(version)) in STALE_IMAGE_NOTES:
-            return "image no longer rebuilt"
+            return ("image no longer rebuilt", "The pinned image still carries an older base/OpenSSL without ML-KEM.")
         detail = str(result.get("detail") or "").lower()
         if "crypto policy" in detail or ("policy" in detail and "group list" in detail):
-            return "supported, policy off"
-        return "no ML-KEM in this release"
-    return ""
+            return ("supported, policy off", "The TLS library supports ML-KEM, but the default system crypto policy does not offer it.")
+        tls = lib.tls_library_display(result) or str(product.get("tls_library") or "The measured TLS library")
+        return (
+            f"{tls} does not offer an ML-KEM group",
+            f"{tls} in the measured artifact does not offer an X25519MLKEM768 group by default.",
+        )
+    return ("", "")
+
+
+def grid_note(product, version, state, result):
+    return grid_note_info(product, version, state, result)[0]
 
 
 def glance_cell(product, version, variant, results):
     cases = [c for c in lib.cases_for_version(product, version) if lib.case_variant(c) == variant]
     if not cases:
-        return {"state": "unknown", "key": None, "note": "untested"}
+        return {"state": "unknown", "key": None, "note": "untested", "note_detail": "No measurement exists for this version and variant yet."}
     known = [(c, results.get(lib.case_key(product, c))) for c in cases]
     known = [(c, r) for c, r in known if r is not None]
     if not known:
-        return {"state": "unknown", "key": None, "note": "untested"}
+        return {"state": "unknown", "key": None, "note": "untested", "note_detail": "No measurement exists for this version and variant yet."}
     default = [(c, r) for c, r in known if c.get("config") == "default"]
     named = [(c, r) for c, r in known if c.get("config") != "default"]
     if default:
         if all(r.get("verdict") == "ready" for _, r in default):
             c, r = default[0]
-            return {"state": "ready", "key": lib.case_key(product, c), "note": grid_note(product, version, "ready", r)}
+            note, detail = grid_note_info(product, version, "ready", r)
+            return {"state": "ready", "key": lib.case_key(product, c), "note": note, "note_detail": detail}
         named_ready = [(c, r) for c, r in named if r.get("verdict") == "ready"]
         if named_ready:
             c, r = named_ready[0]
-            return {"state": "config", "key": lib.case_key(product, c), "note": grid_note(product, version, "config", r)}
+            note, detail = grid_note_info(product, version, "config", r)
+            return {"state": "config", "key": lib.case_key(product, c), "note": note, "note_detail": detail}
         if all(r.get("verdict") == "unknown" for _, r in default):
-            return {"state": "unknown", "key": lib.case_key(product, default[0][0]), "note": "untested"}
+            return {"state": "unknown", "key": lib.case_key(product, default[0][0]), "note": "untested", "note_detail": "No measurement exists for this version and variant yet."}
         c, r = next(((c, r) for c, r in default if r.get("verdict") == "not_ready"), default[0])
         state = "not_ready" if r.get("verdict") == "not_ready" else "unknown"
-        return {"state": state, "key": lib.case_key(product, c), "note": grid_note(product, version, state, r)}
+        note, detail = grid_note_info(product, version, state, r)
+        return {"state": state, "key": lib.case_key(product, c), "note": note, "note_detail": detail}
     named_ready = [(c, r) for c, r in named if r.get("verdict") == "ready"]
     if named_ready:
         c, r = named_ready[0]
-        return {"state": "config", "key": lib.case_key(product, c), "note": grid_note(product, version, "config", r)}
+        note, detail = grid_note_info(product, version, "config", r)
+        return {"state": "config", "key": lib.case_key(product, c), "note": note, "note_detail": detail}
     if all(r.get("verdict") == "unknown" for _, r in named):
-        return {"state": "unknown", "key": lib.case_key(product, named[0][0]), "note": "untested"}
+        return {"state": "unknown", "key": lib.case_key(product, named[0][0]), "note": "untested", "note_detail": "No measurement exists for this version and variant yet."}
     c, r = named[0]
     state = "not_ready" if r.get("verdict") == "not_ready" else "unknown"
-    return {"state": state, "key": lib.case_key(product, c), "note": grid_note(product, version, state, r)}
+    note, detail = grid_note_info(product, version, state, r)
+    return {"state": state, "key": lib.case_key(product, c), "note": note, "note_detail": detail}
 
 
-def render_glance_grid(product, version, results):
+def render_glance_grid(product, version, results, product_page: bool = False, today: datetime | None = None):
+    today = today or datetime.now(timezone.utc)
     versions = list(reversed(lib.product_versions(product)))
     variants = list(dict.fromkeys(lib.case_variant(c) for c in product.get("cases") or [])) or ["default"]
-    used_notes, rows = [], []
+    used_notes: list[tuple[str, str]] = []
+    rows = []
     for listed in versions:
         cells = []
         for variant in variants:
             cell = glance_cell(product, listed, variant, results)
             symbol, label, css = GRID_STATE_META[cell["state"]]
             note = cell.get("note") or ""
-            note_index = next((i + 1 for i, (text, _) in enumerate(SHORT_NOTES) if text == note), 0)
-            if note and note not in used_notes:
-                used_notes.append(note)
+            note_detail = cell.get("note_detail") or note
+            if note and not any(text == note for text, _ in used_notes):
+                used_notes.append((note, note_detail))
+            note_index = next((i + 1 for i, (text, _) in enumerate(used_notes) if text == note), 0) if note else 0
             sup = f'<sup class="grid-note-ref" title="{esc(note)}">{note_index}</sup>' if note_index else ""
-            current = " is-current-grid" if listed == version else ""
+            current = " is-current-grid" if (not product_page and listed == version) else ""
             icon = grid_icon(cell["state"])
             if cell.get("key"):
+                href = (
+                    f"{version_url(product, listed)}#case-{cell['key'].replace('/', '-')}"
+                    if product_page
+                    else f"#case-{cell['key'].replace('/', '-')}"
+                )
                 aria = label + ((": " + note) if note else "")
                 content = (
-                    f'<a href="#case-{esc(cell["key"].replace("/", "-"))}" class="glance-link" '
+                    f'<a href="{esc(href)}" class="glance-link" '
                     f'aria-label="{esc(aria)}" title="{esc(aria)}">'
                     f'<span class="glance-symbol" aria-hidden="true">{icon}</span>{sup}</a>'
                 )
             else:
                 content = f'<span class="glance-symbol" aria-hidden="true">{icon}</span>{sup}'
             cells.append(f'<td class="glance-cell {css}{current}" data-state="{esc(cell["state"])}">{content}</td>')
-        version_label = esc(listed) + (f" {lts_badge()}" if lib.is_lts(product, listed) else "")
-        if listed == version:
+        version_label = esc(listed) + lts_badge_for(product, listed, today) + eol_badge_for(product, listed, today)
+        if product_page:
+            version_cell = f'<th scope="row" class="glance-version"><a href="{esc(version_url(product, listed))}">{version_label}</a></th>'
+        elif listed == version:
             version_cell = f'<th scope="row" class="glance-version is-current">{version_label}</th>'
         else:
             version_cell = f'<th scope="row" class="glance-version"><a href="{esc(version_url(product, listed))}">{version_label}</a></th>'
@@ -1224,11 +1298,10 @@ def render_glance_grid(product, version, results):
     )
     notes_html = ""
     if used_notes:
-        note_map = dict(SHORT_NOTES)
-        items = []
-        for note in used_notes:
-            idx = next((i + 1 for i, (text, _) in enumerate(SHORT_NOTES) if text == note), 0)
-            items.append(f'<li value="{idx}"><strong>{esc(note)}</strong>: {esc(note_map.get(note, ""))}</li>')
+        items = [
+            f'<li value="{idx}"><strong>{esc(note)}</strong>: {esc(detail)}</li>'
+            for idx, (note, detail) in enumerate(used_notes, start=1)
+        ]
         notes_html = '<ol class="glance-notes">' + "".join(items) + "</ol>"
     return (
         '<section class="glance-section" id="glance">'
@@ -1245,17 +1318,79 @@ def version_url(product: dict[str, Any], version: str) -> str:
     return f"/{product['id']}/{version}/"
 
 
+def is_ssh_product(product: dict[str, Any], cases: list[dict[str, Any]] | None = None) -> bool:
+    if str(product.get("category") or "") == "ssh":
+        return True
+    if str(product.get("tls_library") or "").lower() == "openssh":
+        return True
+    return any(c.get("harness") == "server-ssh" for c in (cases if cases is not None else product.get("cases") or []))
+
+
+def version_evidence_configured(
+    product: dict[str, Any], version: str, results: dict[str, dict[str, Any]]
+) -> bool:
+    levels = []
+    for case in lib.cases_for_version(product, version):
+        result = results.get(lib.case_key(product, case))
+        if result and result.get("evidence_level"):
+            levels.append(str(result["evidence_level"]))
+    return bool(levels) and all(level == "configured" for level in levels)
+
+
+def after_configuration_label(
+    product: dict[str, Any],
+    version: str,
+    info: dict[str, Any],
+    version_results: list[dict[str, Any]],
+) -> str:
+    headline = info.get("headline")
+    if headline == lib.HEADLINE_READY_DEFAULT:
+        return "Not needed"
+    if info.get("config_verdict"):
+        return verdict_label(info.get("config_verdict"))
+    if headline == lib.HEADLINE_READY_CONFIG:
+        return "PQ ready after configuration"
+    if headline == lib.HEADLINE_NOT_READY:
+        details = " ".join(str(r.get("detail") or "").lower() for r in version_results)
+        if any(
+            token in details
+            for token in (
+                "doesn't support",
+                "does not support",
+                "no ml-kem",
+                "lacks",
+                "without ml-kem",
+                "contains no supported",
+                "no supported named groups",
+            )
+        ):
+            return "No setting helps, upgrade"
+        return "None tested"
+    if headline == lib.HEADLINE_UNKNOWN:
+        return "Could not test"
+    return "Untested"
+
+
+def reports_for_product(product_id: str) -> list[dict[str, Any]]:
+    return [r for r in load_reports() if product_id in r.get("products", [])]
+
+
 def version_sentence(product: dict[str, Any], version: str, results: dict[str, dict[str, Any]]) -> str:
     info = lib.headline_for_version(product, version, results)
     exact = version_exact_labels(product, version, results)
     label = lib.artifact_label(product, version, exact)
     headline = info["headline"]
+    configured = version_evidence_configured(product, version, results)
     if headline == lib.HEADLINE_READY_DEFAULT:
+        if is_ssh_product(product) and "sntrup" in str(info.get("key_exchange") or "").lower():
+            return f"{label} negotiates post-quantum SSH key exchange by default using sntrup761x25519 (not ML-KEM)."
         return f"{label} negotiates post-quantum key exchange by default."
     if headline == lib.HEADLINE_READY_CONFIG:
-        return f"{label} does not negotiate post-quantum key exchange by default, but does after documented configuration."
+        verb = "does not offer" if configured else "does not negotiate"
+        return f"{label} {verb} post-quantum key exchange by default, but does after documented configuration."
     if headline == lib.HEADLINE_NOT_READY:
-        return f"{label} does not negotiate post-quantum key exchange by default."
+        verb = "does not offer" if configured else "does not negotiate"
+        return f"{label} {verb} post-quantum key exchange in its default configuration."
     if headline == lib.HEADLINE_UNKNOWN:
         return f"{label} could not be tested; the harness did not produce a verdict."
     return f"{label} has not been measured yet."
@@ -1503,7 +1638,7 @@ def render_product_feed(
         first = version_results[0]
         contributions = [
             f"Base OS: {first.get('base_os') or 'n/a'}",
-            f"TLS library: {lib.tls_library_display(first)}",
+            f"{'SSH implementation' if is_ssh_product(product, cases) else 'TLS library'}: {lib.tls_library_display(first)}",
             f"Key exchange: {info.get('key_exchange') or 'n/a'}",
             f"Evidence: {first.get('evidence_level') or 'n/a'}",
             f"Tested as: {exact or version}",
@@ -1564,7 +1699,7 @@ def render_product_feed(
 CNSA2_LABELS = {
     "ready": "CNSA 2.0: Yes",
     "not_ready": "CNSA 2.0: No",
-    "unknown": "CNSA 2.0: Could not judge",
+    "unknown": "CNSA 2.0: Not measured",
     "not_measured": "CNSA 2.0: Not measured",
 }
 
@@ -1633,7 +1768,7 @@ def fips_version_summary(version_results: list[dict[str, Any]]) -> dict[str, str
     measured = [r for r in version_results if r.get("fips_verdict") not in (None, "not_measured")]
     if not measured:
         return None
-    labels = {"ready": "FIPS 203 ML-KEM", "not_ready": "Not FIPS 203 ML-KEM", "unknown": "FIPS 203 unknown", "partial": "FIPS 203 partial"}
+    labels = {"ready": "FIPS 203 ML-KEM", "not_ready": "Not FIPS 203 ML-KEM", "unknown": "FIPS 203: Not measured", "partial": "FIPS 203 partial"}
     states = [str(r.get("fips_verdict")) for r in measured]
     if all(s == "ready" for s in states):
         verdict = "ready"
@@ -1705,9 +1840,22 @@ def render_version(
         tested_fact = esc(fmt_datetime(last_tested)) if last_tested else "Untested"
     base_os = unique_result_values(version_results, lambda r: r.get("base_os"))
     tls_display = unique_result_values(version_results, lib.tls_library_display)
-    after_config = "Not needed" if info.get("config_verdict") is None else verdict_label(info.get("config_verdict"))
+    after_config = after_configuration_label(product, version, info, version_results)
+    ssh_product = is_ssh_product(product, cases)
+    stack_label = "SSH implementation" if ssh_product else "TLS library"
+    scope_text = (
+        "SSH key exchange only. Host-key signatures remain classical and are not counted."
+        if ssh_product
+        else "TLS key exchange only. Certificate signatures remain classical and are not counted."
+    )
+    latest_display = (
+        f"{version} (snapshot {last_tested.strftime('%Y-%m-%d')})"
+        if version == "rolling" and last_tested
+        else version
+    )
     cnsa2 = cnsa2_version_summary(product, version, results)
     fips = fips_version_summary(version_results)
+    eol_status = version_eol_status(product, version, now)
 
     packaged_html = render_distro_packaging_table(product, products, results)
     remediation_html = render_remediation_card(product, version, results)
@@ -1724,16 +1872,18 @@ def render_version(
     ]
     parts: list[str] = [
         f'<div class="eyebrow">{esc(lib.category_label(product["category"]))} · version {esc(version)}'
-        + (f' {lts_badge()}' if lib.is_lts(product, version) else "")
+        + lts_badge_for(product, version, now)
+        + eol_badge_for(product, version, now)
         + "</div>",
-        f"<h1>Is {esc(name)} {esc(version)} post-quantum ready?</h1>",
+        f"<h1>Is {esc(name)} {esc(latest_display)} post-quantum ready?</h1>",
         f'<div class="answer-card"><p class="answer-sentence">{esc(sentence)}</p>'
-        '<p class="scope-line"><strong>Scope:</strong> TLS key exchange only. Certificate signatures remain classical and are not counted.</p>'
+        f'<p class="scope-line"><strong>Scope:</strong> {esc(scope_text)}</p>'
         '<dl class="fact-grid">'
         f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
         f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
-        f'<div class="fact"><dt>TLS library</dt><dd>{esc(tls_display)}</dd></div>'
-        f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or "n/a")}</dd></div>'
+        f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
+        f'<div class="fact"><dt>{esc(stack_label)}</dt><dd>{esc(tls_display)}</dd></div>'
+        f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or ("none offered" if info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))}</dd></div>'
         f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
         f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
         "</dl>"
@@ -1764,8 +1914,30 @@ def render_version(
             f'<div class="callout cause-callout"><strong>What decides this:</strong> '
             f'{inline_md(product["cause"])}</div>'
         )
+    related = reports_for_product(product["id"])
+    if related:
+        links = " · ".join(
+            f'<a href="/reports/{esc(r["slug"])}/">{esc(r["title"])}</a>' for r in related
+        )
+        parts.append(f'<div class="callout"><strong>Related verified report{"s" if len(related) != 1 else ""}:</strong> {links}</div>')
+    if any(
+        str(r.get("role") or "") == "client"
+        and r.get("verdict") == "not_ready"
+        and str(r.get("key_exchange") or "") == "secp384r1"
+        for r in version_results
+    ):
+        parts.append(
+            '<div class="callout"><strong>Client fallback note:</strong> the test reference TLS server prefers '
+            '<code>secp384r1</code> when a client does not offer a hybrid ML-KEM group; a current TLS 1.3 client would '
+            'normally select X25519. The client is Not PQ ready because it offered no ML-KEM group.</div>'
+        )
+    if any("fatal alert" in str(r.get("detail") or "").lower() for r in version_results):
+        parts.append(
+            '<div class="callout"><strong>Fatal-alert note:</strong> the alert text comes from the harness client&rsquo;s '
+            'extra restricted-group probe during service startup; the verdict above is from the completed default handshake.</div>'
+        )
     parts.append(usage_share_block(product, results, load_usage()))
-    parts.append(render_glance_grid(product, version, results))
+    parts.append(render_glance_grid(product, version, results, today=now))
     if remediation_html:
         parts.append(remediation_html)
 
@@ -1812,7 +1984,8 @@ def render_version(
             link = '<span class="current-page-mark">This page</span>'
         else:
             link = f'<a class="table-action row-link" href="{esc(version_url(product, listed))}">Open →</a>'
-        lts_mark = f' {lts_badge()}' if lib.is_lts(product, listed) else ""
+        lts_mark = lts_badge_for(product, listed, now)
+        eol_mark = eol_badge_for(product, listed, now)
         ready_mark = ' <span class="version-ready-tag">Ready since</span>' if listed == ready_since else ""
         row_class = ' class="is-current-row"' if listed == version else ' class="is-clickable"'
         evidence = evidence_levels_for(product, listed, results)
@@ -1828,7 +2001,7 @@ def render_version(
         listed_cnsa = cnsa2_version_summary(product, listed, results)
         parts.append(
             f'<tr{row_class}><td><div class="version-main">'
-            f'<div class="version-head"><span class="version-number">{esc(listed)}</span>{lts_mark}</div>'
+            f'<div class="version-head"><span class="version-number">{esc(listed)}</span>{lts_mark}{eol_mark}</div>'
             f'{ready_mark}{exact_line}</div></td>'
             f'<td><div class="status-stack">{headline_pill(listed_info["headline"])}'
             f'<span class="row-evidence">evidence: {esc(evidence)}</span>{effort}'
@@ -1993,6 +2166,141 @@ def render_version(
 
 
 
+def render_product_page(
+    product: dict[str, Any],
+    products: list[dict[str, Any]],
+    results: dict[str, dict[str, Any]],
+    config: dict[str, Any],
+    now: datetime,
+    site_base: str,
+) -> str:
+    name = product["name"]
+    versions = lib.product_versions(product)
+    latest_version = lib.latest_version(product)
+    latest_info = lib.headline_for_version(product, latest_version, results) if latest_version else {"headline": lib.HEADLINE_UNTESTED, "key_exchange": "", "last_tested": None}
+    first_default, first_any = lib.first_ready_versions(product, results)
+    latest_results = [
+        results.get(lib.case_key(product, c))
+        for c in (lib.cases_for_version(product, latest_version) if latest_version else [])
+    ]
+    latest_results = [r for r in latest_results if r]
+    cnsa2 = cnsa2_version_summary(product, latest_version, results) if latest_version else None
+    parts: list[str] = [
+        f'<div class="eyebrow">{esc(lib.category_label(product["category"]))}</div>',
+        f"<h1>{esc(name)} post-quantum readiness</h1>",
+        f'<p class="lede">{esc(product.get("summary") or "")}</p>',
+        '<div class="button-row">'
+        + (f'<a class="button" href="{esc(version_url(product, latest_version))}">Latest measured version {esc(latest_version)}</a>' if latest_version else "")
+        + '<a class="button secondary" href="#versions">All versions</a>'
+        + '</div>',
+    ]
+    if latest_version:
+        sentence = version_sentence(product, latest_version, results)
+        after_config = after_configuration_label(product, latest_version, latest_info, latest_results)
+        kex = str(latest_info.get("key_exchange") or ("none offered" if latest_info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))
+        last_tested = latest_info.get("last_tested")
+        parts.append(
+            '<div class="answer-card">'
+            f'<p class="answer-sentence">{esc(sentence)}</p>'
+            '<dl class="fact-grid">'
+            f'<div class="fact"><dt>Latest measured</dt><dd><a href="{esc(version_url(product, latest_version))}">{esc(latest_version)}</a>'
+            + lts_badge_for(product, latest_version, now) + eol_badge_for(product, latest_version, now) + '</dd></div>'
+            f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(latest_info["headline"])}</dd></div>'
+            f'<div class="fact"><dt>Key exchange</dt><dd>{esc(kex)}</dd></div>'
+            f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
+            f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
+            '</dl>'
+            + (
+                '<div class="cnsa-strip"><span class="cnsa-strip-label">CNSA 2.0 key exchange</span>'
+                f'<span class="cnsa-tag {esc(cnsa2["class"])}">{esc(cnsa2["label"])}</span>'
+                f'<span class="cnsa-strip-reason">{esc(cnsa2["reason"])}</span></div>'
+                if cnsa2
+                else ""
+            )
+            + '</div>'
+        )
+    if product.get("cause"):
+        parts.append(
+            f'<div class="callout cause-callout"><strong>What decides this:</strong> {inline_md(product["cause"])}</div>'
+        )
+    related = reports_for_product(product["id"])
+    if related:
+        links = " · ".join(f'<a href="/reports/{esc(r["slug"])}/">{esc(r["title"])}</a>' for r in related)
+        parts.append(f'<div class="callout"><strong>Related verified reports:</strong> {links}</div>')
+    if first_default or first_any:
+        first_text = (
+            f"PQ ready by default since {esc(first_default)}."
+            if first_default
+            else f"PQ ready after configuration since {esc(first_any)}."
+        )
+        parts.append(f'<div class="callout"><strong>First ready version:</strong> {first_text}</div>')
+    if latest_version:
+        parts.append(render_glance_grid(product, None, results, product_page=True, today=now))
+    parts.append('<h2 id="versions">Versions</h2>')
+    parts.append('<div class="table-wrap"><table class="version-table"><thead><tr><th>Version</th><th>Result</th><th>Key exchange</th><th>Page</th></tr></thead><tbody>')
+    for listed in reversed(versions):
+        info = lib.headline_for_version(product, listed, results)
+        exact = version_exact_labels(product, listed, results)
+        kex = str(info.get("key_exchange") or "")
+        kex_markup = f'<code class="kex-value">{esc(kex)}</code>' if kex else '<span class="muted">none offered</span>'
+        lts_mark = lts_badge_for(product, listed, now)
+        eol_mark = eol_badge_for(product, listed, now)
+        parts.append(
+            f'<tr class="is-clickable"><td><div class="version-main"><div class="version-head">'
+            f'<a class="version-number" href="{esc(version_url(product, listed))}">{esc(listed)}</a>{lts_mark}{eol_mark}</div>'
+            + (f'<span class="version-exact">tested {esc(exact)}</span>' if exact else "")
+            + '</div></td>'
+            f'<td><div class="status-stack">{headline_pill(info["headline"])}'
+            f'<span class="row-evidence">evidence: {esc(evidence_levels_for(product, listed, results))}</span></div></td>'
+            f'<td>{kex_markup}</td>'
+            f'<td><a class="table-action row-link" href="{esc(version_url(product, listed))}">Open →</a></td></tr>'
+        )
+    parts.append("</tbody></table></div>")
+    command = product.get("check_command")
+    if not command:
+        cases = product.get("cases") or []
+        default_case = next((c for c in cases if c.get("config") == "default"), cases[0] if cases else {})
+        command = f"pq-doctor probe {default_case['target']}" if default_case.get("target") else "pq-doctor scan"
+    parts.append('<h2 id="check-your-own">Check your own</h2>')
+    parts.append(code_block(str(command), copy_id=f"cmd-{product['id']}", language="bash"))
+    parts.append(
+        '<div class="watch-card"><p>Watch this product: '
+        f'<a href="/{esc(product["id"])}/feed.xml">RSS feed</a> · '
+        '<a href="/data/latest.json">JSON API</a>.</p></div>'
+    )
+    latest_dates = [str(r.get("tested_at") or "")[:10] for r in latest_results if r.get("tested_at")]
+    return shell(
+        title=f"{name} post-quantum readiness and measured versions",
+        description=f"Measured post-quantum key-exchange readiness for {name} across {len(versions)} version line(s), with raw evidence and signed receipts.",
+        products=products,
+        active=product["id"],
+        breadcrumbs=[
+            ("Overview", "/"),
+            (lib.category_label(product["category"]), "/#cat-" + product["category"]),
+            (name, None),
+        ],
+        body="".join(parts),
+        toc=[("glance", "At a glance"), ("versions", "Versions"), ("check-your-own", "Check your own")],
+        canonical=f"{site_base}{product['id']}/",
+        site_base=site_base,
+        feed_url=f"/{product['id']}/feed.xml",
+        product_id=product["id"],
+        article_modified=(max(latest_dates) if latest_dates else ""),
+        structured_data=[{
+            "@type": "TechArticle",
+            "@id": f"{site_base}{product['id']}/#article",
+            "headline": f"{name} post-quantum readiness",
+            "description": product.get("summary") or "",
+            "inLanguage": "en",
+            "author": {"@type": "Organization", "name": "HelloWorld PC", "url": "https://helloworldpc.com/"},
+            "publisher": {"@id": f"{site_base.rstrip('/')}/#organization"},
+            "mainEntityOfPage": f"{site_base}{product['id']}/",
+            "isAccessibleForFree": True,
+            "about": {"@type": "SoftwareApplication", "name": name, "applicationCategory": lib.category_label(product["category"])},
+        }],
+    )
+
+
 def render_summary(
     products: list[dict[str, Any]],
     results: dict[str, dict[str, Any]],
@@ -2019,7 +2327,7 @@ def render_summary(
     parts: list[str] = []
     parts.append('<div class="eyebrow">For decision makers</div>')
     parts.append("<h1>Post-Quantum Index: summary</h1>")
-    parts.append('<p class="lede">Counts of measured headlines by category. The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used), used only to prioritize which products to list; it is not a readiness score.</p>')
+    parts.append('<p class="lede">Counts of measured headlines by category. The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
     parts.append(
         '<div class="stats-grid">'
         f'<div class="stat-card"><div class="stat-value">{totals["ready_default"]}</div><div class="stat-label">PQ ready by default</div></div>'
@@ -2049,7 +2357,10 @@ def render_summary(
     not_ready.sort(key=lambda item: (item[0], item[1]["name"].lower()))
     if not_ready:
         shown = not_ready[:10]
-        label = f"{len(shown)} most used product{'s' if len(shown) != 1 else ''} not ready by default"
+        if len(not_ready) > len(shown):
+            label = f"{len(shown)} of {len(not_ready)} most used products not ready by default"
+        else:
+            label = f"{len(not_ready)} most used product{'s' if len(not_ready) != 1 else ''} not ready by default"
         parts.append(f'<h2>{esc(label)}</h2>')
         parts.append('<div class="table-wrap"><table><thead><tr><th>Product</th><th>Latest</th><th>Headline</th><th>Usage rank</th></tr></thead><tbody>')
         for rank, product, info in shown:
@@ -2661,7 +2972,7 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
         'Locally, <code>pq-doctor mcp</code> provides a stdio MCP server including <code>pq_doctor_index</code>.</p>'
         + '<h2>Usage weights</h2>'
         '<p>Per-product weights and provenance live in <a href="/data/usage.json"><code>usage.json</code></a>. '
-        'See the <a href="/methodology/#usage-weighted-share">method and limits</a>.</p>'
+        'See the <a href="/methodology/#share-of-measured-versions">method and limits</a>.</p>'
     )
 
 
@@ -3028,6 +3339,8 @@ def main() -> int:
     latest = lib.load_results()
     results = lib.result_map(latest.get("results", []))
     entries = lib.load_changelog()
+    global EOL_DATA
+    EOL_DATA = load_eol_data()
     base = site_url(config)
 
     if STAGE.exists():
@@ -3077,6 +3390,9 @@ def main() -> int:
     write_file(SITE / "data" / "v1" / "index.json", json.dumps(data_v1, indent=2, sort_keys=False) + "\n")
     write_file(SITE / "data" / "notices.json", json.dumps(lib.notice_records(), indent=2, sort_keys=False) + "\n")
     write_file(SITE / "data" / "reports.json", json.dumps(lib.reports_payload(), indent=2, sort_keys=False) + "\n")
+    eol_path = lib.INDEX_DIR / "eol.json"
+    if eol_path.exists():
+        write_file(SITE / "data" / "eol.json", eol_path.read_text(encoding="utf-8"))
     write_file(SITE / "mcp.json", json.dumps({
         "name": "postquantum-index",
         "title": "Post-Quantum Index",
@@ -3097,7 +3413,7 @@ def main() -> int:
     for product in products:
         write_file(
             SITE / product["id"] / "index.html",
-            render_product_redirect(product, base),
+            render_product_page(product, products, results, config, now, base),
         )
         write_file(
             SITE / product["id"] / "feed.xml",
@@ -3193,6 +3509,12 @@ def main() -> int:
     for report in reports:
         sitemap_entries.append((f"{base}reports/{report['slug']}/", str(report.get("published_at") or latest_date)))
     for product in products:
+        product_dates = [
+            str(result.get("tested_at") or "")[:10]
+            for result in results.values()
+            if result.get("id") == product["id"] and result.get("tested_at")
+        ]
+        sitemap_entries.append((f"{base}{product['id']}/", max(product_dates) if product_dates else latest_date))
         for version in lib.product_versions(product):
             dates = [
                 str(result.get("tested_at") or "")[:10]

@@ -13,8 +13,7 @@ version_command: caddy version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official Caddy {version} Docker image
-cause: Caddy uses Go's crypto/tls; the Go release used to build Caddy decides the
-  default groups. Check yours with `caddy build-info`.
+cause: Caddy uses Go's crypto/tls; the Go release used to build Caddy decides the default groups, not the base image's OpenSSL. Check yours with `caddy build-info`.
 tls_library: Go crypto/tls
 tls_probe: caddy build-info 2>/dev/null | grep -oE 'go1\.[0-9.]+' | head -1 || caddy
   version

@@ -1,7 +1,7 @@
 # PQ index host fixture: centos-stream-9 (CentOS Stream 9).
 FROM quay.io/centos/centos:stream9@sha256:b33c02027732769fe042ef2c4b9ae7ba3f60bd9c04cc4bc0bae4ab99b25c9da9
 ARG PQ_DOCTOR_BINARY=dist/pq-doctor
-RUN dnf -y install --setopt=install_weak_deps=False openssl nginx openssh-server ca-certificates \
+RUN dnf -y install --setopt=install_weak_deps=False openssl nginx openssh-server crypto-policies-scripts ca-certificates \
     && dnf clean all \
     && ssh-keygen -A \
     && mkdir -p /etc/pki/nginx/private \

@@ -180,8 +180,7 @@ asserted:
   source: https://openssl-library.org/news/openssl-3.5-notes/
 artifact_label: The OpenSSL {version} test image built from the official source by
   pq-doctor
-cause: OpenSSL chooses the negotiated group itself, and linked services inherit that
-  default. Check yours with `openssl version`.
+cause: OpenSSL chooses the negotiated group itself and is built from source on Alpine for these tests; linked services inherit that default. Check yours with `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version
 usage:

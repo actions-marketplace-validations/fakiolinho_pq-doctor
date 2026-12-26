@@ -7,7 +7,7 @@ security_contact: https://www.ruby-lang.org/en/security/
 wave: 2
 usage_rank: 5
 summary: Ruby Net::HTTP client using the bundled OpenSSL extension with default settings.
-check_command: ruby -rnet/http -e "puts Net::HTTP.get(URI('https://your-server/cdn-cgi/trace'))"
+check_command: pq-doctor scan
 version_command: ruby --version
 published: true
 added_at: '2026-12-26'

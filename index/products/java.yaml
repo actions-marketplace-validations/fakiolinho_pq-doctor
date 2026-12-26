@@ -8,7 +8,7 @@ wave: 2
 usage_rank: 3
 summary: Java HttpClient from Eclipse Temurin JDK images with default TLS provider
   settings.
-check_command: java Request.java https://your-server/cdn-cgi/trace
+check_command: pq-doctor scan
 version_command: java -version 2>&1
 published: true
 added_at: '2026-12-26'
@@ -55,8 +55,7 @@ cases:
   variant: temurin-jdk
 asserted: []
 artifact_label: The official Eclipse Temurin {version} JDK image
-cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`.
-  Check yours with `java -version` and the JDK's security settings.
+cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`. Java 25 LTS and 27 include X25519MLKEM768; Java 26 in this index does not. Check yours with `java -version` and the JDK's security settings.
 tls_library: SunJSSE
 tls_probe: java -version 2>&1 | head -1
 lts_versions:

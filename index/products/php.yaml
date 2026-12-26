@@ -8,7 +8,7 @@ wave: 2
 usage_rank: 4
 summary: PHP CLI HTTPS stream client using the bundled OpenSSL extension with default
   settings.
-check_command: php -r "echo file_get_contents('https://your-server/cdn-cgi/trace');"
+check_command: pq-doctor scan
 version_command: php --version
 published: true
 added_at: '2026-12-26'

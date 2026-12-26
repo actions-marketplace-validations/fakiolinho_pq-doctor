@@ -13,8 +13,7 @@ version_command: traefik version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official Traefik {version} Docker image
-cause: Traefik uses Go crypto/tls; the Go release used to build Traefik decides the
-  default groups. Check yours with `traefik version`.
+cause: Traefik uses Go's crypto/tls; the Go release used to build Traefik decides the default groups, not the base image's OpenSSL. Check yours with `traefik version`.
 tls_library: Go crypto/tls
 tls_probe: traefik version 2>/dev/null | grep -oE 'go1\.[0-9.]+' | head -1
 cases:

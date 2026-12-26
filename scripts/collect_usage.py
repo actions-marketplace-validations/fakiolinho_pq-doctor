@@ -121,7 +121,14 @@ def main() -> int:
             continue
         usage = product.get("usage") or {"source": "none"}
         source = usage.get("source", "none")
-        if source == "pypi":
+        if source == "pypi" and product["id"] == "python":
+            entry = {
+                "source": "none",
+                "basis": "unweighted-pypi-downloads-not-image-specific",
+                "weights": {},
+                "note": "PyPI download counts cover all Python installs, not the measured official Docker images; equal weights are used for measured versions.",
+            }
+        elif source == "pypi":
             entry = collect_pypi(product, usage)
         elif source == "dockerhub":
             entry = collect_dockerhub(product, usage)

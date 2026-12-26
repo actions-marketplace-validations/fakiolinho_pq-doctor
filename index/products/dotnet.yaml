@@ -8,13 +8,12 @@ wave: 2
 usage_rank: 7
 summary: .NET HttpClient from official SDK images using the runtime's default TLS
   settings.
-check_command: dotnet run Request.cs https://your-server/cdn-cgi/trace
+check_command: pq-doctor scan
 version_command: dotnet --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official .NET {version} SDK Docker image
-cause: .NET on Linux uses the OpenSSL library in its base image and the runtime's
-  TLS stack. Check yours with `dotnet --version` and `openssl version`.
+cause: .NET on Linux uses the OpenSSL library in its base image and the runtime's TLS stack. The measured .NET 10 image is Ubuntu 24.04 with OpenSSL 3.0; this does not show whether .NET 10 can use ML-KEM on a newer OpenSSL base. Check yours with `dotnet --version` and `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version
 lts_versions:

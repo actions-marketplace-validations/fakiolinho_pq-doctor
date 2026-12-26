@@ -26,6 +26,16 @@ cases:
   layer: System OpenSSL
   config: default
   variant: test-image
+- version: '9'
+  platform: docker.io/rockylinux/rockylinux:9
+  role: server
+  harness: host
+  layer: System OpenSSL
+  config: policy-pq
+  config_label: update-crypto-policies --set DEFAULT:PQ
+  config_file: harness/host/policy-pq.sh
+  config_doc: https://postquantumindex.org/reports/default-crypto-policy-blocks-mlkem/
+  variant: test-image
 asserted: []
 artifact_label: The Rocky Linux {version} test image built by pq-doctor
 cause: Rocky Linux uses the system OpenSSL build and the RHEL crypto policy. Check

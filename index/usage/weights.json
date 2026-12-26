@@ -446,20 +446,9 @@
       ]
     },
     "python": {
-      "source": "pypi",
-      "basis": "pypi-python-minor:pip",
-      "repository": "pip",
-      "url": "https://pypistats.org/api/packages/pip/python_minor",
-      "weights": {
-        "3.15": 33142080,
-        "3.12": 1053565473,
-        "3.10": 519694150,
-        "3.13": 334560894,
-        "3.9": 196084432,
-        "3.14": 240908203,
-        "3.8": 98192273,
-        "3.11": 682937434
-      },
+      "source": "none",
+      "basis": "unweighted-pypi-downloads-not-image-specific",
+      "weights": {},
       "versions": [
         "3.8",
         "3.9",
@@ -469,7 +458,8 @@
         "3.13",
         "3.14",
         "3.15"
-      ]
+      ],
+      "note": "PyPI download counts cover all Python installs, not the measured official Docker images; equal weights are used for measured versions."
     },
     "rabbitmq": {
       "source": "dockerhub",

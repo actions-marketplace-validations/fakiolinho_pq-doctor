@@ -8,8 +8,7 @@ wave: 2
 usage_rank: 10
 summary: Perl HTTPS client using IO::Socket::SSL and the OpenSSL library in its official
   image.
-check_command: 'perl -MIO::Socket::SSL -e "print IO::Socket::SSL->new(PeerHost =>
-  ''your-server'', PeerPort => 443) ? ''ok'' : ''fail''"'
+check_command: pq-doctor scan
 version_command: perl -v
 published: true
 added_at: '2026-12-26'

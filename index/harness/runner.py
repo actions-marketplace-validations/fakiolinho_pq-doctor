@@ -361,12 +361,19 @@ def harness_host(
         digest = docker("image", "inspect", image_tag, "--format", "{{.Id}}").stdout.strip()
         version_exact = image_version(image_tag, product, case)
         meta = artifact_metadata(image_tag, product)
+        config_file = None
+        if case.get("config") != "default":
+            config_file = lib.find_config_file(str(case.get("config_file", "")))
         cmd = (
+            'if [ -n "$PQ_INDEX_CONFIG" ] && [ -f "$PQ_INDEX_CONFIG" ]; then sh "$PQ_INDEX_CONFIG"; fi; '
             "if command -v start-services >/dev/null 2>&1; then "
             "start-services >/dev/null 2>&1; fi; pq-doctor scan --json"
         )
+        run_args = ["run", "--rm", "--network", "none"]
+        if config_file:
+            run_args += ["-v", f"{config_file.resolve()}:/harness/config:ro", "-e", "PQ_INDEX_CONFIG=/harness/config"]
         proc = docker(
-            "run", "--rm", "--network", "none", image_tag, "sh", "-c", cmd,
+            *run_args, image_tag, "sh", "-c", cmd,
             timeout=TIMEOUT_SERVICE, check=False,
         )
         if proc.returncode != 0:
@@ -379,7 +386,7 @@ def harness_host(
             raise RuntimeError(f"host scan did not return JSON: {proc.stdout[:1000]}") from exc
         cnsa2_report = None
         cnsa2_proc = docker(
-            "run", "--rm", "--network", "none", image_tag, "sh", "-c",
+            *run_args, image_tag, "sh", "-c",
             cmd.replace("pq-doctor scan --json", "pq-doctor scan --profile cnsa2 --json"),
             timeout=TIMEOUT_SERVICE, check=False,
         )
@@ -391,7 +398,7 @@ def harness_host(
         fips_report = None
         if profile_supported(binary, "fips"):
             fips_proc = docker(
-                "run", "--rm", "--network", "none", image_tag, "sh", "-c",
+                *run_args, image_tag, "sh", "-c",
                 cmd.replace("pq-doctor scan --json", "pq-doctor scan --profile fips --json"),
                 timeout=TIMEOUT_SERVICE, check=False,
             )
