@@ -64,7 +64,7 @@ Common rules:
 
 Container images can differ from installer and cloud images. The host harness results published here describe the tested container images and their recorded digests, not every cloud or installer image of the same version.
 
-**Status:** container-only validation so far. A cloud VM cross-check for Ubuntu 24.04, Debian 13 and Amazon Linux 2023 is planned; differences found there will be recorded here and in the changelog.
+**Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
 
 ## Automation and change control
 
@@ -80,9 +80,9 @@ Container images can differ from installer and cloud images. The host harness re
 
 If more than 20% of cases in a run are unknown, the workflow does not open a pull request; it opens an issue labelled `index-run-failed` with the logs.
 
-A first “not ready” verdict for a product that has never been published is held for `notice_days` after notice to the product's security contact. `notice_days: 0` means notice is sent at publication. Notice records live in `index/notices.yaml`.
+A first “not ready” verdict for a product that has never been published is held for `notice_days` after notice to the product's security contact. `notice_days: 0` means notice is sent at publication. Notice records live in `index/notices.yaml`, and prepared notice drafts for verified reports are published at `/notices/` and `/data/notices.json`; records stay marked prepared until a maintainer sends them.
 
-The published `/data/` dataset is covered by a deterministic snapshot manifest signed with Ed25519 and ML-DSA-65. Public keys, signatures and the standalone verifier are published under `/data/signed/`; the verifier checks every file SHA-256, the aggregate tree hash and both signatures with OpenSSL 3.5+. Verified reports publish their independent-verification transcripts under `/data/evidence/`, which are included in the same signed snapshot.
+The published `/data/` dataset is covered by a deterministic snapshot manifest signed with Ed25519 and ML-DSA-65. Public keys, signatures and the standalone verifier are published under `/data/signed/`; the verifier checks every file SHA-256, the aggregate tree hash and both signatures with OpenSSL 3.5+. Each measured result also has a signed receipt under `/data/signed/results/` binding the result JSON to its raw pq-doctor report hash; `verify_index_snapshot.py --result <slug>` verifies one receipt. Verified reports publish their independent-verification transcripts under `/data/evidence/`, which are included in the same signed snapshot. The FIPS 203 profile (`--profile fips`) checks final ML-KEM algorithm names and evidence only, not CMVP validation, and the index publishes FIPS results when the harness runs a binary that supports that profile.
 
 When an index pull request is merged to `main`, the docs site is rebuilt and deployed from `main` without a release, and the standalone Compass-themed index site is deployed to `postquantumindex.org` from the same index data; `postquantumindex.com` redirects to it with a 301. Release runs still build the docs from the release tag.
 

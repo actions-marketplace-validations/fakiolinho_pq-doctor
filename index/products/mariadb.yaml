@@ -11,6 +11,7 @@ summary: MariaDB server, tested from the official image with TLS enabled on 3306
 check_command: pq-doctor probe mysql://your-server:3306
 version_command: mariadbd --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official MariaDB {version} Docker image
 cause: MariaDB inherits the negotiated group from the OpenSSL library in its image.
   Check yours with `mariadbd --version` and `SHOW VARIABLES LIKE 'version_ssl_library';`.

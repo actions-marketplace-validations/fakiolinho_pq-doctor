@@ -11,6 +11,7 @@ summary: MySQL server, tested from the official image with TLS enabled on 3306 a
 check_command: pq-doctor probe mysql://your-server:3306
 version_command: mysql --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official MySQL {version} Docker image
 cause: MySQL inherits the negotiated group from the OpenSSL library in its image.
   Check yours with `mysql --version` and `SHOW VARIABLES LIKE 'version_ssl_library';`.

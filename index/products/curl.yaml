@@ -11,6 +11,7 @@ summary: curl command-line HTTPS client built against its bundled OpenSSL and de
 check_command: curl https://your-server/cdn-cgi/trace
 version_command: curl --version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '8.13'
   platform: docker.io/curlimages/curl:8.13.0

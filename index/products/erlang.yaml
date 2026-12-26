@@ -11,6 +11,7 @@ check_command: escript request.escript https://your-server/cdn-cgi/trace
 version_command: erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]),
   halt().'
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '27'
   platform: docker.io/library/erlang:27

@@ -10,6 +10,7 @@ summary: Debian stable with the distribution's OpenSSL, nginx, OpenSSH and curl.
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '12'
   platform: docker.io/library/debian:12

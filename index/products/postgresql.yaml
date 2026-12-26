@@ -11,6 +11,7 @@ summary: PostgreSQL server, tested from the official Alpine image with SSL enabl
 check_command: pq-doctor probe postgres://your-server:5432
 version_command: postgres --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official PostgreSQL {version} Docker image
 cause: PostgreSQL inherits the negotiated group from the OpenSSL library in its image.
   Check yours with `postgres --version` and `SHOW ssl_library;`.

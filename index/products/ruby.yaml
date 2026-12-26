@@ -10,6 +10,7 @@ summary: Ruby Net::HTTP client using the bundled OpenSSL extension with default 
 check_command: ruby -rnet/http -e "puts Net::HTTP.get(URI('https://your-server/cdn-cgi/trace'))"
 version_command: ruby --version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '3.1'
   platform: docker.io/library/ruby:3.1

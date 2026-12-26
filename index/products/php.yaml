@@ -11,6 +11,7 @@ summary: PHP CLI HTTPS stream client using the bundled OpenSSL extension with de
 check_command: php -r "echo file_get_contents('https://your-server/cdn-cgi/trace');"
 version_command: php --version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '8.0'
   platform: docker.io/library/php:8.0-cli

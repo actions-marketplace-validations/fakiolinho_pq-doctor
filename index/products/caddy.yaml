@@ -11,6 +11,7 @@ summary: Caddy web server, tested from the official image with a minimal HTTPS s
 check_command: pq-doctor probe https://your-server:443
 version_command: caddy version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Caddy {version} Docker image
 cause: Caddy uses Go's crypto/tls; the Go release used to build Caddy decides the
   default groups. Check yours with `caddy build-info`.

@@ -141,6 +141,11 @@
         }
       },
       "description": "Where per-version usage weights come from. The collector stores fetched counts with provenance in index/usage/weights.json."
+    },
+    "added_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the product was added to the public index."
     }
   },
   "$defs": {

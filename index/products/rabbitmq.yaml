@@ -11,6 +11,7 @@ summary: RabbitMQ server, tested from the official image with TLS enabled on 567
 check_command: pq-doctor probe amqps://your-server:5671
 version_command: rabbitmqctl version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official RabbitMQ {version} Docker image
 cause: RabbitMQ TLS uses Erlang/OTP linked to the OpenSSL library in its image. Check
   yours with `rabbitmqctl version` and `openssl version`.

@@ -11,6 +11,7 @@ summary: NATS server, tested from the official Alpine image with TLS required on
 check_command: pq-doctor probe nats://your-server:4222
 version_command: nats-server --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official NATS {version} Docker image
 cause: NATS server uses Go crypto/tls, whose group defaults come from the Go release
   it was built with. Check yours with `nats-server --version`.

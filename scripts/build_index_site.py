@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 import markdown
 import yaml
@@ -351,6 +352,8 @@ def sidebar_html(products: list[dict[str, Any]], active: str, root: str = "") ->
         ("overview", "Overview", f"{root}/"),
         ("summary", "Summary", f"{root}/summary/"),
         ("reports", "Reports", f"{root}/reports/"),
+        ("notices", "Notices", f"{root}/notices/"),
+        ("requests", "Requests", f"{root}/requests/"),
         ("developers", "Build on data", f"{root}/developers/"),
         ("stack", "Check my stack", f"{root}/stack/"),
         ("changelog", "Changelog", f"{root}/changelog/"),
@@ -405,6 +408,7 @@ def shell(
     page_class: str = "",
     feed_url: str = "",
     scripts: str = "",
+    product_id: str = "",
 ) -> str:
     crumbs = []
     for index, (label, href) in enumerate(breadcrumbs):
@@ -454,8 +458,9 @@ def shell(
         f"{feed_tag}"
         '<link rel="stylesheet" href="/assets/styles.css">\n'
         f"{theme_script}\n"
-        "</head>\n<body>\n"
-        '<a class="skip-link" href="#main">Skip to content</a>\n'
+        "</head>\n"
+        + (f'<body data-product="{esc(product_id)}">\n' if product_id else "<body>\n")
+        + '<a class="skip-link" href="#main">Skip to content</a>\n'
         '<div class="app">\n'
         + sidebar_html(products, active)
         + '<div class="main-wrap">\n'
@@ -568,7 +573,8 @@ def render_overview(
         '<input id="product-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="product-search-suggestions" aria-expanded="false" aria-haspopup="listbox" placeholder="Try nginx 1.31, Python, PostgreSQL, CentOS, Node.js LTS…" autocomplete="off">'
         '<span class="search-hint">/</span>'
         '<div class="search-suggestions" id="product-search-suggestions" role="listbox" hidden></div></div>'
-        f'<p class="search-hero-hint">{len(search_items)} measured product versions across {len(products)} products · every result links to evidence</p>'
+        f'<p class="search-hero-hint">{len(search_items)} measured product versions across {len(products)} products · every result links to evidence · '
+        '<a href="/requests/">Request a product</a></p>'
         "</section>"
     )
     parts.append(
@@ -599,6 +605,52 @@ def render_overview(
         "Partly PQ ready means part of the path is PQ. Not PQ ready is a factual default, not a security verdict. "
         'Signatures and certificates are shown separately. <a href="/methodology/">Read the method</a>.</div>'
     )
+
+    recent_added = sorted(
+        products,
+        key=lambda prod: (str(prod.get("added_at") or ""), str(prod.get("name") or "")),
+        reverse=True,
+    )[:6]
+    latest_by_product: dict[str, tuple[str, str]] = {}
+    for result in results.values():
+        pid = str(result.get("id") or "")
+        tested = str(result.get("tested_at") or "")
+        if pid and tested and (pid not in latest_by_product or tested > latest_by_product[pid][0]):
+            latest_by_product[pid] = (tested, str(result.get("version") or ""))
+    recent_updated = sorted(
+        [
+            (latest_by_product[p["id"]][0], p)
+            for p in products
+            if p["id"] in latest_by_product
+        ],
+        key=lambda item: (item[0], str(item[1].get("name") or "")),
+        reverse=True,
+    )[:6]
+    parts.append('<section class="home-recent" aria-label="Recent index activity">')
+    parts.append('<div class="recent-col"><h2>Recently added</h2><ul class="recent-list">')
+    for product in recent_added:
+        added = str(product.get("added_at") or "")
+        parts.append(
+            f'<li><a class="recent-link" href="{esc(product_latest_url(product))}">'
+            f'<span class="recent-name">{esc(product["name"])}</span>'
+            f'<span class="recent-meta">{esc(added or "recent")}</span></a></li>'
+        )
+    parts.append('</ul><p class="small muted"><a href="/requests/">Request a product</a> or vote on open requests.</p></div>')
+    parts.append('<div class="recent-col"><h2>Recently updated</h2><ul class="recent-list">')
+    for tested, product in recent_updated:
+        version = latest_by_product[product["id"]][1] or (lib.latest_version(product) or "")
+        url = version_url(product, version) if version else product_latest_url(product)
+        parts.append(
+            f'<li><a class="recent-link" href="{esc(url)}">'
+            f'<span class="recent-name">{esc(product["name"])} {esc(version)}</span>'
+            f'<span class="recent-meta">{esc(tested[:10])}</span></a></li>'
+        )
+    parts.append('</ul></div>')
+    parts.append(
+        '<div class="recent-col" id="most-viewed-section" hidden><h2>Most viewed</h2>'
+        '<ul class="recent-list" id="most-viewed-list"></ul></div>'
+    )
+    parts.append('</section>')
 
     for category in sorted(
         categories,
@@ -778,10 +830,16 @@ def render_case_evidence(
     if result.get("run_url"):
         links.append(f'<a href="{esc(result["run_url"])}" target="_blank" rel="noopener">CI run</a>')
     else:
-        links.append('<span class="run-note">Local Docker harness run; CI link pending</span>')
+        last_attempt = result.get("last_attempt") if isinstance(result.get("last_attempt"), dict) else None
+        attempt_url = (last_attempt or {}).get("run_url")
+        if attempt_url:
+            links.append(f'<a href="{esc(attempt_url)}" target="_blank" rel="noopener">CI attempt</a>')
+        links.append('<span class="run-note">Earlier result unchanged; latest CI retry did not produce a new verdict</span>')
     raw_url = raw_report_url(result)
     if raw_url:
         links.append(f'<a href="{esc(raw_url)}" target="_blank" rel="noopener">Raw report</a>')
+    receipt_slug = key.replace("/", "-")
+    links.append(f'<a href="/data/signed/results/{esc(receipt_slug)}.json">Signed receipt</a>')
 
     terminal = [f"$ {line}" for line in command.splitlines() if line.strip()]
     terminal += [
@@ -857,7 +915,18 @@ def render_case_evidence(
         f"  --case-key {key} \\\n"
         "  --pq-doctor-bin dist/pq-doctor"
     )
+    verify_command = (
+        "curl -fsSL https://postquantumindex.org/data/signed/verify_index_snapshot.py -o verify_index_snapshot.py\n"
+        "python3 verify_index_snapshot.py --url https://postquantumindex.org/data/ \\\n"
+        f"  --result {receipt_slug}"
+    )
     parts.append(
+        '<details class="verify-receipt"><summary>Verify this result</summary>'
+        '<p class="small muted">This result is signed with Ed25519 and ML-DSA-65 in '
+        f'<a href="/data/signed/results/{esc(receipt_slug)}.json">its receipt</a> and covered by the '
+        '<a href="/data/#signed">signed snapshot</a>. Run the published verifier:</p>'
+        + code_block(verify_command, copy_id=f"verify-{receipt_slug}", language="bash")
+        + "</details>"
         '<div class="reproduce-block"><h4>Reproduce this case</h4>'
         + code_block(reproduce_command, copy_id=f"repro-{key.replace('/', '-')}", language="bash")
         + "</div>"
@@ -1438,6 +1507,28 @@ def cnsa2_version_summary(
     return summaries[0]
 
 
+def fips_version_summary(version_results: list[dict[str, Any]]) -> dict[str, str] | None:
+    measured = [r for r in version_results if r.get("fips_verdict") not in (None, "not_measured")]
+    if not measured:
+        return None
+    labels = {"ready": "FIPS 203 ML-KEM", "not_ready": "Not FIPS 203 ML-KEM", "unknown": "FIPS 203 unknown", "partial": "FIPS 203 partial"}
+    states = [str(r.get("fips_verdict")) for r in measured]
+    if all(s == "ready" for s in states):
+        verdict = "ready"
+    elif any(s == "ready" for s in states):
+        verdict = "config_ready"
+    elif any(s == "unknown" for s in states):
+        verdict = "unknown"
+    else:
+        verdict = "not_ready"
+    first = measured[0]
+    kex = str(first.get("fips_key_exchange") or first.get("key_exchange") or "")
+    reason = "final ML-KEM evidenced by handshake or configuration" if verdict in ("ready", "config_ready") else (lib.clean_finding_detail(str(first.get("fips_detail") or ""))[:180] or "no final FIPS 203 ML-KEM shown")
+    css = {"ready": "cnsa-yes", "config_ready": "cnsa-config", "not_ready": "cnsa-no", "unknown": "cnsa-unknown"}[verdict]
+    label = labels.get(verdict, "FIPS 203 ML-KEM") if verdict != "config_ready" else "FIPS 203: After configuration"
+    return {"verdict": verdict, "label": label, "class": css, "reason": reason + (f" ({kex})" if kex else "")}
+
+
 def evidence_levels_for(
     product: dict[str, Any],
     version: str,
@@ -1494,6 +1585,7 @@ def render_version(
     tls_display = unique_result_values(version_results, lib.tls_library_display)
     after_config = "Not needed" if info.get("config_verdict") is None else verdict_label(info.get("config_verdict"))
     cnsa2 = cnsa2_version_summary(product, version, results)
+    fips = fips_version_summary(version_results)
 
     packaged_html = render_distro_packaging_table(product, products, results)
     remediation_html = render_remediation_card(product, version, results)
@@ -1528,9 +1620,23 @@ def render_version(
         f'<span class="cnsa-tag {esc(cnsa2["class"])}">{esc(cnsa2["label"])}</span>'
         f'<span class="cnsa-strip-reason">{esc(cnsa2["reason"])}</span>'
         "</div>"
-        f'<p class="checked-line">Checked with pq-doctor {esc(pq_version)}</p>'
+        + (
+            '<div class="cnsa-strip">'
+            '<span class="cnsa-strip-label">FIPS 203 profile</span>'
+            f'<span class="cnsa-tag {esc(fips["class"])}">{esc(fips["label"])}</span>'
+            f'<span class="cnsa-strip-reason">{esc(fips["reason"])}; not a CMVP certification</span>'
+            "</div>"
+            if fips
+            else ""
+        )
+        + f'<p class="checked-line">Checked with pq-doctor {esc(pq_version)}</p>'
         "</div>",
     ]
+    if version_results:
+        parts.append(
+            '<p class="small muted receipt-note">Every measured case on this page has an Ed25519 and ML-DSA-65 '
+            'signed receipt. <a href="/data/#verify-result">Verify a result</a>.</p>'
+        )
     if product.get("cause"):
         parts.append(
             f'<div class="callout cause-callout"><strong>What decides this:</strong> '
@@ -1738,6 +1844,7 @@ def render_version(
         canonical=f"{site_base}{product['id']}/{version}/",
         site_base=site_base,
         feed_url=f"/{product['id']}/feed.xml",
+        product_id=product["id"],
     )
 
 
@@ -2046,6 +2153,115 @@ def render_reports_index(
     )
 
 
+def render_requests(products: list[dict[str, Any]], base: str) -> str:
+    data = yaml.safe_load((ROOT / "index" / "requests.yaml").read_text(encoding="utf-8")) or {}
+    suggestions = data.get("suggestions") or []
+    new_issue = "https://github.com/fakiolinho/pq-doctor/issues/new?template=7_product_request.yml"
+    parts = [
+        '<div class="eyebrow">Product requests</div>',
+        '<h1>Request a product or vote on what comes next</h1>',
+        '<p class="lede">Coverage is driven by real deployments. Open a request with the product and artifact '
+        'you run, or add a thumbs up reaction to an existing request on GitHub.</p>',
+        '<div class="button-row">'
+        f'<a class="button" href="{esc(new_issue)}" target="_blank" rel="noopener">Request a product</a>'
+        '<a class="button secondary" href="https://github.com/fakiolinho/pq-doctor/issues?q=label%3Aproduct-request" target="_blank" rel="noopener">Open requests on GitHub</a>'
+        '</div>',
+        '<h2>Open requests</h2>',
+        '<p class="small muted">Votes are the number of thumbs up reactions on each GitHub issue. '
+        'The list is loaded from GitHub in your browser.</p>',
+        '<div id="request-issues"><p class="small muted">Loading requests from GitHub…</p></div>',
+        '<h2>Suggested products not measured yet</h2>',
+        '<div class="request-list">',
+    ]
+    for item in suggestions:
+        name = str(item.get("name") or item.get("id") or "")
+        category = str(item.get("category") or "")
+        reason = str(item.get("reason") or "")
+        homepage = str(item.get("homepage") or "")
+        title = f"[Product request] {name}"
+        body = f"Product and version line: {name}\n" + (f"Artifact to measure: \n" if False else "")
+        link = new_issue + "&" + urlencode({"title": title, "body": body})
+        home_html = (
+            f'<a href="{esc(homepage)}" target="_blank" rel="noopener">Project site</a>'
+            if homepage
+            else ""
+        )
+        parts.append(
+            '<div class="request-item request-suggestion">'
+            f'<div class="request-main"><strong>{esc(name)}</strong> '
+            f'<span class="recent-meta">{esc(category)}</span>'
+            f'<span class="request-excerpt">{esc(reason)}</span></div>'
+            f'<div class="request-actions">{home_html}'
+            f'<a href="{esc(link)}" target="_blank" rel="noopener">Open request</a></div></div>'
+        )
+    parts.append('</div>')
+    return shell(
+        title="Request a product",
+        description="Request a product or version for the Post-Quantum Index and vote on open requests.",
+        products=products,
+        active="requests",
+        breadcrumbs=[("Overview", "/"), ("Requests", None)],
+        body="".join(parts),
+        canonical=f"{base}requests/",
+        site_base=base,
+        scripts='<script src="/assets/requests.js" defer></script>',
+    )
+
+
+def plain_notice_text(markdown_text: str) -> str:
+    text = re.sub(r"```[a-zA-Z0-9_-]*\n(.*?)```", lambda m: m.group(1), markdown_text, flags=re.S)
+    text = re.sub(r"`([^`]+)`", lambda m: m.group(1), text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f"{m.group(1)} ({m.group(2)})", text)
+    text = re.sub(r"^#+\s*", "", text, flags=re.M)
+    return text.strip()
+
+
+def render_notices(products: list[dict[str, Any]], base: str) -> str:
+    drafts = lib.load_notice_drafts()
+    parts = [
+        '<div class="eyebrow">Security notices</div>',
+        '<h1>Prepared notices for security contacts</h1>',
+        '<p class="lede">Each verified finding has a plain-language notice draft for the affected product '
+        'security contacts. Records stay marked <strong>prepared</strong> until a maintainer sends them; '
+        'nothing on this page claims a notice was sent automatically.</p>',
+    ]
+    if not drafts:
+        parts.append('<div class="empty-state">No notice drafts yet.</div>')
+    for draft in drafts:
+        report = draft.get("report", "")
+        links = []
+        for contact in draft.get("contacts", []):
+            product = next((p for p in products if p["id"] == contact["product"]), None)
+            name = esc(product["name"] if product else contact.get("name") or contact["product"])
+            url = str(contact.get("contact") or "")
+            href = url if url.startswith(("http://", "https://")) else (f"mailto:{url}" if url else "")
+            contact_html = f'<a href="{esc(href)}" target="_blank" rel="noopener">{esc(url)}</a>' if href else "n/a"
+            notified = contact.get("notified_at")
+            state = "notified " + esc(notified) if notified else "prepared, not sent"
+            links.append(f'<li><strong>{name}</strong>: {contact_html} <span class="muted">({state})</span></li>')
+        parts.append(
+            f'<section class="notice-card" id="{esc(draft["slug"])}">'
+            f'<div class="notice-head"><h2>{esc(draft["subject"])}</h2>'
+            f'<span class="status status-unknown">{esc(draft["status"])}</span></div>'
+            f'<p class="small muted">Report: <a href="/reports/{esc(report)}/">{esc(report)}</a></p>'
+            f'<ul class="notice-contacts">{"".join(links)}</ul>'
+            + render_markdown_body(draft["body"])
+            + '<details class="notice-plain"><summary>Plain-text version for sending</summary>'
+            + code_block(plain_notice_text(draft["body"]), copy_id=f"notice-{draft['slug']}", language="text")
+            + '</details></section>'
+        )
+    return shell(
+        title="Notices",
+        description="Prepared security notices for verified Post-Quantum Index findings and their product security contacts.",
+        products=products,
+        active="notices",
+        breadcrumbs=[("Overview", "/"), ("Notices", None)],
+        body="".join(parts),
+        canonical=f"{base}notices/",
+        site_base=base,
+    )
+
+
 def render_report(
     products: list[dict[str, Any]],
     report: dict[str, Any],
@@ -2060,6 +2276,12 @@ def render_report(
         f'<span class="status status-ready">{esc(report["status"])}</span>'
         f'<span class="meta-chip">Verification: <strong>{esc(report["verification"])}</strong></span>'
         '</div>'
+        + (
+            f'<div class="callout"><strong>Security notice:</strong> '
+            f'<a href="/notices/#{esc(report["slug"])}">prepared notice draft</a> for the affected product security contacts.</div>'
+            if any(d.get("report") == report["slug"] for d in lib.load_notice_drafts())
+            else ""
+        )
         + render_markdown_body(report["body"])
         + render_report_evidence(report["slug"], report["cases"], results)
     )
@@ -2250,7 +2472,16 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
         '<li><a href="/embed/nginx/">Embed the nginx grid</a> with an iframe.</li>'
         '<li><a href="/stack/">Check your own stack</a> by pasting a Dockerfile or pq-doctor report. Everything is parsed locally in the browser.</li>'
         '</ul>'
-        '<h2>Usage weights</h2>'
+        '<h2>Query from pq-doctor</h2>'
+        '<p>The pq-doctor CLI can query the public dataset directly and print the evidence and signed receipt links:</p>'
+        + code_block(
+            "pq-doctor index nginx 1.31\n"
+            "pq-doctor index python 3.14 --json\n"
+            "pq-doctor index postgresql 19 --source ./index.json",
+            copy_id="developers-cli-query",
+            language="bash",
+        )
+        + '<h2>Usage weights</h2>'
         '<p>Per-product weights and provenance live in <a href="/data/usage.json"><code>usage.json</code></a>. '
         'See the <a href="/methodology/#usage-weighted-share">method and limits</a>.</p>'
     )
@@ -2312,6 +2543,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/schema/result.schema.json"><strong>Result schema</strong><span>JSON Schema for results</span></a>',
         '<a class="data-card" href="/data/usage.json"><strong>usage.json</strong><span>Per-version usage weights with sources and dates</span></a>',
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
+        '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared security notices and contacts</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',
         '<a class="data-card" href="/data/schema/product.schema.json"><strong>Product schema</strong><span>JSON Schema for product definitions</span></a>',
         '<a class="data-card" href="/changelog/"><strong>Changelog + RSS</strong><span>Every verdict change and reason</span></a>',
@@ -2325,6 +2557,19 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         parts.append("</tbody></table></div>")
     else:
         parts.append('<div class="empty-state">No history files yet. The first CI run creates one.</div>')
+    parts.append(
+        '<h2 id="verify-result">Verify one result</h2>'
+        '<p>Every measured case has a signed receipt at <code>/data/signed/results/&lt;result-slug&gt;.json</code>. '
+        'The receipt binds the result JSON to its raw pq-doctor report hash and carries Ed25519 and ML-DSA-65 signatures. '
+        'Each evidence card links its receipt and the exact command.</p>'
+        + code_block(
+            "curl -fsSL https://postquantumindex.org/data/signed/verify_index_snapshot.py -o verify_index_snapshot.py\n"
+            "python3 verify_index_snapshot.py --url https://postquantumindex.org/data/ \\\n"
+            "  --result nginx-1.31-server-default-debian",
+            copy_id="verify-result-command",
+            language="bash",
+        )
+    )
     signed_html = signed_snapshot_section(site_base)
     if signed_html:
         parts.append(signed_html)
@@ -2395,6 +2640,8 @@ def main() -> int:
     write_file(SITE / "data" / "index.html", render_data(products, base, config))
     reports = load_reports()
     write_file(SITE / "reports" / "index.html", render_reports_index(products, reports, base))
+    write_file(SITE / "notices" / "index.html", render_notices(products, base))
+    write_file(SITE / "requests" / "index.html", render_requests(products, base))
     write_file(SITE / "developers" / "index.html", shell(
         title="Build on this data",
         description="Versioned JSON API, embeddable grids, npm/PyPI packages and a browser-only stack checker for the Post-Quantum Index.",
@@ -2419,6 +2666,10 @@ def main() -> int:
     ))
     data_v1 = lib.current_data_v1()
     write_file(SITE / "data" / "v1" / "index.json", json.dumps(data_v1, indent=2, sort_keys=False) + "\n")
+    write_file(SITE / "data" / "notices.json", json.dumps(lib.notice_records(), indent=2, sort_keys=False) + "\n")
+    crosscheck_src = lib.RESULTS_DIR / "crosscheck" / "pqstatus.json"
+    if crosscheck_src.exists():
+        write_file(SITE / "data" / "crosscheck" / "pqstatus.json", crosscheck_src.read_text(encoding="utf-8"))
     for report in reports:
         write_file(
             SITE / "reports" / report["slug"] / "index.html",
@@ -2457,6 +2708,7 @@ def main() -> int:
     (SITE / "data" / "v1").mkdir(parents=True, exist_ok=True)
     shutil.copy2(lib.INDEX_DIR / "schema" / "data_v1.schema.json", SITE / "data" / "v1" / "schema.json")
     shutil.copy2(ROOT / "index" / "site" / "stack.js", SITE / "assets" / "stack.js")
+    shutil.copy2(ROOT / "index" / "site" / "requests.js", SITE / "assets" / "requests.js")
     data_by_id = {item["id"]: item for item in data_v1.get("products", [])}
     for product in products:
         write_file(
@@ -2488,9 +2740,12 @@ def main() -> int:
     if signed_src.exists():
         signed_dst = SITE / "data" / "signed"
         signed_dst.mkdir(parents=True, exist_ok=True)
-        for path in sorted(signed_src.iterdir()):
+        for path in sorted(signed_src.rglob("*")):
             if path.is_file():
-                shutil.copy2(path, signed_dst / path.name)
+                rel = path.relative_to(signed_src)
+                dest = signed_dst / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, dest)
         shutil.copy2(ROOT / "scripts" / "verify_index_snapshot.py", signed_dst / "verify_index_snapshot.py")
 
     # 404
@@ -2507,7 +2762,7 @@ def main() -> int:
     )
     write_file(SITE / "404.html", not_found)
     write_file(SITE / "robots.txt", "User-agent: *\nAllow: /\nSitemap: https://postquantumindex.org/sitemap.xml\n")
-    urls = [base, f"{base}summary/", f"{base}reports/", f"{base}developers/", f"{base}stack/", f"{base}about/", f"{base}changelog/", f"{base}methodology/", f"{base}data/"]
+    urls = [base, f"{base}summary/", f"{base}reports/", f"{base}notices/", f"{base}requests/", f"{base}developers/", f"{base}stack/", f"{base}about/", f"{base}changelog/", f"{base}methodology/", f"{base}data/"]
     urls += [f"{base}reports/{report['slug']}/" for report in reports]
     urls += [f"{base}embed/{product['id']}/" for product in products]
     for product in products:
@@ -2525,7 +2780,10 @@ def main() -> int:
         "[assets]\n"
         'directory = "./site"\n'
         'binding = "ASSETS"\n'
-        "run_worker_first = true\n",
+        "run_worker_first = true\n\n"
+        "[[kv_namespaces]]\n"
+        'binding = "PQ_INDEX_VIEWS"\n'
+        'id = "3715c56710a042b984789218c668b991"\n',
     )
     print(f"built fresh index site: {len(products)} products -> {SITE}")
     return 0

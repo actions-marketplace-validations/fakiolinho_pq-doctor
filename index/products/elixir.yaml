@@ -13,6 +13,7 @@ check_command: 'elixir -e "IO.puts(:httpc.request(:get, {~c''https://your-server
   body_format: :binary) |> elem(1) |> elem(2) |> elem(2))"'
 version_command: elixir --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Elixir {version} Docker image
 cause: Elixir's ssl application inherits its groups from Erlang/OTP and the OpenSSL
   crypto library in the image. Check yours with `elixir --version` and `openssl version`.

@@ -11,6 +11,7 @@ summary: .NET HttpClient from official SDK images using the runtime's default TL
 check_command: dotnet run Request.cs https://your-server/cdn-cgi/trace
 version_command: dotnet --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official .NET {version} SDK Docker image
 cause: .NET on Linux uses the OpenSSL library in its base image and the runtime's
   TLS stack. Check yours with `dotnet --version` and `openssl version`.

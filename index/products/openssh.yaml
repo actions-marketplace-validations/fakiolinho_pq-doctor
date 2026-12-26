@@ -10,6 +10,7 @@ summary: OpenSSH server, tested through its SSH key-exchange offer with default 
 check_command: pq-doctor probe ssh://your-server:22
 version_command: ssh -V 2>&1
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '10'
   platform: dockerfile:index/harness/server-ssh/openssh/Dockerfile

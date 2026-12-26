@@ -10,6 +10,7 @@ summary: rustls HTTPS client with its default aws-lc-rs crypto provider.
 check_command: pq-rust-client https://your-server/cdn-cgi/trace
 version_command: /usr/local/bin/pq-rust-client --version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '0.22'
   platform: dockerfile:index/harness/clients/rust-0.22/Dockerfile

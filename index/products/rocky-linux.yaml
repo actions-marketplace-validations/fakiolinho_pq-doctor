@@ -10,6 +10,7 @@ summary: Rocky Linux 9 with OpenSSL and the RHEL-family system crypto policy.
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '9'
   platform: docker.io/rockylinux/rockylinux:9

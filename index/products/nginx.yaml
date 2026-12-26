@@ -11,6 +11,7 @@ summary: nginx web server and reverse proxy, tested from the official image with
 check_command: pq-doctor probe https://your-server:443
 version_command: nginx -v 2>&1
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '1.27'
   platform: docker.io/library/nginx:1.27.5

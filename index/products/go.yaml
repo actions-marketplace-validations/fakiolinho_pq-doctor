@@ -10,6 +10,7 @@ summary: Go net/http client using crypto/tls defaults and the Go standard librar
 check_command: go run ./client https://your-server/cdn-cgi/trace
 version_command: go version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '1.23'
   platform: docker.io/library/golang:1.23

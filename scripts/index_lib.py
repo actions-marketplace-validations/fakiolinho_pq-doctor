@@ -17,6 +17,7 @@ RESULTS_DIR = INDEX_DIR / "results"
 CONFIG_PATH = INDEX_DIR / "config.yaml"
 CHANGELOG_PATH = INDEX_DIR / "changelog.yaml"
 NOTICES_PATH = INDEX_DIR / "notices.yaml"
+NOTICES_DIR = INDEX_DIR / "notices"
 LATEST_PATH = RESULTS_DIR / "latest.json"
 DOCS_INDEX_DIR = ROOT / "docs" / "pq-index"
 
@@ -111,6 +112,67 @@ def load_notices(path: Path = NOTICES_PATH) -> dict[str, Any]:
         return {}
     data = load_yaml(path)
     return data or {}
+
+
+def load_notice_drafts(
+    notices_dir: Path = NOTICES_DIR,
+    notices_path: Path = NOTICES_PATH,
+    products_dir: Path = PRODUCTS_DIR,
+) -> list[dict[str, Any]]:
+    """Return prepared notice drafts with their product contacts."""
+    if not notices_dir.exists():
+        return []
+    notices = load_notices(notices_path)
+    products = {p["id"]: p for p in load_products(products_dir)}
+    drafts: list[dict[str, Any]] = []
+    for path in sorted(notices_dir.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        meta: dict[str, Any] = {}
+        body = text
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) == 3:
+                meta = load_yaml_text(parts[1]) or {}
+                body = parts[2].lstrip("\n")
+        report = str(meta.get("report") or path.stem)
+        product_ids = [str(x) for x in (meta.get("products") or [])]
+        contacts = []
+        for pid in product_ids:
+            record = notices.get(pid) or {}
+            product = products.get(pid) or {}
+            contacts.append({
+                "product": pid,
+                "name": product.get("name", pid),
+                "contact": str(record.get("contact") or product.get("security_contact") or ""),
+                "method": str(record.get("method") or "security-contact-page"),
+                "status": str(record.get("status") or meta.get("status") or "prepared"),
+                "notified_at": record.get("notified_at"),
+            })
+        drafts.append({
+            "slug": path.stem,
+            "report": report,
+            "subject": str(meta.get("subject") or report),
+            "products": product_ids,
+            "status": str(meta.get("status") or "prepared"),
+            "source": path.relative_to(ROOT).as_posix(),
+            "contacts": contacts,
+            "body": body.strip(),
+        })
+    drafts.sort(key=lambda d: d["slug"])
+    return drafts
+
+
+def notice_records() -> dict[str, Any]:
+    """Compact published notice dataset (also included in the signed snapshot)."""
+    return {
+        "schema": "postquantumindex.notices",
+        "schema_version": "1.0",
+        "notices": load_notice_drafts(),
+    }
+
+
+def load_yaml_text(text: str) -> Any:
+    return yaml.safe_load(text)
 
 
 def parse_datetime(value: str | None) -> datetime | None:
@@ -272,6 +334,7 @@ def build_result(
     command: str = "",
     test_certificate: bool = False,
     cnsa2_report: dict[str, Any] | None = None,
+    fips_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     key = case_key(product, case)
     result: dict[str, Any] = {
@@ -302,6 +365,9 @@ def build_result(
         "cnsa2_verdict": "not_measured",
         "cnsa2_detail": "",
         "cnsa2_key_exchange": "",
+        "fips_verdict": "not_measured",
+        "fips_detail": "",
+        "fips_key_exchange": "",
     }
     if report is None or error:
         result["detail"] = (error or "test did not produce a pq-doctor report")[:2000]
@@ -343,6 +409,18 @@ def build_result(
     elif case.get("harness") == "client-tls":
         result["cnsa2_verdict"] = "not_measured"
         result["cnsa2_detail"] = "Client-side CNSA 2.0 (pure ML-KEM-1024) is not measured by this harness."
+    if fips_report is not None:
+        try:
+            fips_finding = select_finding(fips_report, case)
+        except ValueError:
+            fips_finding = None
+        if fips_finding is not None:
+            fips_evidence = fips_finding.get("evidence") or {}
+            result["fips_verdict"] = verdict_from_status(str(fips_finding.get("status", "unknown")))
+            result["fips_detail"] = str(fips_finding.get("detail") or "")
+            result["fips_key_exchange"] = str(
+                fips_evidence.get("key_exchange") or key_exchange_from_detail(str(fips_finding.get("detail") or "")) or ""
+            )
     if case.get("config") == "cnsa2" and result.get("cnsa2_verdict") == "ready":
         cnsa_kex = str(result.get("cnsa2_key_exchange") or "MLKEM1024")
         fallback = str(result.get("key_exchange") or "classical")
@@ -759,7 +837,9 @@ def build_data_v1(
                     "key_exchange": result.get("key_exchange") or "",
                     "evidence_level": result.get("evidence_level") or "",
                     "cnsa2_verdict": result.get("cnsa2_verdict") or "not_measured",
+                    "fips_verdict": result.get("fips_verdict") or "not_measured",
                     "url": f"{base}{product['id']}/{version}/#case-{k.replace('/', '-')}",
+                    "receipt_url": f"{base}data/signed/results/{k.replace('/', '-')}.json",
                 })
         out_products.append({
             "id": product["id"],

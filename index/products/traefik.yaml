@@ -11,6 +11,7 @@ summary: Traefik proxy, tested from the official image with a minimal HTTPS entr
 check_command: pq-doctor probe https://your-server:443
 version_command: traefik version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Traefik {version} Docker image
 cause: Traefik uses Go crypto/tls; the Go release used to build Traefik decides the
   default groups. Check yours with `traefik version`.

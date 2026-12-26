@@ -11,6 +11,7 @@ summary: Envoy proxy, tested from the official image with a minimal HTTPS listen
 check_command: pq-doctor probe https://your-server:443
 version_command: envoy --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Envoy {version} Docker image
 cause: Envoy chooses TLS groups through its bundled BoringSSL build. Check yours with
   `envoy --version`.

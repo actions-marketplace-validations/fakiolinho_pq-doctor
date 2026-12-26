@@ -12,6 +12,7 @@ check_command: node -e "require('https').get('https://your-server/cdn-cgi/trace'
   r => r.pipe(process.stdout))"
 version_command: node --version
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '23'
   platform: docker.io/library/node:23-alpine

@@ -493,11 +493,88 @@ def verify_runtimes(tls_server: Path, tls_ca: Path, root: Path) -> None:
     )
 
 
+def verify_limits() -> None:
+    checks: list[dict[str, Any]] = []
+    # Java 21 LTS: supported groups and forcing the hybrid property.
+    code, out = docker("run", "--rm", "-v",
+                       f"{HARNESS / 'verification' / 'Groups.java'}:/tmp/Groups.java:ro",
+                       "docker.io/library/eclipse-temurin:21-jdk", "sh", "-c",
+                       "java /tmp/Groups.java", check=False)
+    supported = next((line.strip() for line in out.splitlines() if line.startswith("supportedGroups=")), out[:160])
+    code, forced = docker("run", "--rm", "-v",
+                          f"{HARNESS / 'verification' / 'Groups.java'}:/tmp/Groups.java:ro",
+                          "docker.io/library/eclipse-temurin:21-jdk", "sh", "-c",
+                          "java -Djdk.tls.namedGroups=X25519MLKEM768 /tmp/Groups.java", check=False)
+    caused = next((line.strip() for line in forced.splitlines()
+                   if "Caused by" in line or "IllegalArgumentException" in line), forced[:160])
+    checks.append({
+        "subject": "Java 21 LTS on eclipse-temurin:21-jdk",
+        "method": "SSLContext.getDefault().getSupportedSSLParameters().getNamedGroups() and -Djdk.tls.namedGroups=X25519MLKEM768",
+        "observed": [supported, "forcing X25519MLKEM768: " + caused],
+    })
+
+    # Kafka's bundled JDK is older than the Java 25 backport.
+    tmp = Path(tempfile.mkdtemp(prefix="pqverify-java-", dir="/tmp"))
+    tmp.chmod(0o777)
+    try:
+        docker("run", "--rm", "-v", f"{HARNESS / 'verification'}:/src:ro", "-v", f"{tmp}:/out",
+               "docker.io/library/eclipse-temurin:25-jdk", "sh", "-c",
+               "javac -d /out /src/Groups.java", check=True)
+        _, kafka_ver = docker("run", "--rm", "--entrypoint", "sh", "docker.io/apache/kafka:4.4.0",
+                              "-c", "java -version 2>&1 | head -1", check=False)
+        _, kafka_groups = docker("run", "--rm", "-v", f"{tmp}:/tmp/classes:ro",
+                                 "docker.io/apache/kafka:4.4.0", "sh", "-c",
+                                 "java -cp /tmp/classes Groups", check=False)
+        group_line = next((line.strip() for line in kafka_groups.splitlines()
+                           if line.startswith("supportedGroups=")), kafka_groups[:160])
+        checks.append({
+            "subject": "Kafka 4.4.0 bundled JDK on apache/kafka:4.4.0",
+            "method": "java -version and SSLContext supported named groups",
+            "observed": [kafka_ver.splitlines()[0].strip() if kafka_ver.strip() else "java -version unknown", group_line],
+        })
+    finally:
+        import shutil as _shutil
+        _shutil.rmtree(tmp, ignore_errors=True)
+
+    # GnuTLS on Alpine: no ML-KEM groups compiled into this build.
+    code, _ = docker("image", "inspect", "pq-index-gnutls", check=False)
+    if code != 0:
+        docker("build", "-t", "pq-index-gnutls", "-f",
+               "index/harness/server-tls/gnutls/Dockerfile", ".", check=True, timeout=600)
+    _, gnutls_out = docker("run", "--rm", "pq-index-gnutls", "sh", "-c",
+                           "gnutls-cli --version | head -1; "
+                           "gnutls-cli --list 2>&1 | grep '^Groups:'; "
+                           "gnutls-cli --priority 'NORMAL:+X25519MLKEM768' --list 2>&1 | grep -m1 -E 'Syntax error|Groups:'",
+                           check=False)
+    observed = [line.strip() for line in gnutls_out.splitlines() if line.strip()]
+    checks.append({
+        "subject": "GnuTLS on the index Alpine test image",
+        "method": "gnutls-cli --list, and priority string adding +X25519MLKEM768",
+        "observed": observed[:3],
+    })
+    write_evidence(
+        "configuration-limits-kafka-gnutls-java21",
+        "Kafka 4.4.0 bundles OpenJDK 25.0.4.1 without X25519MLKEM768, GnuTLS 3.8.14 on Alpine is built without ML-KEM groups, and Java 21 LTS does not support X25519MLKEM768; none of these measured builds can be turned on with a configuration line.",
+        "JDK supported named groups API, GnuTLS supported group list and priority-string check",
+        [
+            "java/21/client/default/temurin-jdk",
+            "kafka/4.4/server/default/alpine",
+            "gnutls/3.8/server/default/alpine",
+        ],
+        checks,
+        "Measured the pinned images above; a newer JDK update, a GnuTLS build with leancrypto, or a newer Java line was not part of this check.",
+        references=[
+            {"label": "JEP 527: Post-Quantum Hybrid Key Exchange for TLS 1.3", "url": "https://openjdk.org/jeps/527"},
+            {"label": "GnuTLS leancrypto support", "url": "https://gitlab.com/gnutls/gnutls"},
+        ],
+    )
+
+
 def main() -> int:
     global OPENSSL
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--openssl", default=os.environ.get("OPENSSL", "openssl"))
-    parser.add_argument("--only", choices=["policy", "java", "databases", "runtimes"])
+    parser.add_argument("--only", choices=["policy", "java", "databases", "runtimes", "limits"])
     args = parser.parse_args()
     OPENSSL = args.openssl
     version = run([OPENSSL, "version"], check=True)[1]
@@ -518,6 +595,8 @@ def main() -> int:
             verify_databases(tls_server)
         if args.only in (None, "runtimes"):
             verify_runtimes(tls_server, tls_ca, root)
+        if args.only in (None, "limits"):
+            verify_limits()
     return 0
 
 

@@ -10,6 +10,7 @@ summary: Ubuntu LTS with the distribution's OpenSSL, nginx, OpenSSH and system c
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '24.04'
   platform: docker.io/library/ubuntu:24.04

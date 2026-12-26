@@ -1,0 +1,51 @@
+{
+  "format": "postquantumindex-result-receipt/1",
+  "key": "java/26/client/default/temurin-jdk",
+  "slug": "java-26-client-default-temurin-jdk",
+  "result": {
+    "key": "java/26/client/default/temurin-jdk",
+    "id": "java",
+    "version": "26",
+    "version_exact": "26.0.2.1",
+    "platform": "docker.io/library/eclipse-temurin:26-jdk",
+    "platform_digest": "sha256:a45ef8c9f6304700665c5a5ac7250122e951831593bfa95859c295aea67f7d16",
+    "variant": "temurin-jdk",
+    "role": "client",
+    "config": "default",
+    "verdict": "not_ready",
+    "evidence_level": "negotiated",
+    "key_exchange": "secp384r1",
+    "signature": "",
+    "detail": "TLS negotiated secp384r1",
+    "finding_id": "tls:subject-8443",
+    "pq_doctor_version": "0.61.0",
+    "tested_at": "2026-12-26T20:01:04Z",
+    "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52000822905",
+    "raw_report": "index/results/raw/2026-12-26/java-26-client-default-temurin-jdk.json",
+    "base_os": "Ubuntu 26.04.1 LTS",
+    "tls_library": "SunJSSE",
+    "tls_version": "openjdk version \"26.0.2.1\" 2026-08-18",
+    "command": "pq-doctor trace-server --listen 0.0.0.0:8443\njava /harness/clients/java/Request.java https://subject:8443/cdn-cgi/trace",
+    "test_certificate": true,
+    "cnsa2_verdict": "not_measured",
+    "cnsa2_detail": "Client-side CNSA 2.0 (pure ML-KEM-1024) is not measured by this harness.",
+    "cnsa2_key_exchange": "",
+    "stale": false
+  },
+  "raw_report": "raw/2026-12-26/java-26-client-default-temurin-jdk.json",
+  "raw_sha256": "915401adbf86b84ac49a62f0c8f31e2bc21ca69f08d48334e3deed86a44380fd",
+  "signatures": [
+    {
+      "algorithm": "Ed25519",
+      "public_key": "public-ed25519.pem",
+      "public_key_sha256": "19a397baf9fed4d5b5c7bcaace8f874ec8d136b1f708daafdffee404288bb2a5",
+      "signature": "jBef7VvB6Qt3DRFsG9HqJwhuzSaH1LTnq4La4fHkhPKLSkt/lJglTTzAItjcF/HM90eYrmMO1FLKP/YERucuAw=="
+    },
+    {
+      "algorithm": "ML-DSA-65",
+      "public_key": "public-mldsa65.pem",
+      "public_key_sha256": "63b4d8e79ab9cc5b5cee7e31fbba35de7dee8f77ee1a05c3323c646cc8a78f7d",
+      "signature": "AK616xrYpJ3IAFczUi/M2Axd38rXlyzKOXJF3P1ZLh9hM0KB/PnQlrDXwvPsK66jJURKX0WF2+WwhqiiAzorEPtJho8RZ2kx32EoexEtVHEBn22Lw57eGM3AMDaUayoYegXLlyFGkl/Is1WJLtqeS4+DEvuP5j2YvdyW9kNPk6oke294BuTc3ZNsZxEPNkubRJbTm/TSrQqaouTB/gmnLXl85sHAuTsnfqTd/3R7GSbD018FQDBVWEgPncCXPOxrFFU1Vt9yIwHruzPp5C3oVVvSXodBFQl7Ih1pyhLQwYDKXoZp+OTlBKEJ24VykXCRsIuTpvTvs9e8OcLyyBWqWVahYvIWoE/LiSGLvXnUFvqr4Ck5naQbE9LtBzEpAPj5gAEdTx+9oYco8Pk0DTI7ZZ5i2DL15NB3gAYua5o3/3FgcbJQOTLolXXQEHgkXI48rpK91gUSogMn84avnN7HAlre3fz01xQEhCqtGz+FFjVkMPAqWmEnBbZHjSQIzDAKwlDIweIXhyX/rBUmzV2dIbQC9BfDOnKCm/Ljv0y/UeE8+q+YN+BUhD/kcYCr4HLosOayGAjv5fKBQVk2WXuybWvOWxV/j1xseWFYXrabgKveBRbxq/AO8mG5gL6Pa2ha+jmWsJhsMoQnsprRzSL3eHoYm+9T+Zb2Exs/7HEcudFdObGVeqTWyCaY7RqiF6km0mkONOu98oe06uALHdDEmXiVCm9du4NSu7h9TlIsbamgHSctr32JFYaQfMf23eycqGKl92NgtnJqoaA839t69dzkEehO/3kvt1My6XQD7tqiW+O26AhDNRfO3ycSl8EZj8LIAaQ/+5OeQQ+s7C2KMP7xnSiy31jnakSyVKTdRy2PXD17/w+fWUu/04TLQC703xlOlYze90/zXGzQxTfQi0mAkeJgaEeouo2tHcEb42JHGCcrVvogtKP3Gfey//zUqHVZuwrQ1tINFqtBSieCcWvRWvT2hdsRh9+02RmFxQceP0I0rQRRV6SNhVe8/h2i4lgNzMqAdbSLgxKvsgZDzmmbuQWeFASojS/rbxGGwYHFKCLkpggtO3D+EVRxYYcU7Hid7vlIiefwB0/KhbK8hC/kGImXcPztWzjrG+Q1J5QHF7sbrkeOmqXkt4kZZLqdciuxsdUIMP49Cen45k6Hb9To5Z1V/3EVGJh5dQP9Y4xw/cbfNzRAdC5sQkDTQ73Ll8H/uYm6R59Sm+cgizDgfHFfsJwN35s8ErqOnJUaO0y9839bjBpHUldiCrIUjZnaYgeYKMUCGnW+QOkTS07uqDlHIMOUGx4M2eqp0JMGSfzSLFginshRVK5sVS77I/WqT9e0nP+wOAlTaVdMCk5MEk8QUslE2AKI5JqUCIfFOR2Z5/rpVp9Y9ow1dCmBkACOQghNo9KoNwqNEX6kKgsARo5BJB0p79UkgB1ETbC1776SwEYvigbE85C8723racOUsa5UZ9INaKp2WGs3kv0dCBV9fzj6ytRxKUtJ09DyZjdZmBZce8cUQw+Ojr1zzU50qNVdh8I5ZtpuXLzfdx+SU/ik8hhSeObv1rGwjSEQsBPZur0RdOziV5vVYrT8b5sLRzI1yX7BsBLYxgn4FWUtZDKhhIa7wIncw6cLrlGBwJgQhLs5gylwR4OsR+E4EvxmzFVaPAlOMjIYRyWn/TBOhBwBdPbv9HpxtCeWaGuQFCO7VghQ/KSKwRSsRlA8lZn37n3gzBZavWy8XH+00cDpiXSj1PqFqT1S6XM2T2u5pqJnUq+VOweU80SuQpnxPFY13XZTElPydBCVXDRpZpG/AsVSUhNAFBb4kBSAIuK3p39Ziry+/8N/6k6Nbcg2p2uJgfngIO325nkW1Yst/EkaSpx9+oMycAoObhLkM4XoAPAGART0DkP+kLHyMWrbVVT4zUNjwQlS2uwBixwb8jgLhvJetOFB+9FMhrunzM2J77vJa9SCQNJIEoVF0NCGNdZC+X4x96r4XwMIsz93aT6HbSHTneQ4tn9vZxbCuEgLueHxpQDLEzoc3bN7GakHi3aC35WGDrykRFWprVg13UPtNGmRwW+UHr9FZQqBFOcmxJtVMDUabebN7EjjOy+n4fcsz24AhL5avySGOXX+G8LHtMCU7Exuq11QmS9lbe7q5fG7YQGhbeFuf5vlKSmbhiFTVs2phNRm9Z7Q0s5pIPe5oxseINct9aIFk7HZnWm85Ce11B8UYnUUM0bE8dd6EYw6sVlgZDAvSjVT8QQTlo9l1dpxcu0vAmMREhxcipVeFrYZTe7F0kl/fjjwuMezUPKCXvAROOiCBpxIVIyyagMnkZo2qXkcwP/GAQL3I0OAiTfaCyy5jQsIu69izobXRrUP4dxFblRSqB1tNMTrzso163LnwvzsfqxssXop/D/+x9sqOKCqxXTwosZJ5bKgdxWeyZCX1FXsIHQhpyn3jwCbGdDvM7xZ9s+a9A2N1hH/DSyMEKNIGGi9Fl7zZVHGzW1xBjXgVINwGXE0/9Tlvi1r/Wp0aDIwPHdwrkmpImgiYXlWdUpNN0qqmcZarE4nM810dW+Tk1zVeXBlsSp9Wco89c3yxxJeCjI21mBPhH1oVBUyiUr0slAqURf8ckT87ZcefFJ6+6Ia+/l9zxmd13Sw32E/NAZFK9ZDiLjFk724Dhm9RkdVnerwSBearC9M6EJAMKVSONArpZwf+kfwVxFyJ86pcWXlrJjuymi89oDxy8ncFrQtEYtPKlafwTGYLiDjgacrWrOmErFbD+EOd+8jHVQ6J+3qwA9AnPyuKbJj8RqD/YiGHzi+U9B6MdEjGCQ8mWStIph6kx/ahraViltabJwDUnyQL+/UlJirD2xnueO2o6M5PRyep+/6ID5gWwZDuA/znMoL570O3hpqQgCDxu7e05tuI8hL1JSBRO896k8F2RCDsfgUWV0C68PqwH8o2w46kpDNUgV80sbg0uJEO2TFrxnJBO5uEVKYdcfJziDNIo5RZSCA/sUcYCAlZ4fig3r3yVRJEtrg0nggrH+vtkEGm8LB1Cs7CYLT1Xf9IaFgXYDJ2tl/b3C06LxrtfvyvBKSQy/lg382+fFypHuZ7D5dD4A8SJfWKxCitolD3RJgInjYDKyhyQCks9auv8Pi+tcmQRDevfz1JB/vzmcuLyXrkNuHR3ut6hBePtMcYqEzmbEEDPtIi9QnlJ+tXOjkiuzpMUCFudyq9Hp0zlNFjFytgYAWSxA8QuU3X8ncHI24ZqS+zJoL9Bj0k2aiBBO8M9/rDu5yCnzF4q6s9fKMZOC4gVIT7/kzKhkAGXKJ/fZLdCezhrsDlBsdh4eFeKRY09S4rqX2uwwReotXakFkSmmEBwgBX1lt9UHNvjHPrAk1oBB041tkC70mH8h5aDasMq67M5YhqvAeQwBoRZeJtafuCUeeP7g6s01KFdtFrYpn2GSO5outmQ0iAjkZJ5lTfd5J6tmJAsIwa1vRUecBo658f8zfy0vKDKJ47/BX3M1tJUfZwrXDdFVr83FLOn+3RvxJgqM5wJ/EKgyGaR/nd4udlOQtZUMjxk/HmA/tKsszUDstNJm/uhMQ2dk7kVcAJdqSXUyEHqPUNj5z+poXXtu57aEXvd87JLPltVDwbk04QHLIgZdEJXY40TGDTeWyH6BeoqTREJo91jnskj6zxpPoJL+ym8YqoLPjLOEf3EJc/xknakmFfzJOfJqNIk8SpFjLhMR/1PfSmPfVowoek4QBa3vo1OmMMQ8HBiAFj0TukWj3AfRQ4P5TIgRFsf6M6zd0M9IjDUfkGVFBVqh2Dbah/GqD91883pKSnputsgPxsF/SUXzHKTRuGcW715fJ9rn7/Md0knynX+IOh1SjtEsdbxeiEOmM9ZCBOEbXihDYQlNTDpevZ295aVIbkwdYXR47g9kOSPF41ZBOebLoLKZYX2iSKBXB2KivtJuWcyKgOjI6ttSzvx225hO7RUzsXU224HQ/6fw7jyTbAEGiI/zz8gf1YhiYqK+++fCc1+YDw8nwaUKjNxvYQg8+icahRPmFpVo62OF46az1J7e9jG55dwMNnh+I5a2hCctuwhzYgQKwnOUZIh08PWbTEhT2jXAgHTwfJlwx6yui7nO6bK1lbtxryPqCL2hBVbvkT+AWO90tr2TSWEdAnpnnvc2MYd5N7bUYkuzObHZtSuAKDwi1m2+zG5uf5lZdvjNReb+WUY795xmtuN7TY86lIXqe9pWlvVjYlSG+3VPglVm0DJOYkfdK+dzH49UuMQAlVXsToqZRxb2oXBTPn403NBW4arLzb2ELkecBLpVXCtyg8dMXBr9yIBJuVwrKWIoaSzoKJUa7BiSGmrjwQ+wIOkFCWIaRpuwQGSAmN09mvZ3B0dbZAAAAAAAAAAAAAAAAAAAAAAAAAAAABAoMFR0i"
+    }
+  ]
+}

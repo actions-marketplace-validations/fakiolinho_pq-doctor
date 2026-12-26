@@ -11,6 +11,7 @@ summary: GnuTLS TLS library, tested as a TLS server with gnutls-serv from Alpine
 check_command: pq-doctor probe tls://your-server:4433
 version_command: gnutls-cli --version | head -1
 published: true
+added_at: '2026-12-26'
 artifact_label: The GnuTLS {version} test image built by pq-doctor
 cause: GnuTLS chooses groups in its own library and system priority configuration.
   Check yours with `gnutls-cli --version`.

@@ -11,6 +11,7 @@ summary: OpenSSL TLS library, built from the official source release and tested 
 check_command: pq-doctor probe tls://your-server:4433
 version_command: openssl version
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '3.0'
   platform: dockerfile:index/harness/server-tls/openssl/Dockerfile.3.0

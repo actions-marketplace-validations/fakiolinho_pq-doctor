@@ -10,6 +10,7 @@ summary: Arch Linux rolling release with current OpenSSL, nginx, OpenSSH and cur
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "${BUILD_ID:-rolling}"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: rolling
   platform: docker.io/library/archlinux:latest

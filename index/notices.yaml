@@ -1,7 +1,57 @@
-# First "not ready" notices sent to product security contacts.
-# Entries added by the maintainer:
-#   postgresql:
-#     notified_at: "2027-01-04"
-#     contact: security@postgresql.org
-#     method: email
-{}
+# Prepared security notices for published not_ready findings.
+# Records stay "prepared" until a maintainer sends the notice and sets notified_at.
+# Entries are keyed by product id. See index/notices/*.md for the draft text.
+amazon-linux:
+  contact: https://aws.amazon.com/security/vulnerability-reporting/
+  draft: index/notices/default-crypto-policy-blocks-mlkem.md
+  method: security-contact-page
+  report: default-crypto-policy-blocks-mlkem
+  status: prepared
+centos-stream:
+  contact: https://www.centos.org/security/
+  draft: index/notices/default-crypto-policy-blocks-mlkem.md
+  method: security-contact-page
+  report: default-crypto-policy-blocks-mlkem
+  status: prepared
+java:
+  contact: https://openjdk.org/groups/vulnerability/report
+  draft: index/notices/java-26-missing-mlkem.md
+  method: security-contact-page
+  report: java-26-missing-mlkem
+  status: prepared
+kafka:
+  contact: https://kafka.apache.org/contact
+  draft: index/notices/postgresql-kafka-classical-defaults.md
+  method: security-contact-page
+  report: postgresql-kafka-classical-defaults
+  status: prepared
+node:
+  contact: https://github.com/nodejs/node/blob/main/SECURITY.md
+  draft: index/notices/stale-runtime-images-without-mlkem.md
+  method: security-contact-page
+  report: stale-runtime-images-without-mlkem
+  status: prepared
+php:
+  contact: https://www.php.net/security/
+  draft: index/notices/stale-runtime-images-without-mlkem.md
+  method: security-contact-page
+  report: stale-runtime-images-without-mlkem
+  status: prepared
+postgresql:
+  contact: https://www.postgresql.org/support/security/
+  draft: index/notices/postgresql-kafka-classical-defaults.md
+  method: security-contact-page
+  report: postgresql-kafka-classical-defaults
+  status: prepared
+python:
+  contact: https://www.python.org/dev/security/
+  draft: index/notices/stale-runtime-images-without-mlkem.md
+  method: security-contact-page
+  report: stale-runtime-images-without-mlkem
+  status: prepared
+ruby:
+  contact: https://www.ruby-lang.org/en/security/
+  draft: index/notices/stale-runtime-images-without-mlkem.md
+  method: security-contact-page
+  report: stale-runtime-images-without-mlkem
+  status: prepared

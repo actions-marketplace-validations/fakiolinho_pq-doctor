@@ -129,6 +129,7 @@
       if (event.key === "Escape") setNav(false);
     });
 
+    var searchData = [];
     var search = document.getElementById("product-search");
     if (search) {
       var items = Array.prototype.slice.call(document.querySelectorAll("[data-search-item]"));
@@ -136,7 +137,6 @@
       var searchBox = document.getElementById("product-search-box");
       var suggestionsBox = document.getElementById("product-search-suggestions");
       var searchIndexEl = document.getElementById("search-index");
-      var searchData = [];
       try {
         searchData = JSON.parse(searchIndexEl ? searchIndexEl.textContent : "[]");
       } catch (e) {
@@ -324,6 +324,55 @@
         }
       });
       filter();
+    }
+
+    var productId = document.body ? document.body.getAttribute("data-product") : "";
+    if (productId) {
+      try {
+        var viewKey = "pq-index-view-" + productId;
+        if (!sessionStorage.getItem(viewKey)) {
+          sessionStorage.setItem(viewKey, "1");
+          fetch("/api/view", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ product: productId }),
+            keepalive: true
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    var mostViewedSection = document.getElementById("most-viewed-section");
+    if (mostViewedSection) {
+      fetch("/api/most-viewed")
+        .then(function (response) { return response.ok ? response.json() : { products: [] }; })
+        .then(function (data) {
+          var rows = (data && Array.isArray(data.products)) ? data.products.slice(0, 6) : [];
+          var list = document.getElementById("most-viewed-list");
+          if (!list) return;
+          list.innerHTML = "";
+          rows.forEach(function (row) {
+            var match = searchData.find(function (item) { return item.product === row.id && item.latest; })
+              || searchData.find(function (item) { return item.product === row.id; });
+            if (!match) return;
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.href = match.url;
+            a.className = "recent-link";
+            var name = document.createElement("span");
+            name.className = "recent-name";
+            name.textContent = match.name + " " + match.version;
+            var meta = document.createElement("span");
+            meta.className = "recent-meta";
+            meta.textContent = row.views + " view" + (row.views === 1 ? "" : "s");
+            a.appendChild(name);
+            a.appendChild(meta);
+            li.appendChild(a);
+            list.appendChild(li);
+          });
+          if (rows.length && list.children.length) mostViewedSection.hidden = false;
+        })
+        .catch(function () {});
     }
 
     var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a"));

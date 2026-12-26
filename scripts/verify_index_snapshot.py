@@ -41,6 +41,59 @@ class Source:
             return response.read()
 
 
+def canonical_payload(payload: dict) -> bytes:
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def verify_receipt(source: "Source", openssl: str, manifest: dict, algorithms: dict, result_arg: str) -> None:
+    import hashlib as _hashlib
+
+    slug = result_arg.replace("/", "-") if "/" in result_arg else result_arg
+    if not slug.endswith(".json"):
+        slug += ".json"
+    receipt_path = f"signed/results/{slug}"
+    manifest_paths = {str(entry.get("path")) for entry in manifest.get("files", [])}
+    if receipt_path not in manifest_paths:
+        raise SystemExit(f"result receipt is not listed in the signed snapshot: {receipt_path}")
+    receipt = json.loads(source.read(receipt_path).decode("utf-8"))
+    if receipt.get("format") != "postquantumindex-result-receipt/1":
+        raise SystemExit(f"unexpected receipt format in {receipt_path}")
+    payload = {k: v for k, v in receipt.items() if k != "signatures"}
+    data = canonical_payload(payload)
+    sigs = {item.get("algorithm"): item for item in receipt.get("signatures", [])}
+    for required in ("Ed25519", "ML-DSA-65"):
+        item = sigs.get(required)
+        if not item:
+            raise SystemExit(f"{receipt_path}: missing {required} signature")
+        pub = source.read(f"signed/{item['public_key']}")
+        der = subprocess.run(
+            [openssl, "pkey", "-pubin", "-outform", "DER"],
+            input=pub, capture_output=True,
+        )
+        if der.returncode != 0:
+            raise SystemExit(f"{receipt_path}: could not read {required} public key")
+        if _hashlib.sha256(der.stdout).hexdigest() != item.get("public_key_sha256"):
+            raise SystemExit(f"{receipt_path}: {required} public key fingerprint mismatch")
+        snapshot_sig = algorithms.get(required) or {}
+        if snapshot_sig and snapshot_sig.get("public_key_sha256") != item.get("public_key_sha256"):
+            raise SystemExit(f"{receipt_path}: {required} public key differs from snapshot signer")
+        verify_signature(openssl, pub, data, base64.b64decode(item["signature"]))
+    raw_report = receipt.get("raw_report")
+    raw_sha = receipt.get("raw_sha256")
+    if not raw_report or not raw_sha:
+        raise SystemExit(f"{receipt_path}: receipt has no raw report hash")
+    raw = source.read(str(raw_report))
+    if _hashlib.sha256(raw).hexdigest() != raw_sha:
+        raise SystemExit(f"{receipt_path}: raw report hash mismatch")
+    result = receipt.get("result") or {}
+    if str(result.get("key")) != str(receipt.get("key")):
+        raise SystemExit(f"{receipt_path}: receipt key and result key differ")
+    print(
+        f"verified result: {receipt.get('key')} verdict={result.get('verdict')} "
+        f"raw={raw_report} sha256={raw_sha}"
+    )
+
+
 def verify_signature(openssl: str, public_key: bytes, data: bytes, signature: bytes) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
@@ -67,6 +120,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, help="Local copy of the published /data directory")
     parser.add_argument("--url", default="https://postquantumindex.org/data/", help="Published /data base URL")
     parser.add_argument("--openssl", default=os.environ.get("OPENSSL", "openssl"))
+    parser.add_argument("--result", help="Verify one result receipt by slug (e.g. nginx-1.31-server-default-debian)")
     args = parser.parse_args()
     if args.root is None and not args.url:
         parser.error("give --root or --url")
@@ -116,6 +170,8 @@ def main() -> int:
     )
     for item in sig_meta["signatures"]:
         print(f"  {item['algorithm']}: {item['public_key_sha256']}")
+    if args.result:
+        verify_receipt(source, args.openssl, manifest, algorithms, args.result)
     return 0
 
 

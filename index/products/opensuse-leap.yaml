@@ -10,6 +10,7 @@ summary: openSUSE Leap 16.0 with OpenSSL and the SUSE crypto policy defaults.
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '15.6'
   platform: docker.io/opensuse/leap:15.6

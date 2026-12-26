@@ -12,6 +12,7 @@ check_command: pq-doctor probe kafka://your-server:9092
 version_command: ls /opt/kafka/libs/kafka_*.jar | head -1 | sed 's/.*kafka_2.13-//;
   s/.jar//'
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Apache Kafka {version} Docker image
 cause: Kafka on the official image uses the JDK's SunJSSE provider for TLS groups.
   Check yours with `java -version` and `kafka-topics.sh --version`.

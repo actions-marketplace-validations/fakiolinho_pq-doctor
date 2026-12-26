@@ -29,6 +29,7 @@ mod html;
 mod identity;
 mod ike;
 mod image;
+mod index_query;
 mod java;
 mod jsoncheck;
 mod k8s;
@@ -482,10 +483,11 @@ struct Judge {
     #[arg(long, value_name = "PERCENT", value_parser = clap::value_parser!(u8).range(0..=100))]
     min_coverage: Option<u8>,
 
-    /// What PQ ready means: pq (any ML-KEM key exchange) or cnsa2 (CNSA 2.0 key establishment,
+    /// What PQ ready means: pq (any ML-KEM key exchange), cnsa2 (CNSA 2.0 key establishment,
     /// strictly: TLS servers must select pure ML-KEM-1024, SSH servers list mlkem1024-sha384
-    /// first, IKEv2 uses ECP-384 plus ML-KEM-1024; everything else is not ready). cnsa2 adds up to
-    /// two TLS handshakes per target. Not a certification.
+    /// first, IKEv2 uses ECP-384 plus ML-KEM-1024; everything else is not ready), or fips
+    /// (final FIPS 203 ML-KEM only, evidenced by a handshake or explicit configuration; does not
+    /// verify CMVP validation or a FIPS provider). cnsa2 adds up to two TLS handshakes per target.
     #[arg(long, value_enum, value_name = "PROFILE", default_value = "pq")]
     profile: profile::Profile,
 }
@@ -774,7 +776,7 @@ impl Cli {
         if matches!(self.command, Some(Cmd::Keys { .. })) && self.profile != profile::Profile::Pq {
             return Err(top.clone().error(
                 ErrorKind::ArgumentConflict,
-                "`pq-doctor keys` grades certificate and SSH key algorithms directly; --profile cnsa2 is not applicable",
+                "`pq-doctor keys` grades certificate and SSH key algorithms directly; --profile cnsa2 or fips is not applicable",
             ));
         }
         if matches!(self.command, Some(Cmd::Signatures { .. }))
@@ -782,7 +784,7 @@ impl Cli {
         {
             return Err(top.clone().error(
                 ErrorKind::ArgumentConflict,
-                "`pq-doctor signatures` grades live certificate and handshake algorithms directly; --profile cnsa2 is not applicable",
+                "`pq-doctor signatures` grades live certificate and handshake algorithms directly; --profile cnsa2 or fips is not applicable",
             ));
         }
         if matches!(self.command, Some(Cmd::Mcp))
@@ -961,6 +963,23 @@ enum Cmd {
     /// Audit this machine from the inside: TLS libraries, servers, SSH, outbound runtimes, databases, developer tools (the default)
     #[command(display_order = 1)]
     Scan(ScanArgs),
+    /// Query the Post-Quantum Index dataset for a product version (measured verdict, evidence and receipt)
+    #[command(display_order = 0)]
+    Index {
+        /// Product id or name, e.g. nginx, python, postgresql
+        product: String,
+        /// Version line, e.g. 1.31 (defaults to the newest measured line)
+        version: Option<String>,
+        /// URL or local path of the compact v1 index JSON
+        #[arg(
+            long,
+            default_value = "https://postquantumindex.org/data/v1/index.json"
+        )]
+        source: String,
+        /// Print the matched JSON instead of a short summary
+        #[arg(long)]
+        json: bool,
+    },
     /// Probe endpoints: host[:port], https://, tls://, ssh://, ike:// (IKEv2 over UDP), quic:// (HTTP/3 over UDP), postgres://, mysql://, mssql://, oracle://, cockroach://, nats://, kafka://, amqps://, etcd://, vault://, smtp://, sips://, wss://, turns://, redis://, mongodb://, qdrant://, ...
     #[command(display_order = 3)]
     Probe {
@@ -2420,6 +2439,16 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
         Some(Cmd::Diff { before, after, .. }) => {
             plan::files_only(&ctx, "diff", &[before.as_path(), after.as_path()])
         }
+        Some(Cmd::Index { source, .. }) => {
+            let mut p = plan::files_only(&ctx, "index", &[]);
+            if source.starts_with("http://") || source.starts_with("https://") {
+                p.outbound
+                    .push(format!("{source} (Post-Quantum Index API)"));
+            } else {
+                p.reads.push(format!("{source} (Post-Quantum Index JSON)"));
+            }
+            p
+        }
         Some(Cmd::Completions { .. }) => plan::files_only(&ctx, "completions", &[]),
         Some(Cmd::Man) => plan::files_only(&ctx, "man", &[]),
         Some(Cmd::Mcp) => plan::files_only(&ctx, "mcp", &[]),
@@ -3173,6 +3202,26 @@ fn merge(cli: &Cli, sources: &[PathBuf], all: bool, by: &fleet::GroupBy) -> Resu
 /// Run the command, after the network policy is in place.
 fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
     match &cli.command {
+        Some(Cmd::Index {
+            product,
+            version,
+            source,
+            json,
+        }) => {
+            let text = if source.starts_with("http://") || source.starts_with("https://") {
+                let body = push::get_json(source, timeout)?;
+                String::from_utf8(body).context("index JSON is not UTF-8")?
+            } else {
+                std::fs::read_to_string(source).with_context(|| format!("reading {source}"))?
+            };
+            let out = index_query::query_data(&text, product, version.as_deref())?;
+            if *json {
+                println!("{}", serde_json::to_string_pretty(&out)?);
+            } else {
+                println!("{}", index_query::summary(&out));
+            }
+            Ok(ExitCode::SUCCESS)
+        }
         Some(Cmd::TraceServer {
             listen,
             cert,

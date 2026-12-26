@@ -11,6 +11,7 @@ summary: Deno fetch HTTPS client using the runtime's bundled TLS stack and defau
 check_command: deno eval "console.log(await (await fetch('https://your-server/cdn-cgi/trace')).text())"
 version_command: deno --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Deno {version} Docker image
 cause: Deno's fetch inherits its TLS groups from the bundled TLS stack in the runtime.
   Check yours with `deno --version`.

@@ -11,6 +11,7 @@ summary: HAProxy load balancer, tested from the official image with a minimal HT
 check_command: pq-doctor probe https://your-server:443
 version_command: haproxy -v
 published: true
+added_at: '2026-12-26'
 artifact_label: The official HAProxy {version} Docker image
 cause: HAProxy inherits the negotiated group from the OpenSSL build in its image.
   Check yours with `haproxy -vv`.

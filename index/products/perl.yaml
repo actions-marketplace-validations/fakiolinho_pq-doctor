@@ -12,6 +12,7 @@ check_command: 'perl -MIO::Socket::SSL -e "print IO::Socket::SSL->new(PeerHost =
   ''your-server'', PeerPort => 443) ? ''ok'' : ''fail''"'
 version_command: perl -v
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Perl {version} Docker image
 cause: Perl TLS comes from IO::Socket::SSL linked to the OpenSSL library in its image.
   Check yours with `perl -MIO::Socket::SSL -e 'print $IO::Socket::SSL::VERSION'` and

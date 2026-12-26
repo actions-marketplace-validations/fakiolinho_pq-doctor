@@ -10,6 +10,7 @@ summary: Amazon Linux 2023 with OpenSSL and its default crypto policy.
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '2023'
   platform: docker.io/amazonlinux:2023

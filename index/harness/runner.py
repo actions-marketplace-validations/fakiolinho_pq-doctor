@@ -214,6 +214,7 @@ def write_result(
     error: str | None = None,
     metadata: dict[str, str] | None = None,
     cnsa2_report: dict[str, Any] | None = None,
+    fips_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     meta = metadata or empty_metadata(product)
     result = lib.build_result(
@@ -233,6 +234,7 @@ def write_result(
         command=case_command(case),
         test_certificate=uses_test_certificate(case),
         cnsa2_report=cnsa2_report,
+        fips_report=fips_report,
     )
     (out_dir / "result.json").write_text(
         json.dumps(result, indent=2, sort_keys=False) + "\n", encoding="utf-8"
@@ -300,12 +302,32 @@ def wait_for_probe(
     raise RuntimeError(f"service did not become probeable within {timeout}s: {last_output[-2000:]}")
 
 
+_PROFILE_SUPPORT: dict[tuple[str, str], bool] = {}
+
+
+def profile_supported(binary: Path, profile: str) -> bool:
+    key = (str(binary.resolve()), profile)
+    if key not in _PROFILE_SUPPORT:
+        proc = run([str(binary), "probe", "--help"], timeout=30, check=False)
+        _PROFILE_SUPPORT[key] = profile in (proc.stdout + proc.stderr)
+    return _PROFILE_SUPPORT[key]
+
+
+def probe_profile_if_supported(
+    binary: Path, network: str, target: str, profile: str
+) -> dict[str, Any] | None:
+    if not profile_supported(binary, profile):
+        return None
+    report, _ = probe_in_container(binary, network, target, profile=profile)
+    return report
+
+
 def harness_host(
     product: dict[str, Any],
     case: dict[str, Any],
     binary: Path,
     product_dir: Path | None = None,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     fixtures_path = lib.INDEX_DIR / "harness" / "host" / "fixtures.yaml"
     fixtures = lib.load_yaml(fixtures_path) or {}
     fixture_key = f"{product['id']}-{case['version']}"
@@ -356,7 +378,19 @@ def harness_host(
                 cnsa2_report = json.loads(cnsa2_proc.stdout)
             except json.JSONDecodeError:
                 cnsa2_report = None
-        return report, version_exact, digest, meta, cnsa2_report
+        fips_report = None
+        if profile_supported(binary, "fips"):
+            fips_proc = docker(
+                "run", "--rm", "--network", "none", image_tag, "sh", "-c",
+                cmd.replace("pq-doctor scan --json", "pq-doctor scan --profile fips --json"),
+                timeout=TIMEOUT_SERVICE, check=False,
+            )
+            if fips_proc.returncode == 0:
+                try:
+                    fips_report = json.loads(fips_proc.stdout)
+                except json.JSONDecodeError:
+                    fips_report = None
+        return report, version_exact, digest, meta, cnsa2_report, fips_report
     finally:
         docker("rm", "-f", image_tag, check=False)
         docker("rmi", "-f", image_tag, check=False)
@@ -367,7 +401,7 @@ def harness_server_tls(
     case: dict[str, Any],
     binary: Path,
     out_dir: Path,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     image, digest = resolve_image(str(case["platform"]))
     version_exact = image_version(image, product, case)
     meta = artifact_metadata(image, product)
@@ -411,13 +445,14 @@ def harness_server_tls(
         try:
             report, _ = wait_for_probe(binary, network, target)
             cnsa2_report, _ = probe_in_container(binary, network, target, profile="cnsa2")
+            fips_report = probe_profile_if_supported(binary, network, target, "fips")
         except Exception:
             logs = docker("logs", name, check=False, timeout=30)
             (out_dir / "service.log").write_text(
                 (logs.stdout + "\n" + logs.stderr), encoding="utf-8"
             )
             raise
-        return report, version_exact, digest, meta, cnsa2_report
+        return report, version_exact, digest, meta, cnsa2_report, fips_report
     finally:
         docker("rm", "-f", name, check=False)
         docker("network", "rm", "-f", network, check=False)
@@ -428,7 +463,7 @@ def harness_server_ssh(
     case: dict[str, Any],
     binary: Path,
     out_dir: Path,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     image, digest = resolve_image(str(case["platform"]))
     version_exact = image_version(image, product, case)
     meta = artifact_metadata(image, product)
@@ -459,13 +494,14 @@ def harness_server_ssh(
         try:
             report, _ = wait_for_probe(binary, network, target)
             cnsa2_report, _ = probe_in_container(binary, network, target, profile="cnsa2")
+            fips_report = probe_profile_if_supported(binary, network, target, "fips")
         except Exception:
             logs = docker("logs", name, check=False, timeout=30)
             (out_dir / "service.log").write_text(
                 (logs.stdout + "\n" + logs.stderr), encoding="utf-8"
             )
             raise
-        return report, version_exact, digest, meta, cnsa2_report
+        return report, version_exact, digest, meta, cnsa2_report, fips_report
     finally:
         docker("rm", "-f", name, check=False)
         docker("network", "rm", "-f", network, check=False)
@@ -534,7 +570,7 @@ def harness_client_tls(
     binary: Path,
     out_dir: Path,
     pq_doctor_version: str,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     image, digest = resolve_image(str(case["platform"]))
     version_exact = image_version(image, product, case)
     meta = artifact_metadata(image, product)
@@ -632,7 +668,25 @@ def harness_client_tls(
             },
             "findings": [finding],
         }
-        return report, version_exact, digest, meta, None
+        lower_kex = kex.lower()
+        final_mlkem = "mlkem" in lower_kex and "kyber" not in lower_kex and "draft" not in lower_kex
+        fips_status = "pq" if final_mlkem else "not_pq"
+        fips_report = {
+            "schema_version": "1.11",
+            "tool": "pq-doctor",
+            "version": pq_doctor_version,
+            "scope": "probe",
+            "profile": "fips",
+            "findings": [{
+                "id": "tls:subject-8443",
+                "layer": "TLS subject:8443",
+                "status": fips_status,
+                "detail": f"TLS negotiated {kex}; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
+                "check": str(case.get("check") or "outbound-tls"),
+                "evidence": {"protocol": "tls", "key_exchange": kex},
+            }],
+        }
+        return report, version_exact, digest, meta, None, fips_report
     finally:
         docker("rm", "-f", server, check=False)
         docker("network", "rm", "-f", network, check=False)
@@ -642,7 +696,7 @@ def harness_os_runner(
     product: dict[str, Any],
     case: dict[str, Any],
     binary: Path,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     command = case.get("version_command") or product.get("version_command")
     version_exact = str(case["version"])
     if command:
@@ -673,7 +727,15 @@ def harness_os_runner(
             cnsa2_report = json.loads(cnsa2_proc.stdout)
         except json.JSONDecodeError:
             cnsa2_report = None
-    return report, version_exact, digest, empty_metadata(product), cnsa2_report
+    fips_report = None
+    if profile_supported(binary, "fips"):
+        fips_proc = run([str(binary), "scan", "--profile", "fips", "--json"], timeout=TIMEOUT_SERVICE, check=False)
+        if fips_proc.returncode == 0:
+            try:
+                fips_report = json.loads(fips_proc.stdout)
+            except json.JSONDecodeError:
+                fips_report = None
+    return report, version_exact, digest, empty_metadata(product), cnsa2_report, fips_report
 
 
 def harness_cluster(
@@ -681,7 +743,7 @@ def harness_cluster(
     case: dict[str, Any],
     binary: Path,
     out_dir: Path,
-) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None]:
+) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     if not shutil.which("kind") or not shutil.which("kubectl"):
         raise RuntimeError("cluster harness requires kind and kubectl on PATH")
     name = unique_name(f"pq-index-{product['id']}")
@@ -716,9 +778,17 @@ def harness_cluster(
                 cnsa2_report = json.loads(cnsa2_proc.stdout)
             except json.JSONDecodeError:
                 cnsa2_report = None
+        fips_report = None
+        if profile_supported(binary, "fips"):
+            fips_proc = run([str(binary), command, "--profile", "fips", "--json"], timeout=TIMEOUT_SERVICE, env=env, check=False)
+            if fips_proc.returncode == 0:
+                try:
+                    fips_report = json.loads(fips_proc.stdout)
+                except json.JSONDecodeError:
+                    fips_report = None
         digest = docker("image", "inspect", platform, "--format", "{{.Id}}", check=False).stdout.strip()
         version_exact = str(case["version"])
-        return report, version_exact, digest or platform or "kind", empty_metadata(product), cnsa2_report
+        return report, version_exact, digest or platform or "kind", empty_metadata(product), cnsa2_report, fips_report
     finally:
         run(["kind", "delete", "cluster", "--name", name], timeout=180, check=False)
 
@@ -760,6 +830,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] | None = None
     cnsa2_report: dict[str, Any] | None = None
+    fips_report: dict[str, Any] | None = None
     version_exact = str(case["version"])
     digest = "unrecorded"
     meta = empty_metadata(product)
@@ -768,19 +839,19 @@ def main() -> int:
         if not binary.read_bytes()[:4] == b"\x7fELF" and harness not in ("os-runner",):
             log("warning: pq-doctor binary is not a Linux ELF for container harnesses")
         if harness == "host":
-            report, version_exact, digest, meta, cnsa2_report = harness_host(product, case, binary)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_host(product, case, binary)
         elif harness == "server-tls":
-            report, version_exact, digest, meta, cnsa2_report = harness_server_tls(product, case, binary, out_dir)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_server_tls(product, case, binary, out_dir)
         elif harness == "server-ssh":
-            report, version_exact, digest, meta, cnsa2_report = harness_server_ssh(product, case, binary, out_dir)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_server_ssh(product, case, binary, out_dir)
         elif harness == "client-tls":
-            report, version_exact, digest, meta, cnsa2_report = harness_client_tls(
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_client_tls(
                 product, case, binary, out_dir, pq_version
             )
         elif harness == "os-runner":
-            report, version_exact, digest, meta, cnsa2_report = harness_os_runner(product, case, binary)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_os_runner(product, case, binary)
         elif harness == "cluster":
-            report, version_exact, digest, meta, cnsa2_report = harness_cluster(product, case, binary, out_dir)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_cluster(product, case, binary, out_dir)
         else:
             raise RuntimeError(f"unknown harness: {harness}")
         assert report is not None
@@ -790,6 +861,10 @@ def main() -> int:
         if cnsa2_report is not None:
             (out_dir / "raw-cnsa2.json").write_text(
                 json.dumps(cnsa2_report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+            )
+        if fips_report is not None:
+            (out_dir / "raw-fips.json").write_text(
+                json.dumps(fips_report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
             )
         write_result(
             out_dir,
@@ -804,6 +879,7 @@ def main() -> int:
             pq_doctor_version=pq_version,
             metadata=meta,
             cnsa2_report=cnsa2_report,
+            fips_report=fips_report,
         )
     except Exception as exc:  # noqa: BLE001 - failed cases must become unknown records
         log(f"case failed: {exc}")
@@ -822,6 +898,7 @@ def main() -> int:
             error=str(exc),
             metadata=meta,
             cnsa2_report=None,
+            fips_report=None,
         )
     return 0
 

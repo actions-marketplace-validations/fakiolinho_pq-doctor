@@ -49,6 +49,14 @@ def published_data_files() -> dict[str, bytes]:
     if (usage_dir / "weights.json").exists():
         files["usage.json"] = (usage_dir / "weights.json").read_bytes()
     files["v1/index.json"] = (json.dumps(lib.current_data_v1(), indent=2, sort_keys=False) + "\n").encode("utf-8")
+    files["notices.json"] = (json.dumps(lib.notice_records(), indent=2, sort_keys=False) + "\n").encode("utf-8")
+    crosscheck = lib.RESULTS_DIR / "crosscheck" / "pqstatus.json"
+    if crosscheck.exists():
+        files["crosscheck/pqstatus.json"] = crosscheck.read_bytes()
+    receipts_dir = SIGNED_DIR / "results"
+    if receipts_dir.exists():
+        for path in sorted(receipts_dir.glob("*.json")):
+            files[f"signed/results/{path.name}"] = path.read_bytes()
     return files
 
 

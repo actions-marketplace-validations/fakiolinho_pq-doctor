@@ -10,6 +10,7 @@ summary: Dart dart:io HttpClient using the SDK's bundled TLS stack and default s
 check_command: dart run https://your-server/cdn-cgi/trace
 version_command: dart --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Dart {version} Docker image
 cause: Dart's dart:io HttpClient uses the TLS stack bundled with the Dart SDK/VM.
   Check yours with `dart --version`.

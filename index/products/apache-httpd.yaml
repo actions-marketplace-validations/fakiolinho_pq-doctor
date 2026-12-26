@@ -11,6 +11,7 @@ summary: Apache HTTP Server, tested from the official Debian and Alpine images w
 check_command: pq-doctor probe https://your-server:443
 version_command: httpd -v
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Apache httpd {version} Docker image
 cause: Apache httpd inherits the negotiated group from the OpenSSL build in its base
   image. Check yours with `httpd -V` and `openssl version`.

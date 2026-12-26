@@ -11,6 +11,7 @@ summary: Java HttpClient from Eclipse Temurin JDK images with default TLS provid
 check_command: java Request.java https://your-server/cdn-cgi/trace
 version_command: java -version 2>&1
 published: true
+added_at: '2026-12-26'
 cases:
 - version: '26'
   platform: docker.io/library/eclipse-temurin:26-jdk

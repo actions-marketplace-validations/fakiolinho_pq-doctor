@@ -11,6 +11,7 @@ summary: Valkey server, tested from the official image with TLS enabled on 6379 
 check_command: pq-doctor probe redis://your-server:6379
 version_command: valkey-server --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official Valkey {version} Docker image
 cause: Valkey TLS inherits the negotiated group from the OpenSSL build in its image.
   Check yours with `valkey-server --version` and `openssl version`.

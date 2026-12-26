@@ -1,0 +1,51 @@
+{
+  "format": "postquantumindex-result-receipt/1",
+  "key": "mariadb/12.3/server/default/noble",
+  "slug": "mariadb-12.3-server-default-noble",
+  "result": {
+    "key": "mariadb/12.3/server/default/noble",
+    "id": "mariadb",
+    "version": "12.3",
+    "version_exact": "12.3.4",
+    "platform": "docker.io/library/mariadb:12.3",
+    "platform_digest": "sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021",
+    "variant": "noble",
+    "role": "server",
+    "config": "default",
+    "verdict": "not_ready",
+    "evidence_level": "negotiated",
+    "key_exchange": "X25519",
+    "signature": "RSA_PSS_SHA512",
+    "detail": "TLS 1.3, classical only: X25519; cert RSA-2048 (classical), expires in 0 days; server 12.3.4-MariaDB-ubu2404; chain: self-signed certificate, issues: leaf certificate (localhost) has CA:TRUE; servers should present a non-CA end-entity certificate, hostname does not match certificate; server requested a client certificate (acceptable signatures: ECDSA_NISTP256_SHA256 (classical), ECDSA_NISTP384_SHA384 (classical), ECDSA_NISTP521_SHA512 (classical), ED25519 (classical), +7 more)",
+    "finding_id": "mysql:subject-3306",
+    "pq_doctor_version": "0.61.0",
+    "tested_at": "2026-12-26T20:01:04Z",
+    "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52000822905",
+    "raw_report": "index/results/raw/2026-12-26/mariadb-12.3-server-default-noble.json",
+    "base_os": "Ubuntu 24.04.5 LTS",
+    "tls_library": "OpenSSL",
+    "tls_version": "3.0.13",
+    "command": "pq-doctor probe mysql://subject:3306 --json --timeout 30",
+    "test_certificate": true,
+    "cnsa2_verdict": "not_ready",
+    "cnsa2_detail": "TLS 1.3, classical only: X25519; cert RSA-2048 (classical), expires in 0 days; server 12.3.4-MariaDB-ubu2404; chain: self-signed certificate, issues: leaf certificate (localhost) has CA:TRUE; servers should present a non-CA end-entity certificate, hostname does not match certificate; server requested a client certificate (acceptable signatures: ECDSA_NISTP256_SHA256 (classical), ECDSA_NISTP384_SHA384 (classical), ECDSA_NISTP521_SHA512 (classical), ED25519 (classical), +7 more); refused (handshake_failure) when offered only pure MLKEM1024, and refuses SecP384r1MLKEM1024 too: the CNSA 2.0 TLS profile asks for TLS 1.3 with pure ML-KEM-1024, which the server MUST select whenever a client offers it [CNSA 2.0]",
+    "cnsa2_key_exchange": "X25519",
+    "stale": false
+  },
+  "raw_report": "raw/2026-12-26/mariadb-12.3-server-default-noble.json",
+  "raw_sha256": "ecbb6e3816f061a912e898c01c1e08e96e5b0042eb98ce8c512929ce7cadc8b7",
+  "signatures": [
+    {
+      "algorithm": "Ed25519",
+      "public_key": "public-ed25519.pem",
+      "public_key_sha256": "19a397baf9fed4d5b5c7bcaace8f874ec8d136b1f708daafdffee404288bb2a5",
+      "signature": "buUiyJIWk0D5e16GqkfEgzZA74K3UP3OCAXckAddVDAT0NNftYtFxuoMQn4yMzvofFnJuOqbL9tYBWPfQRmUAg=="
+    },
+    {
+      "algorithm": "ML-DSA-65",
+      "public_key": "public-mldsa65.pem",
+      "public_key_sha256": "63b4d8e79ab9cc5b5cee7e31fbba35de7dee8f77ee1a05c3323c646cc8a78f7d",
+      "signature": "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"
+    }
+  ]
+}

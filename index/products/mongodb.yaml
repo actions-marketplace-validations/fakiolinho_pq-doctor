@@ -11,6 +11,7 @@ summary: MongoDB server, tested from the official image with TLS required on 270
 check_command: pq-doctor probe mongodb://your-server:27017
 version_command: mongod --version
 published: true
+added_at: '2026-12-26'
 artifact_label: The official MongoDB {version} Docker image
 cause: MongoDB inherits the negotiated group from the OpenSSL library in its image.
   Check yours with `mongod --version` and `openssl version`.

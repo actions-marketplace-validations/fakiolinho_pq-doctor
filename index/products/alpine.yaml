@@ -10,6 +10,7 @@ summary: Alpine Linux stable with musl, OpenSSL, nginx, OpenSSH and curl package
 check_command: pq-doctor scan
 version_command: . /etc/os-release && printf '%s' "$VERSION_ID"
 published: true
+added_at: '2026-12-25'
 cases:
 - version: '3.21'
   platform: docker.io/library/alpine:3.21
