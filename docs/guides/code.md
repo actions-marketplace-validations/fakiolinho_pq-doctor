@@ -73,7 +73,7 @@ How to apply:
 In GitHub Actions:
 
 ```yaml
-      - uses: fakiolinho/pq-doctor@v0.62.0
+      - uses: fakiolinho/pq-doctor@v0.62.1
         with:
           command: code
           args: . --strict --format sarif -o pq-code.sarif

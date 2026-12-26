@@ -4,6 +4,12 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.62.1 - 2026-12-27
+
+### Added
+
+- **Post-Quantum Index MCP.** Adds the hosted remote MCP endpoint `https://postquantumindex.org/mcp` (Streamable HTTP JSON-RPC 2.0, read-only, no API key) with `pq_index_search`, `pq_index_lookup`, `pq_index_catalog` and `pq_index_reports`, plus the `pq_doctor_index` tool in the local `pq-doctor mcp` stdio server for querying the public index dataset and signed receipts. Adds `/data/reports.json` and `/mcp.json` metadata.
+
 ## 0.62.0 - 2026-12-26
 
 ### Added
