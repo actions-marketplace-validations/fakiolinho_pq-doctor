@@ -394,6 +394,83 @@ def sidebar_html(products: list[dict[str, Any]], active: str, root: str = "") ->
     return "".join(parts)
 
 
+def absolute_site_url(site_base: str, href: str) -> str:
+    if href.startswith(("http://", "https://")):
+        return href
+    return site_base.rstrip("/") + "/" + href.lstrip("/")
+
+
+def structured_graph(
+    *,
+    title: str,
+    description: str,
+    canonical: str,
+    site_base: str,
+    breadcrumbs: list[tuple[str, str | None]],
+    extra: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    root = site_base.rstrip("/")
+    org_id = f"{root}/#organization"
+    website_id = f"{root}/#website"
+    page_url = canonical or site_base
+    graph: list[dict[str, Any]] = [
+        {
+            "@type": "Organization",
+            "@id": org_id,
+            "name": "HelloWorld PC",
+            "url": "https://helloworldpc.com/",
+            "logo": {"@type": "ImageObject", "url": f"{root}/assets/mark.svg"},
+            "sameAs": ["https://github.com/fakiolinho/pq-doctor"],
+        },
+        {
+            "@type": "WebSite",
+            "@id": website_id,
+            "name": "Post-Quantum Index",
+            "alternateName": "PQ Index",
+            "url": site_base,
+            "description": description,
+            "publisher": {"@id": org_id},
+            "inLanguage": "en",
+            "potentialAction": {
+                "@type": "SearchAction",
+                "target": {
+                    "@type": "EntryPoint",
+                    "urlTemplate": f"{root}/?q={{search_term_string}}",
+                },
+                "query-input": "required name=search_term_string",
+            },
+        },
+        {
+            "@type": "WebPage",
+            "@id": f"{page_url}#webpage",
+            "url": page_url,
+            "name": title,
+            "description": description,
+            "isPartOf": {"@id": website_id},
+            "inLanguage": "en",
+        },
+    ]
+    if len(breadcrumbs) > 1:
+        items = []
+        for index, (label, href) in enumerate(breadcrumbs, start=1):
+            item: dict[str, Any] = {"@type": "ListItem", "position": index, "name": label}
+            if href:
+                item["item"] = absolute_site_url(site_base, href)
+            elif index == len(breadcrumbs) and canonical:
+                item["item"] = canonical
+            items.append(item)
+        graph.append({"@type": "BreadcrumbList", "@id": f"{page_url}#breadcrumb", "itemListElement": items})
+    for item in extra or []:
+        clean = {k: v for k, v in item.items() if k != "@context"}
+        graph.append(clean)
+    return {"@context": "https://schema.org", "@graph": graph}
+
+
+def json_ld_script(graph: dict[str, Any]) -> str:
+    payload = json.dumps(graph, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
 def shell(
     *,
     title: str,
@@ -409,6 +486,11 @@ def shell(
     feed_url: str = "",
     scripts: str = "",
     product_id: str = "",
+    structured_data: list[dict[str, Any]] | None = None,
+    robots: str = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
+    article_published: str = "",
+    article_modified: str = "",
+    og_type: str = "website",
 ) -> str:
     crumbs = []
     for index, (label, href) in enumerate(breadcrumbs):
@@ -447,17 +529,57 @@ def shell(
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
         f"<title>{esc(title)}</title>\n"
         f'<meta name="description" content="{esc(description)}">\n'
+        f'<meta name="robots" content="{esc(robots)}">\n'
+        '<meta name="author" content="HelloWorld PC">\n'
+        '<meta name="publisher" content="HelloWorld PC">\n'
+        '<link rel="author" href="https://helloworldpc.com/">\n'
         f"{canonical_tag}\n"
         f'<meta property="og:title" content="{esc(title)}">\n'
         f'<meta property="og:description" content="{esc(description)}">\n'
-        f'<meta property="og:type" content="website">\n'
+        f'<meta property="og:type" content="{esc(og_type)}">\n'
+        '<meta property="og:site_name" content="Post-Quantum Index">\n'
+        f'<meta property="og:url" content="{esc(canonical or site_base)}">\n'
+        '<meta property="og:locale" content="en_US">\n'
         f'<meta property="og:image" content="{esc(site_base)}assets/social-card.png">\n'
+        '<meta property="og:image:width" content="1200">\n'
+        '<meta property="og:image:height" content="630">\n'
+        '<meta property="og:image:alt" content="Post-Quantum Index">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
+        f'<meta name="twitter:title" content="{esc(title)}">\n'
+        f'<meta name="twitter:description" content="{esc(description)}">\n'
+        f'<meta name="twitter:image" content="{esc(site_base)}assets/social-card.png">\n'
+        '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">\n'
+        '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#030712">\n'
         '<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">\n'
+        '<link rel="manifest" href="/manifest.webmanifest">\n'
+        '<link rel="sitemap" type="application/xml" href="/sitemap.xml">\n'
+        '<link rel="llms" type="text/plain" href="/llms.txt">\n'
+        '<link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">\n'
+        '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">\n'
         '<link rel="alternate" type="application/rss+xml" title="Post-Quantum Index changelog" href="/changelog.xml">\n'
         f"{feed_tag}"
         '<link rel="stylesheet" href="/assets/styles.css">\n'
-        f"{theme_script}\n"
+        + (
+            f'<meta property="article:published_time" content="{esc(article_published)}">\n'
+            if article_published
+            else ""
+        )
+        + (
+            f'<meta property="article:modified_time" content="{esc(article_modified)}">\n'
+            if article_modified
+            else ""
+        )
+        + json_ld_script(structured_graph(
+            title=title,
+            description=description,
+            canonical=canonical,
+            site_base=site_base,
+            breadcrumbs=breadcrumbs,
+            extra=structured_data,
+        )) + "\n"
+        + f"{theme_script}\n"
         "</head>\n"
         + (f'<body data-product="{esc(product_id)}">\n' if product_id else "<body>\n")
         + '<a class="skip-link" href="#main">Skip to content</a>\n'
@@ -1845,6 +1967,27 @@ def render_version(
         site_base=site_base,
         feed_url=f"/{product['id']}/feed.xml",
         product_id=product["id"],
+        article_modified=(last_tested.isoformat().replace("+00:00", "Z") if last_tested else ""),
+        og_type="article",
+        structured_data=[{
+            "@type": "TechArticle",
+            "@id": f"{site_base}{product['id']}/{version}/#article",
+            "headline": f"Is {name} {version} post-quantum ready?",
+            "description": sentence,
+            "dateModified": (last_tested.isoformat().replace("+00:00", "Z") if last_tested else ""),
+            "inLanguage": "en",
+            "author": {"@type": "Organization", "name": "HelloWorld PC", "url": "https://helloworldpc.com/"},
+            "publisher": {"@id": f"{site_base.rstrip('/')}/#organization"},
+            "mainEntityOfPage": f"{site_base}{product['id']}/{version}/",
+            "isAccessibleForFree": True,
+            "about": {
+                "@type": "SoftwareApplication",
+                "name": name,
+                "softwareVersion": str(version),
+                "applicationCategory": lib.category_label(product["category"]),
+            },
+            "keywords": [product["id"], str(version), "post-quantum", "ML-KEM", "X25519MLKEM768", info["headline"]],
+        }],
     )
 
 
@@ -2295,6 +2438,23 @@ def render_report(
         toc=[],
         canonical=f"{base}reports/{report['slug']}/",
         site_base=base,
+        article_published=report["published_at"],
+        article_modified=report["published_at"],
+        og_type="article",
+        structured_data=[{
+            "@type": "TechArticle",
+            "@id": f"{base}reports/{report['slug']}/#article",
+            "headline": report["title"],
+            "description": report["description"],
+            "datePublished": report["published_at"],
+            "dateModified": report["published_at"],
+            "inLanguage": "en",
+            "author": {"@type": "Organization", "name": "HelloWorld PC", "url": "https://helloworldpc.com/"},
+            "publisher": {"@id": f"{base.rstrip('/')}/#organization"},
+            "mainEntityOfPage": f"{base}reports/{report['slug']}/",
+            "isAccessibleForFree": True,
+            "about": [{"@type": "SoftwareApplication", "name": p} for p in report.get("products", [])],
+        }],
     )
 
 
@@ -2422,6 +2582,7 @@ def render_embed_page(product: dict[str, Any], data_product: dict[str, Any], bas
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        f"<meta name=\"robots\" content=\"noindex,follow\"><link rel=\"canonical\" href=\"{esc(base)}{esc(product['id'])}/\">"
         f"<title>{esc(title)}</title>{embed_state_css()}</head><body>"
         f'<p><strong><a href="{esc(base)}{esc(product["id"])}/" target="_blank" rel="noopener">{esc(product["name"])}</a></strong> '
         f'<span class="meta">usage-weighted share: {data_product.get("usage", {}).get("shares", {}).get("ready", 0)}% ready</span></p>'
@@ -2524,13 +2685,211 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<li><a href="/reports/">Verified reports</a>: findings with independent verification transcripts.</li>'
         '<li><a href="/developers/">Build on this data</a>: versioned API, embed and packages.</li>'
         '</ul>'
+        '<h2>For agents and machines</h2>'
+        '<ul>'
+        '<li><a href="/llms.txt">llms.txt</a>: concise map of this site, products, reports and data for LLM and agent tools.</li>'
+        '<li><a href="/llms-full.txt">llms-full.txt</a>: every product version and case verdict in plain Markdown.</li>'
+        '<li><a href="/data/v1/index.json">v1/index.json</a>: compact versioned JSON dataset; <a href="/data/v1/schema.json">JSON Schema</a>.</li>'
+        '<li><a href="/sitemap.xml">sitemap.xml</a>, <a href="/robots.txt">robots.txt</a> and <a href="/.well-known/security.txt">security.txt</a>.</li>'
+        '</ul>'
         '<h2>Scope</h2>'
         '<p>Transport key exchange only. Certificate signatures remain classical and are not counted. '
         'Verdicts describe the pinned artifacts tested and are not a certification.</p>'
     )
 
 
-def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str, Any]) -> str:
+def render_robots_txt(site_base: str) -> str:
+    ai_bots = [
+        "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+        "ClaudeBot", "Claude-SearchBot", "Claude-User",
+        "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended",
+        "CCBot", "Amazonbot", "Bytespider", "cohere-ai", "meta-externalagent",
+    ]
+    lines = [
+        "# Post-Quantum Index robots.txt",
+        "# Public research. Search engines and AI agents are welcome; data is CC BY 4.0.",
+        "",
+        "User-agent: *",
+        "Allow: /",
+        "",
+    ]
+    for bot in ai_bots:
+        lines += [f"User-agent: {bot}", "Allow: /", ""]
+    lines += [
+        f"Sitemap: {site_base}sitemap.xml",
+        f"# LLM-friendly summary: {site_base}llms.txt",
+        f"# Full LLM text: {site_base}llms-full.txt",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_manifest() -> str:
+    return json.dumps({
+        "name": "Post-Quantum Index",
+        "short_name": "PQ Index",
+        "description": "Measured post-quantum key-exchange readiness for software versions, with signed evidence and open data.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "browser",
+        "background_color": "#ffffff",
+        "theme_color": "#9575cd",
+        "icons": [
+            {"src": "/assets/mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+        ],
+    }, indent=2) + "\n"
+
+
+def render_security_txt(site_base: str) -> str:
+    return (
+        "Contact: https://github.com/fakiolinho/pq-doctor/security/advisories/new\n"
+        "Expires: 2027-12-31T00:00:00.000Z\n"
+        f"Canonical: {site_base}.well-known/security.txt\n"
+        "Preferred-Languages: en\n"
+        f"Policy: {site_base}methodology/\n"
+    )
+
+
+def markdown_label(value: Any) -> str:
+    return " ".join(str(value or "").split()).replace("[", "(").replace("]", ")")
+
+
+def render_llms_txt(
+    products: list[dict[str, Any]],
+    results: dict[str, dict[str, Any]],
+    reports: list[dict[str, Any]],
+    latest: dict[str, Any],
+    site_base: str,
+) -> str:
+    base = site_base.rstrip("/") + "/"
+    lines = [
+        "# Post-Quantum Index",
+        "",
+        "> Measured post-quantum key-exchange readiness for software versions, with editable definitions, raw pq-doctor reports, signed receipts and an open JSON API. Verdicts cover TLS/SSH key exchange only; they are not a certification.",
+        "",
+        f"Updated: {str(latest.get('generated_at') or '')[:10]} · pq-doctor {latest.get('pq_doctor_version') or ''} · {len(products)} products · {len(results)} measured cases",
+        "",
+        "## Start here",
+        "",
+        f"- [Overview]({base}): searchable at-a-glance verdict grid and product list",
+        f"- [Summary for decision makers]({base}summary/): usage-weighted shares and upgrade boundaries",
+        f"- [Methodology]({base}methodology/): evidence levels, version history, usage-share limits and dispute process",
+        f"- [Verified reports]({base}reports/): findings with independent verification transcripts",
+        f"- [Notices]({base}notices/): prepared security notices for published findings",
+        f"- [Requests]({base}requests/): request and vote on products to measure",
+        f"- [Check my stack]({base}stack/): browser-only Dockerfile, image list and pq-doctor JSON checker",
+        "",
+        "## Data and APIs",
+        "",
+        f"- [v1 index JSON]({base}data/v1/index.json): compact versioned dataset (schema `postquantumindex.verdicts` v1)",
+        f"- [Data page]({base}data/): raw reports, history, usage weights, signed snapshot and verification commands",
+        f"- [JSON Schema]({base}data/v1/schema.json): schema for the compact v1 dataset",
+        f"- [Signed snapshot]({base}data/signed/snapshot.json): manifest of every published data file; Ed25519 and ML-DSA-65 signatures",
+        f"- [pqstatus cross-check]({base}reports/pqstatus-cross-check/): independent comparison dataset",
+        f"- [Build on this data]({base}developers/): embed, npm/PyPI package sources and CLI examples",
+        "",
+        "## Products",
+        "",
+    ]
+    for product in sorted(products, key=lib.category_sort_key):
+        latest_version = lib.latest_version(product)
+        info = lib.headline_for_version(product, latest_version, results) if latest_version else {"headline": "Untested", "key_exchange": ""}
+        versions = lib.product_versions(product)
+        label = markdown_label(product["name"])
+        lines.append(
+            f"- [{label}]({base}{product['id']}/{latest_version}/): {len(versions)} measured version line(s); "
+            f"latest {latest_version or 'n/a'}: {info.get('headline', 'Untested')} ({info.get('key_exchange') or 'no key exchange'})"
+        )
+    lines += ["", "## Reports", ""]
+    for report in reports:
+        lines.append(f"- [{markdown_label(report['title'])}]({base}reports/{report['slug']}/): {markdown_label(report['description'])}")
+    lines += [
+        "",
+        "## Optional",
+        "",
+        f"- [Full index text]({base}llms-full.txt): every product version and case verdict in plain Markdown",
+        f"- [Changelog RSS]({base}changelog.xml): verdict-change feed",
+        f"- [Sitemap]({base}sitemap.xml): all canonical pages",
+        f"- [Robots]({base}robots.txt): crawling and AI indexing policy",
+        f"- [Security]({base}.well-known/security.txt): vulnerability reporting contact",
+        "",
+        "License: data CC BY 4.0; code MIT. Attribution: Post-Quantum Index, pq-doctor and HelloWorld PC.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_llms_full(
+    products: list[dict[str, Any]],
+    results: dict[str, dict[str, Any]],
+    reports: list[dict[str, Any]],
+    latest: dict[str, Any],
+    site_base: str,
+) -> str:
+    base = site_base.rstrip("/") + "/"
+    lines = [
+        "# Post-Quantum Index: full dataset",
+        "",
+        "> Complete plain-text index of measured post-quantum key-exchange readiness. Each version line lists its verdict, key exchange and measured cases with evidence links. Signatures and certificates are shown separately and are not part of the verdict.",
+        "",
+        f"Generated: {latest.get('generated_at') or ''} · pq-doctor {latest.get('pq_doctor_version') or ''}",
+        f"Methodology: {base}methodology/ · Machine-readable data: {base}data/v1/index.json · License: CC BY 4.0",
+        "",
+        "## Products",
+        "",
+    ]
+    for product in sorted(products, key=lib.category_sort_key):
+        lines += [f"### {markdown_label(product['name'])} (`{product['id']}`)", ""]
+        lines.append(f"Category: {lib.category_label(product['category'])} · Source: {product.get('homepage', '')}")
+        if product.get("summary"):
+            lines.append(f"Summary: {markdown_label(product['summary'])}")
+        lines.append("")
+        for version in lib.product_versions(product):
+            info = lib.headline_for_version(product, version, results)
+            exact = version_exact_labels(product, version, results)
+            lts = " · LTS" if lib.is_lts(product, version) else ""
+            last_tested = info.get("last_tested")
+            tested = last_tested.strftime("%Y-%m-%d") if last_tested else "untested"
+            version_url = f"{base}{product['id']}/{version}/"
+            lines.append(
+                f"- [{version}]({version_url}){lts}: {info.get('headline', 'Untested')} · "
+                f"key exchange: {info.get('key_exchange') or 'n/a'} · tested as {exact or 'n/a'} · last tested {tested}"
+            )
+            for case in lib.cases_for_version(product, version):
+                result = results.get(lib.case_key(product, case))
+                if not result:
+                    continue
+                role = case.get("role") or "case"
+                config = case.get("config") or "default"
+                verdict = result.get("verdict") or "unknown"
+                kex = result.get("key_exchange") or "n/a"
+                case_anchor = f"#case-{lib.case_key(product, case).replace('/', '-')}"
+                lines.append(
+                    f"  - {role}/{config}/{lib.case_variant(case)}: {verdict} ({kex}); "
+                    f"evidence {version_url}{case_anchor}"
+                )
+        lines.append("")
+    lines += ["## Verified reports", ""]
+    for report in reports:
+        lines.append(f"- [{markdown_label(report['title'])}]({base}reports/{report['slug']}/): {markdown_label(report['description'])}")
+    lines += [
+        "",
+        "## Related pages",
+        "",
+        f"- Overview: {base}",
+        f"- Summary: {base}summary/",
+        f"- Methodology: {base}methodology/",
+        f"- Data: {base}data/",
+        f"- Developers: {base}developers/",
+        f"- Stack checker: {base}stack/",
+        f"- Notices: {base}notices/",
+        f"- Requests: {base}requests/",
+        f"- About: {base}about/",
+        "",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str, Any], latest: dict[str, Any]) -> str:
     attribution = config.get("attribution", "Post-Quantum Index, pq-doctor and HelloWorld PC")
     license_name = config.get("data_license", "CC BY 4.0")
     history = sorted((lib.RESULTS_DIR / "history").glob("*.json")) if (lib.RESULTS_DIR / "history").exists() else []
@@ -2586,6 +2945,31 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         body="".join(parts),
         canonical=f"{site_base}data/",
         site_base=site_base,
+        structured_data=[{
+            "@type": "Dataset",
+            "@id": f"{site_base}data/#dataset",
+            "name": "Post-Quantum Index dataset",
+            "description": "Measured post-quantum key-exchange readiness verdicts with evidence, raw pq-doctor reports, usage weights and signed snapshot.",
+            "url": f"{site_base}data/",
+            "license": "https://creativecommons.org/licenses/by/4.0/",
+            "creator": {"@type": "Organization", "name": "HelloWorld PC", "url": "https://helloworldpc.com/"},
+            "publisher": {"@id": f"{site_base.rstrip('/')}/#organization"},
+            "isAccessibleForFree": True,
+            "dateModified": str(latest.get("generated_at") or ""),
+            "distribution": [
+                {
+                    "@type": "DataDownload",
+                    "encodingFormat": "application/json",
+                    "contentUrl": f"{site_base}data/v1/index.json",
+                },
+                {
+                    "@type": "DataDownload",
+                    "encodingFormat": "application/json",
+                    "contentUrl": f"{site_base}data/latest.json",
+                },
+            ],
+            "variableMeasured": ["PQ ready by default", "PQ ready after configuration", "Not PQ ready", "Could not test"],
+        }],
     )
 
 
@@ -2638,7 +3022,7 @@ def main() -> int:
     write_file(SITE / "changelog" / "index.html", changelog_page)
     write_file(SITE / "changelog.xml", rss)
     write_file(SITE / "methodology" / "index.html", render_methodology(products, base))
-    write_file(SITE / "data" / "index.html", render_data(products, base, config))
+    write_file(SITE / "data" / "index.html", render_data(products, base, config, latest))
     reports = load_reports()
     write_file(SITE / "reports" / "index.html", render_reports_index(products, reports, base))
     write_file(SITE / "notices" / "index.html", render_notices(products, base))
@@ -2760,18 +3144,39 @@ def main() -> int:
              '<p class="lede">That address is not part of the index. Try the overview or search for a product.</p>'
              '<div class="button-row"><a class="button" href="/">Back to overview</a></div>',
         site_base=base,
+        robots="noindex,follow",
     )
     write_file(SITE / "404.html", not_found)
-    write_file(SITE / "robots.txt", "User-agent: *\nAllow: /\nSitemap: https://postquantumindex.org/sitemap.xml\n")
-    urls = [base, f"{base}summary/", f"{base}reports/", f"{base}notices/", f"{base}requests/", f"{base}developers/", f"{base}stack/", f"{base}about/", f"{base}changelog/", f"{base}methodology/", f"{base}data/"]
-    urls += [f"{base}reports/{report['slug']}/" for report in reports]
-    urls += [f"{base}embed/{product['id']}/" for product in products]
+    write_file(SITE / "robots.txt", render_robots_txt(base))
+    write_file(SITE / "manifest.webmanifest", render_manifest())
+    write_file(SITE / ".well-known" / "security.txt", render_security_txt(base))
+    write_file(SITE / "llms.txt", render_llms_txt(products, results, reports, latest, base))
+    write_file(SITE / "llms-full.txt", render_llms_full(products, results, reports, latest, base))
+    latest_date = str(latest.get("generated_at") or now.isoformat())[:10]
+    sitemap_entries: list[tuple[str, str]] = []
+    for path in ("", "summary/", "reports/", "notices/", "requests/", "developers/", "stack/", "about/", "changelog/", "methodology/", "data/"):
+        sitemap_entries.append((f"{base}{path}", latest_date))
+    for report in reports:
+        sitemap_entries.append((f"{base}reports/{report['slug']}/", str(report.get("published_at") or latest_date)))
     for product in products:
-        urls += [f"{base}{product['id']}/{version}/" for version in lib.product_versions(product)]
-    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    sitemap += "".join(f"  <url><loc>{esc(u)}</loc></url>\n" for u in urls)
-    sitemap += "</urlset>\n"
-    write_file(SITE / "sitemap.xml", sitemap)
+        for version in lib.product_versions(product):
+            dates = [
+                str(result.get("tested_at") or "")[:10]
+                for case in lib.cases_for_version(product, version)
+                for result in [results.get(lib.case_key(product, case))]
+                if result and result.get("tested_at")
+            ]
+            lastmod = max(dates) if dates else latest_date
+            sitemap_entries.append((f"{base}{product['id']}/{version}/", lastmod))
+    seen: set[str] = set()
+    sitemap_lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, lastmod in sitemap_entries:
+        if loc in seen:
+            continue
+        seen.add(loc)
+        sitemap_lines.append(f"  <url><loc>{esc(loc)}</loc>" + (f"<lastmod>{esc(lastmod)}</lastmod>" if lastmod else "") + "</url>")
+    sitemap_lines.append("</urlset>")
+    write_file(SITE / "sitemap.xml", "\n".join(sitemap_lines) + "\n")
 
     write_file(
         STAGE / "wrangler.toml",

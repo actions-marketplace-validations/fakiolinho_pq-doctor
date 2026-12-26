@@ -323,6 +323,12 @@
           search.focus();
         }
       });
+      try {
+        var initialQuery = new URLSearchParams(window.location.search).get("q");
+        if (initialQuery) {
+          search.value = initialQuery;
+        }
+      } catch (e) {}
       filter();
     }
 

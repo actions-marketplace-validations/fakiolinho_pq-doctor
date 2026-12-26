@@ -84,15 +84,27 @@ export default {
     }
     const response = await env.ASSETS.fetch(request);
     const contentType = response.headers.get("content-type") || "";
-    if (contentType.includes("text/html")) {
-      const headers = new Headers(response.headers);
-      headers.set("Cache-Control", "no-cache");
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
+    const headers = new Headers(response.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+    if (
+      url.pathname.startsWith("/data/") ||
+      ["/llms.txt", "/llms-full.txt", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/.well-known/security.txt"].includes(url.pathname)
+    ) {
+      headers.set("Access-Control-Allow-Origin", "*");
     }
-    return response;
+    if (contentType.includes("text/html")) {
+      headers.set("Cache-Control", "no-cache");
+      headers.append("Link", '<https://postquantumindex.org/llms.txt>; rel="llms"; type="text/plain"');
+      headers.append("Link", '<https://postquantumindex.org/data/v1/index.json>; rel="alternate"; type="application/json"');
+    } else if (url.pathname === "/llms.txt" || url.pathname === "/llms-full.txt") {
+      headers.set("Cache-Control", "public, max-age=3600");
+    }
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 };
