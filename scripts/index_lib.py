@@ -29,6 +29,7 @@ CATEGORY_LABELS = {
     "http-clients": "HTTP clients",
     "databases": "Databases and caches",
     "secrets": "Secrets management",
+    "coordination": "Coordination and service discovery",
     "messaging": "Messaging and coordination",
     "operating-systems": "Desktop and server operating systems",
     "voice": "Voice",
