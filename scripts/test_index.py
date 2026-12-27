@@ -317,6 +317,14 @@ class IndexTests(unittest.TestCase):
             methodology = (out_dir / "methodology.md").read_text()
             self.assertEqual(methodology, "# Methodology\n")
 
+    def test_stack_picker_accepts_extensionless_dockerfile(self):
+        import build_index_site
+
+        html = build_index_site.render_stack_page([], "https://postquantumindex.org/")
+        self.assertIn('type="file"', html)
+        self.assertNotIn("accept=", html)
+        self.assertIn("Dockerfile", html)
+
     def test_collect_preserves_last_confirmed_verdict_and_drafts_changelog(self):
         with tempfile.TemporaryDirectory() as tmp_name:
             tmp = Path(tmp_name)

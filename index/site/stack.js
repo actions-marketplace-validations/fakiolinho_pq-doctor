@@ -305,8 +305,7 @@
         run();
       }
     });
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files && fileInput.files[0];
+    const loadFile = async (file) => {
       if (!file) return;
       try {
         input.value = await file.text();
@@ -315,7 +314,24 @@
         const status = document.getElementById("stack-status");
         if (status) status.textContent = "Could not read that file. Choose a text or JSON file.";
       }
+    };
+    fileInput.addEventListener("change", async () => {
+      await loadFile(fileInput.files && fileInput.files[0]);
     });
+    const app = document.getElementById("stack-app");
+    if (app) {
+      app.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        app.classList.add("is-dragover");
+      });
+      app.addEventListener("dragleave", () => app.classList.remove("is-dragover"));
+      app.addEventListener("drop", async (event) => {
+        event.preventDefault();
+        app.classList.remove("is-dragover");
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) await loadFile(file);
+      });
+    }
   }
 
   if (typeof window !== "undefined") {
