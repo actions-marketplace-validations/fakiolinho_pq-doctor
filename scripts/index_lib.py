@@ -473,6 +473,7 @@ def build_result(
                     "no supported named groups",
                     "lacks",
                     "without ml-kem",
+                    "without the ml-kem",
                     "not offer",
                     "unsupported",
                 )

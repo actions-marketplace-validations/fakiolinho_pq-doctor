@@ -6,15 +6,14 @@ versions_source: https://endoflife.date/api/mongodb.json
 security_contact: https://www.mongodb.com/security
 wave: 4
 usage_rank: 10
-summary: MongoDB server, tested from the official image with TLS required on 27017
-  and default OpenSSL settings.
+summary: MongoDB server, tested from the official image with TLS required on 27017 and default OpenSSL settings.
 check_command: pq-doctor probe mongodb://your-server:27017
 version_command: mongod --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official MongoDB {version} Docker image
-cause: MongoDB inherits the negotiated group from the OpenSSL library in its image.
-  Check yours with `mongod --version` and `openssl version`.
+cause: MongoDB inherits the negotiated group from the OpenSSL library in its image. MongoDB 8.3 on Ubuntu 24.04 (OpenSSL 3.0.13) negotiates X25519; the same 8.3.18 binary on Ubuntu 26.04 (OpenSSL 3.5.5)
+  negotiates X25519MLKEM768, so the base image's OpenSSL decides. Check yours with `mongod --version` and `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version
 cases:
@@ -58,7 +57,6 @@ cases:
   check: maybe-tls:mongodb
   config: default
   variant: ubuntu
-
 asserted: []
 usage:
   source: dockerhub

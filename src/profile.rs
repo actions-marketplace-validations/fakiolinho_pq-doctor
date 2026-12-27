@@ -439,6 +439,7 @@ fn judge_fips(f: &mut Finding) {
         "no supported named groups",
         "lacks",
         "without ml-kem",
+        "without the ml-kem",
         "not offer",
         "unsupported",
     ]
@@ -506,6 +507,11 @@ mod tests {
             Finding::new("host", Status::Pq, "Groups = X25519MLKEM768"),
             Finding::new("host2", Status::NotPq, "OpenSSL 3.3.7: doesn't support X25519MLKEM768 (tested)"),
             Finding::new("host3", Status::NotPq, "OpenSSL 3.5.8 supports X25519MLKEM768, but the crypto policy DEFAULT doesn't offer it"),
+            Finding::new(
+                "ike a",
+                Status::NotPq,
+                "IKEv2 key exchange ecp256 only: it chose a proposal without the ML-KEM additional key exchanges pq-doctor offered (RFC 9370); aes128, prfsha256",
+            ),
         ];
         apply(&mut fs, Profile::Fips, &crate::heal::Os::Remote);
         assert_eq!(fs[0].status, Status::Pq);
@@ -516,6 +522,8 @@ mod tests {
         assert_eq!(fs[4].status, Status::Pq);
         assert_eq!(fs[5].status, Status::NotPq);
         assert_eq!(fs[6].status, Status::NotPq);
+        assert_eq!(fs[7].status, Status::NotPq);
+        assert!(fs[7].detail.contains("[FIPS]"));
     }
 
     #[test]

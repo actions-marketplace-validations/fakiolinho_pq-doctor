@@ -1201,6 +1201,11 @@ def grid_note_info(product, version, state, result):
         if "crypto policy" in detail or ("policy" in detail and "group list" in detail):
             return ("supported, policy off", "The TLS library supports ML-KEM, but the default system crypto policy does not offer it.")
         tls = lib.tls_library_display(result) or str(product.get("tls_library") or "The measured TLS library")
+        if "accepts" in detail and "chose" in detail:
+            return (
+                "supports ML-KEM, prefers classical by default",
+                f"{tls} accepts a hybrid ML-KEM group but the product selects {result.get('key_exchange') or 'a classical group'} when both are offered.",
+            )
         return (
             f"{tls} does not offer an ML-KEM group",
             f"{tls} in the measured artifact does not offer an X25519MLKEM768 group by default.",
@@ -1234,8 +1239,8 @@ def glance_cell(product, version, variant, results):
             return {"state": "config", "key": lib.case_key(product, c), "note": note, "note_detail": detail}
         if all(r.get("verdict") == "unknown" for _, r in default):
             return {"state": "unknown", "key": lib.case_key(product, default[0][0]), "note": "untested", "note_detail": "No measurement exists for this version and variant yet."}
-        c, r = next(((c, r) for c, r in default if r.get("verdict") == "not_ready"), default[0])
-        state = "not_ready" if r.get("verdict") == "not_ready" else "unknown"
+        c, r = next(((c, r) for c, r in default if r.get("verdict") in ("not_ready", "partial")), default[0])
+        state = "not_ready" if r.get("verdict") in ("not_ready", "partial") else "unknown"
         note, detail = grid_note_info(product, version, state, r)
         return {"state": state, "key": lib.case_key(product, c), "note": note, "note_detail": detail}
     named_ready = [(c, r) for c, r in named if r.get("verdict") == "ready"]
@@ -1430,7 +1435,7 @@ def after_configuration_label(
     if headline == lib.HEADLINE_NOT_READY:
         if any(result_library_lacks_mlkem(product, r) for r in version_results):
             upgrade = next_ready_version(product, version, results)
-            return f"No setting helps, upgrade to {upgrade}" if upgrade else "No setting helps, upgrade"
+            return f"No setting helps, upgrade to {upgrade}" if upgrade else "No setting helps, upgrade to a newer release"
         return "None tested"
     if headline == lib.HEADLINE_UNKNOWN:
         return "Could not test"
@@ -2547,7 +2552,7 @@ def render_deadlines(products: list[dict[str, Any]], site_base: str) -> str:
         'Guidance and corporate targets are labelled in the text. This page lists requirements, not forecasts.</p>',
         f'<div class="callout"><strong>Sources checked:</strong> {esc(data.get("checked_at", ""))}. '
         'The index does not set these deadlines; follow the linked source and your own regulator.</div>',
-        '<h2>Requirements and guidance</h2>',
+        '<h2 id="requirements">Requirements and guidance</h2>',
         deadline_rows_html(rows),
         '<div class="callout"><strong>How to use this:</strong> check what applies to your organisation, then use the '
         '<a href="/summary/">summary</a> and <a href="/sectors/">sector pages</a> to see the measured readiness of a typical stack. '
@@ -2630,11 +2635,11 @@ def render_sector_page(
         f'<div class="stat-card"><div class="stat-value">{counts["ready_config"]}</div><div class="stat-label">PQ ready after configuration</div></div>'
         f'<div class="stat-card"><div class="stat-value">{counts["not_ready"]}</div><div class="stat-label">Not PQ ready</div></div>'
         '</div>',
-        '<h2>Typical stack measured readiness</h2>',
+        '<h2 id="typical">Typical stack measured readiness</h2>',
         '<p class="section-lead">Each row is the latest measured version of a product in the index. Click a product for every version, evidence and signed receipt.</p>',
         '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Latest</th><th>Headline</th><th>Key exchange</th></tr></thead><tbody>'
         + "".join(rows_html) + "</tbody></table></div>",
-        '<h2>Deadlines that apply</h2>',
+        '<h2 id="deadlines">Deadlines that apply</h2>',
         f'<p class="section-lead">{len(applicable)} row(s) from the <a href="/deadlines/">deadlines page</a> apply to all sectors or specifically to this sector. '
         + (f'{len(specific)} sector-specific row(s) are included.' if specific else 'No sector-specific deadline was found in the official sources checked; general requirements are shown.')
         + '</p>',

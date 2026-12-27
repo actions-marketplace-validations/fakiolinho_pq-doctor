@@ -58,6 +58,12 @@ deno:
   method: public-issue-tracker
   report: pqstatus-cross-check
   status: prepared
+dotnet:
+  contact: https://github.com/dotnet/runtime/issues
+  draft: index/notices/dotnet.md
+  method: public-issue-tracker
+  report: second-base-openssl35
+  status: prepared
 envoy:
   contact: https://github.com/envoyproxy/envoy/issues
   draft: index/notices/envoy.md
@@ -105,6 +111,12 @@ kafka:
   draft: index/notices/postgresql-kafka-classical-defaults.md
   method: public-issue-tracker
   report: postgresql-kafka-classical-defaults
+  status: prepared
+mariadb:
+  contact: https://jira.mariadb.org/
+  draft: index/notices/mariadb.md
+  method: public-issue-tracker
+  report: second-base-openssl35
   status: prepared
 mongodb:
   contact: https://jira.mongodb.org/

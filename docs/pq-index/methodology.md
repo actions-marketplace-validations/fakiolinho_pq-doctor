@@ -67,9 +67,29 @@ Container images can differ from installer and cloud images. The host harness re
 
 **Support status:** where the upstream lifecycle source (endoflife.date) exposes it, product pages and version tables show the version line's end-of-life/support date from `index/eol.json`. LTS badges are suppressed on lines recorded as end of life. The collected dates and source URLs are published in `/data/eol.json`.
 
-**Field availability:** `signature` is recorded only for negotiated TLS handshakes; configuration, SSH, host-scan and client rows may leave it empty. `test_certificate` marks cases that use the harness's ephemeral self-signed certificate (server/client TLS and SSH); host and distribution scans do not use a test certificate. `tls_library_version` is the parsed version of the measured TLS/SSH library and is present on every result record.
+**Field availability:** `tls_library_version` is the parsed version of the measured TLS/SSH library and is present on every result record. The other optional fields depend on the harness:
+
+- `server-tls` (negotiated TLS report): `signature` is present when the probe reports a handshake signature, and `test_certificate` is true because the service uses the harness's ephemeral test certificate.
+- `server-ssh` (SSH key exchange): `signature` may be empty because the SSH probe reads the server's key-exchange offer and host-key list, not a negotiated handshake signature; `test_certificate` is true.
+- `client-tls` (outbound runtime): `signature` is omitted because the reference server logs the negotiated group and the runtime's client command only reads the trace response; `test_certificate` is true.
+- `host` and `os-runner` (local scan): `signature` is omitted and `test_certificate` is false because no test TLS handshake is performed; rows come from the local OpenSSL, configuration or policy scan.
+- `cluster`: `signature` depends on the cluster probe finding and may be omitted; `test_certificate` is false unless a test TLS endpoint was contacted.
+
+A configured row (host or library read from configuration/policy) has `evidence_level: configured`; a negotiated row has `evidence_level: negotiated`.
 
 **Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published and refreshed weekly by `.github/workflows/crosscheck.yml`, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
+
+## Rolling releases and snapshot labels
+
+Arch Linux and Wolfi are rolling releases without numbered version lines. Their pages and grids use `rolling` as the stable route but show the measured snapshot date in the version label, for example `rolling (snapshot 2026-12-27)`, so a verdict is tied to the image built on that date.
+
+## Network appliances, sectors and deadlines
+
+Network appliances (firewalls, VPN gateways and SD-WAN products from major vendors) cannot run in the index CI harness. They appear in a separate documented table linked from the overview, at evidence level `documented`, with a link to the vendor's own documentation for each claim. A documented row is never shown as a measured verdict. The submission process is at `/appliances/submit/`.
+
+Sector pages (`/sectors/`) show the measured readiness of a typical stack built only from existing index rows for financial services, insurance, healthcare, government, critical infrastructure and manufacturing. Each sector page links the deadlines from `/deadlines/`, which lists the requirement, the primary source and the date the source was checked. Where no sector-specific official deadline was found, the page says so rather than inventing one.
+
+The VPN category includes strongSwan through the existing `ike://` probe and WireGuard through the host `pq-doctor scan` configuration row. OpenVPN has no existing runtime probe in pq-doctor that reads its control-channel key exchange, so it is recorded as blocked rather than given an untested verdict.
 
 ## Automation and change control
 

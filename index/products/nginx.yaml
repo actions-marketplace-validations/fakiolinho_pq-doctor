@@ -6,8 +6,7 @@ versions_source: https://endoflife.date/api/nginx.json
 security_contact: https://github.com/nginx/nginx/blob/master/SECURITY.md
 wave: 2
 usage_rank: 3
-summary: nginx web server and reverse proxy, tested from the official image with TLS
-  enabled and the default configuration.
+summary: nginx web server and reverse proxy, tested from the official image with TLS enabled and the default configuration.
 check_command: pq-doctor probe https://your-server:443
 version_command: nginx -v 2>&1
 published: true
@@ -93,13 +92,11 @@ cases:
   check: tls
   config: default
   variant: alpine
-
 asserted: []
 artifact_label: The official nginx {version} Docker image
-cause: nginx inherits the negotiated group from the OpenSSL build in its base image.
-  Check yours with `nginx -V`.
+cause: nginx inherits the negotiated group from the OpenSSL build in its base image. Check yours with `nginx -V`.
 tls_library: OpenSSL
-tls_probe: openssl version
+tls_probe: if command -v openssl >/dev/null 2>&1; then openssl version; else nginx -V 2>&1 | sed -n 's/.*running with OpenSSL \([^ ]*\).*/\1/p; s/.*built with OpenSSL \([^ ]*\).*/\1/p' | head -1; fi
 usage:
   source: dockerhub
   repository: library/nginx

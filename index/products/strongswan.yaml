@@ -27,6 +27,6 @@ asserted: []
 artifact_label: The strongSwan {version} Alpine package IKEv2 responder built by pq-doctor
 cause: strongSwan chooses IKEv2 key exchange through its proposal configuration and loaded plugins. Check yours with `strongswan version` and `swanctl --list-proposals`.
 tls_library: strongSwan
-tls_probe: strongswan version
+tls_probe: strongswan version | sed -n 's/.*strongSwan U\([0-9.]*\).*/\1/p' | head -1
 usage:
   source: none

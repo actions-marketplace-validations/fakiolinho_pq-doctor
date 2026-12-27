@@ -6,15 +6,13 @@ versions_source: https://github.com/nats-io/nats-server/releases
 security_contact: https://github.com/nats-io/nats-server/security/policy
 wave: 4
 usage_rank: 13
-summary: NATS server, tested from the official Alpine image with TLS required on 4222
-  and default Go TLS settings.
+summary: NATS server, tested from the official Alpine image with TLS required on 4222 and default Go TLS settings.
 check_command: pq-doctor probe nats://your-server:4222
 version_command: nats-server --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official NATS {version} Docker image
-cause: NATS server uses Go crypto/tls, whose group defaults come from the Go release
-  it was built with. Check yours with `nats-server --version`.
+cause: NATS server uses Go crypto/tls, whose group defaults come from the Go release it was built with. Check yours with `nats-server --version`.
 tls_library: Go crypto/tls
 cases:
 - version: '2.15'
@@ -53,3 +51,4 @@ asserted: []
 usage:
   source: dockerhub
   repository: library/nats
+tls_probe: v=$(command -v nats-server); strings "$v" 2>/dev/null | grep -m1 -oE 'go1\.[0-9]+(\.[0-9]+)?' || true
