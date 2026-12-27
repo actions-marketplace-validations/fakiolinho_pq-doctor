@@ -42,8 +42,8 @@ def main() -> int:
         '  },\n'
         '};\n', encoding="utf-8")
     (npm / "README.md").write_text(
-        "# postquantumindex-data\n\nCompact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/).\n\n"
-        "```js\nconst index = require('postquantumindex-data');\nconsole.log(index.get('nginx', '1.31'));\n```\n\n"
+        "# postquantumindex-data (local source draft)\n\nCompact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). This package source is not published to npm yet.\n\n"
+        "```js\nconst index = require('./packages/npm');\nconsole.log(index.get('nginx', '1.31'));\n```\n\n"
         "Schema: `postquantumindex.verdicts` version `1.0`. License: CC BY 4.0.\n", encoding="utf-8")
 
     pypi = ROOT / "packages" / "pypi"
@@ -97,9 +97,9 @@ def main() -> int:
         '[tool.setuptools]\npackages = ["pq_index_data"]\n\n'
         '[tool.setuptools.package-data]\npq_index_data = ["data.json"]\n', encoding="utf-8")
     (pypi / "README.md").write_text(
-        "# postquantumindex-data\n\nCompact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/).\n\n"
-        "```python\nfrom pq_index_data import get\nprint(get('python', '3.15'))\n```\n\n"
-        "CLI: `pq-index-query python 3.15`. Schema: `postquantumindex.verdicts` version `1.0`. License: CC BY 4.0.\n", encoding="utf-8")
+        "# postquantumindex-data (local source draft)\n\nCompact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). This package source is not published to PyPI yet.\n\n"
+        "```sh\nPYTHONPATH=packages/pypi python -c \"from pq_index_data import get; print(get('python', '3.15'))\"\n```\n\n"
+        "CLI (from a checkout): `PYTHONPATH=packages/pypi python -m pq_index_data.cli python 3.15`. Schema: `postquantumindex.verdicts` version `1.0`. License: CC BY 4.0.\n", encoding="utf-8")
     print(f"wrote packages/npm and packages/pypi with {len(data['products'])} products")
     return 0
 

@@ -12,7 +12,7 @@ The Post-Quantum Index answers one question per measured artifact and test case:
 2. **Reproducible.** Every entry names the exact image or package, its digest, the pq-doctor version, the date and the command. The raw pq-doctor JSON report is stored beside the result.
 3. **Defaults first.** The headline describes the software as shipped. A second line shows what a documented setting achieves.
 4. **Narrow claim.** “Ready” means transport key exchange: `X25519MLKEM768` in TLS 1.3, or `mlkem768x25519-sha256` / `sntrup761x25519` in SSH. Certificates and signatures are reported separately and never change the verdict.
-5. **No security ranking.** The index states facts per product and does not score or rank vendors by security. The **Usage rank** column on the summary page is an editorial usage-frequency ordering used only to prioritize product coverage; it is not a readiness or security score.
+5. **Not a security ranking.** The index states facts per product and does not score or rank vendors by security. The **Usage rank** column on the summary page is an editorial usage-frequency ordering used only to prioritize product coverage; it is not a readiness or security score.
 6. **Fresh.** Every entry shows when it was last tested. An entry older than the configured `stale_days` (30 days) is marked stale automatically and keeps its verdict.
 
 ## What an entry is
@@ -48,7 +48,6 @@ The index reuses pq-doctor's end-to-end infrastructure and never invents a verdi
 - **server-tls / server-ssh:** starts the product's pinned official image with TLS/SSH enabled using a test CA-signed certificate and a second container runs `pq-doctor probe`.
 - **client-tls:** the runtime's official image makes one HTTPS request to a reference server offering `X25519MLKEM768` first; the harness reads the group the server negotiated.
   When a client does not offer a hybrid ML-KEM group, the reference server falls back to `secp384r1`, so not-ready client rows show `secp384r1` instead of the `X25519` a current TLS 1.3 client would normally pick. That fallback is a property of the test server, not of the client; the client is Not PQ ready because it offered no ML-KEM group.
-- **os-runner / cluster:** harness code exists for FreeBSD host scans and kind/Kubernetes clusters, but **no public index results are published from these harnesses yet**; they are not part of the current dataset.
 
 Common rules:
 
@@ -58,7 +57,7 @@ Common rules:
 4. Images are pinned by digest at run time. The harness resolves the tag, records the digest and runs that digest.
 5. The prober is the released pq-doctor binary named in `index/config.yaml`, never a build from `main`.
 6. Timeouts: 120 seconds for a service to accept connections, 30 seconds for a probe. On timeout the case is `unknown` with the service log attached.
-7. Host, server-tls, client-tls and server-ssh have a self test: one case known to be ready and one known to be not ready, asserted in CI on pull requests that touch `index/harness/`. The os-runner and cluster harnesses have no published results or public self-test results yet and are not counted in the published dataset.
+7. Host, server-tls, client-tls and server-ssh have a self test: one case known to be ready and one known to be not ready, asserted in CI on pull requests that touch `index/harness/`. Only these harnesses are part of the published dataset.
 
 ## Virtual machine cross-check
 
@@ -72,7 +71,6 @@ Container images can differ from installer and cloud images. The host harness re
 - `server-ssh` (SSH key exchange): `signature` may be empty because the SSH probe reads the server's key-exchange offer and host-key list, not a negotiated handshake signature; `test_certificate` is true.
 - `client-tls` (outbound runtime): `signature` is omitted because the reference server logs the negotiated group and the runtime's client command only reads the trace response; `test_certificate` is true.
 - `host` (local scan): `signature` is omitted and `test_certificate` is false because no test TLS handshake is performed; rows come from the local OpenSSL, configuration or policy scan.
-- No published results currently use `os-runner` or `cluster`; their optional fields are not part of the published dataset.
 
 A configured row (host or library read from configuration/policy) has `evidence_level: configured`; a negotiated row has `evidence_level: negotiated`.
 

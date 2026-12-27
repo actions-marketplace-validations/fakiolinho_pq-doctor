@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-27T00:22:26Z",
+  "generated_at": "2026-12-27T13:44:08Z",
   "pq_doctor_version": "0.62.1",
   "products": [
     {
@@ -1335,7 +1335,7 @@
           "verdict": "ready",
           "key_exchange": "mlkem768x25519-sha256",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_10.6p2, OpenSSL 3.5.10",
+          "tls_library_version": "10.6p2, OpenSSL 3.5.10",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "ready",
@@ -1352,7 +1352,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.9p2, OpenSSL 3.3.7",
+          "tls_library_version": "9.9p2, OpenSSL 3.3.7",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "ready",
@@ -1369,7 +1369,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512@openssh.com",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.7p1, OpenSSL 3.3.7",
+          "tls_library_version": "9.7p1, OpenSSL 3.3.7",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -1386,7 +1386,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512@openssh.com",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.6p1, OpenSSL 3.1.8",
+          "tls_library_version": "9.6p1, OpenSSL 3.1.8",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -1403,7 +1403,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512@openssh.com",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.3p2, OpenSSL 3.1.8",
+          "tls_library_version": "9.3p2, OpenSSL 3.1.8",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -1420,7 +1420,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512@openssh.com",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.1p1, OpenSSL 3.0.15",
+          "tls_library_version": "9.1p1, OpenSSL 3.0.15",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -1437,7 +1437,7 @@
           "verdict": "ready",
           "key_exchange": "sntrup761x25519-sha512@openssh.com",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_9.0p1, OpenSSL 1.1.1w  11 Sep 2023",
+          "tls_library_version": "9.0p1, OpenSSL 1.1.1w",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -1454,7 +1454,7 @@
           "verdict": "not_ready",
           "key_exchange": "",
           "tls_library": "OpenSSH",
-          "tls_library_version": "_8.8p1, OpenSSL 1.1.1w  11 Sep 2023",
+          "tls_library_version": "8.8p1, OpenSSL 1.1.1w",
           "evidence_level": "configured",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -2629,7 +2629,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.40/",
-          "last_tested": "2026-12-26T21:39:38+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         },
         {
           "version": "1.39",
@@ -2646,7 +2646,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.39/",
-          "last_tested": "2026-12-26T21:39:38+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         },
         {
           "version": "1.38",
@@ -2663,7 +2663,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.38/",
-          "last_tested": "2026-12-27T00:09:40+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         },
         {
           "version": "1.37",
@@ -2680,7 +2680,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.37/",
-          "last_tested": "2026-12-27T00:09:40+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         }
       ],
       "cases": [
@@ -2693,7 +2693,7 @@
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
           "tls_library": "BoringSSL",
-          "tls_library_version": "BoringSSL",
+          "tls_library_version": "1.40.2 (Envoy build b2d89e0ae53916f28770771fbdd49c5c99c5c5a2)",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "ready",
@@ -2710,7 +2710,7 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "BoringSSL",
-          "tls_library_version": "BoringSSL",
+          "tls_library_version": "1.39.6 (Envoy build aacd0340210b536e99ec44ebe59ab9d16b259552)",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -2727,7 +2727,7 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "BoringSSL",
-          "tls_library_version": "BoringSSL",
+          "tls_library_version": "1.38.9 (Envoy build 17e27840396c1fa3196f184fcb5db1ab13850504)",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -2744,7 +2744,7 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "BoringSSL",
-          "tls_library_version": "BoringSSL",
+          "tls_library_version": "1.37.11 (Envoy build 0ce6eee982e6df4a873b28184b396eeacfad938f)",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
@@ -5860,9 +5860,9 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"25.0.4.1\" 2026-08-18 LTS",
+          "tls_library_version": "25.0.4.1",
           "evidence_level": "negotiated",
-          "cnsa2_verdict": "unknown",
+          "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
           "test_certificate": true,
           "url": "https://postquantumindex.org/kafka/4.4/#case-kafka-4.4-server-default-alpine",
@@ -5877,9 +5877,9 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"21.0.12.1\" 2026-08-18 LTS",
+          "tls_library_version": "21.0.12.1",
           "evidence_level": "negotiated",
-          "cnsa2_verdict": "unknown",
+          "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
           "test_certificate": true,
           "url": "https://postquantumindex.org/kafka/4.3/#case-kafka-4.3-server-default-alpine",
@@ -5894,9 +5894,9 @@
           "verdict": "not_ready",
           "key_exchange": "X25519",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"21.0.12\" 2026-07-21 LTS",
+          "tls_library_version": "21.0.12",
           "evidence_level": "negotiated",
-          "cnsa2_verdict": "unknown",
+          "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
           "test_certificate": true,
           "url": "https://postquantumindex.org/kafka/4.2/#case-kafka-4.2-server-default-alpine",
@@ -6097,7 +6097,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rabbitmq/4.4/",
-          "last_tested": "2026-12-26T21:39:38+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         },
         {
           "version": "4.3",
@@ -6114,7 +6114,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rabbitmq/4.3/",
-          "last_tested": "2026-12-26T21:39:38+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         }
       ],
       "cases": [
@@ -6129,7 +6129,7 @@
           "tls_library": "OpenSSL",
           "tls_library_version": "3.5.10",
           "evidence_level": "negotiated",
-          "cnsa2_verdict": "unknown",
+          "cnsa2_verdict": "not_ready",
           "fips_verdict": "ready",
           "test_certificate": true,
           "url": "https://postquantumindex.org/rabbitmq/4.4/#case-rabbitmq-4.4-server-default-ubuntu2604",
@@ -6146,7 +6146,7 @@
           "tls_library": "OpenSSL",
           "tls_library_version": "3.5.10",
           "evidence_level": "negotiated",
-          "cnsa2_verdict": "unknown",
+          "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
           "test_certificate": true,
           "url": "https://postquantumindex.org/rabbitmq/4.3/#case-rabbitmq-4.3-server-default-ubuntu2404",
@@ -7181,6 +7181,12 @@
           "key_exchange": "secp384r1",
           "variants": [
             {
+              "variant": "alpine325",
+              "state": "not_ready",
+              "case_key": "erlang/27/client/default/alpine325",
+              "evidence_url": "https://postquantumindex.org/erlang/27/#case-erlang-27-client-default-alpine325"
+            },
+            {
               "variant": "debian",
               "state": "not_ready",
               "case_key": "erlang/27/client/default/debian",
@@ -7188,7 +7194,7 @@
             }
           ],
           "url": "https://postquantumindex.org/erlang/27/",
-          "last_tested": "2026-12-26T21:39:38+00:00"
+          "last_tested": "2026-12-27T13:44:08+00:00"
         }
       ],
       "cases": [
@@ -7225,6 +7231,23 @@
           "test_certificate": true,
           "url": "https://postquantumindex.org/erlang/28/#case-erlang-28-client-default-debian",
           "receipt_url": "https://postquantumindex.org/data/signed/results/erlang-28-client-default-debian.json"
+        },
+        {
+          "key": "erlang/27/client/default/alpine325",
+          "version": "27",
+          "role": "client",
+          "config": "default",
+          "variant": "alpine325",
+          "verdict": "not_ready",
+          "key_exchange": "secp384r1",
+          "tls_library": "OpenSSL",
+          "tls_library_version": "3.5.10 (OTP 27)",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_measured",
+          "fips_verdict": "not_ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/erlang/27/#case-erlang-27-client-default-alpine325",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/erlang-27-client-default-alpine325.json"
         },
         {
           "key": "erlang/27/client/default/debian",
@@ -7668,7 +7691,7 @@
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"27.0.1.1\"",
+          "tls_library_version": "27.0.1.1",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_measured",
           "fips_verdict": "ready",
@@ -7685,7 +7708,7 @@
           "verdict": "not_ready",
           "key_exchange": "secp384r1",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"26.0.2.1\"",
+          "tls_library_version": "26.0.2.1",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_measured",
           "fips_verdict": "not_ready",
@@ -7702,7 +7725,7 @@
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+          "tls_library_version": "25.0.5.1",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_measured",
           "fips_verdict": "ready",
@@ -7719,7 +7742,7 @@
           "verdict": "not_ready",
           "key_exchange": "secp384r1",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+          "tls_library_version": "21.0.13.1",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_measured",
           "fips_verdict": "not_ready",
@@ -7736,7 +7759,7 @@
           "verdict": "not_ready",
           "key_exchange": "secp384r1",
           "tls_library": "SunJSSE",
-          "tls_library_version": "openjdk version \"17.0.21.1\"",
+          "tls_library_version": "17.0.21.1",
           "evidence_level": "negotiated",
           "cnsa2_verdict": "not_measured",
           "fips_verdict": "not_ready",

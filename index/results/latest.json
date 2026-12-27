@@ -2113,13 +2113,13 @@
       "stale": false
     },
     {
-      "key": "erlang/27/client/default/alpine324",
+      "key": "erlang/27/client/default/alpine325",
       "id": "erlang",
       "version": "27",
       "version_exact": "27",
       "platform": "docker.io/library/erlang:27-alpine",
       "platform_digest": "sha256:3a90f724a62532963b322d43ea0f3189e33c0279b783ee80566fe1e07892abe6",
-      "variant": "alpine324",
+      "variant": "alpine325",
       "role": "client",
       "config": "default",
       "verdict": "not_ready",
@@ -2131,7 +2131,7 @@
       "pq_doctor_version": "0.62.1",
       "tested_at": "2026-12-27T13:44:08Z",
       "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52117455714",
-      "raw_report": "index/results/raw/2026-12-27/erlang-27-client-default-alpine324.json",
+      "raw_report": "index/results/raw/2026-12-27/erlang-27-client-default-alpine325.json",
       "base_os": "Alpine Linux v3.25",
       "tls_library": "OpenSSL",
       "tls_library_version": "3.5.10 (OTP 27)",
@@ -5170,7 +5170,7 @@
       "fips_detail": "OpenSSH_8.8: only classical key exchange (curve25519-sha256, curve25519-sha256@libssh.org, ...); does not offer final FIPS 203 ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
       "fips_key_exchange": "",
       "stale": false,
-      "tls_library_version": "8.8p1, OpenSSL 1.1.1w  11 Sep 2023"
+      "tls_library_version": "8.8p1, OpenSSL 1.1.1w"
     },
     {
       "key": "openssh/9.0/server/default/alpine-test",
@@ -5204,7 +5204,7 @@
       "fips_detail": "OpenSSH_9.0: offers sntrup761x25519-sha512@openssh.com; host key rsa-sha2-512 (classical); does not offer final FIPS 203 ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]",
       "fips_key_exchange": "sntrup761x25519-sha512@openssh.com",
       "stale": false,
-      "tls_library_version": "9.0p1, OpenSSL 1.1.1w  11 Sep 2023"
+      "tls_library_version": "9.0p1, OpenSSL 1.1.1w"
     },
     {
       "key": "openssh/9.1/server/default/alpine-test",
