@@ -8,7 +8,7 @@ wave: 5
 usage_rank: 15
 summary: strongSwan IKEv2 responder from the Alpine package, tested through the IKEv2 key-exchange offer with default proposal settings.
 check_command: pq-doctor probe ike://your-vpn-gateway
-version_command: strongswan version
+version_command: ipsec version
 tls_stack_kind: Uses its own IKEv2 key-exchange stack (strongSwan/charon)
 published: true
 added_at: '2026-12-27'
@@ -25,8 +25,8 @@ cases:
   - NET_ADMIN
 asserted: []
 artifact_label: The strongSwan {version} Alpine package IKEv2 responder built by pq-doctor
-cause: strongSwan chooses IKEv2 key exchange through its proposal configuration and loaded plugins. Check yours with `strongswan version` and `swanctl --list-proposals`.
+cause: strongSwan chooses IKEv2 key exchange through its proposal configuration and loaded plugins. Check yours with `ipsec version` and `swanctl --list-proposals`.
 tls_library: strongSwan
-tls_probe: strongswan version | sed -n 's/.*strongSwan U\([0-9.]*\).*/\1/p' | head -1
+tls_probe: ipsec version | sed -n 's/.*strongSwan U\([0-9.]*\).*/\1/p' | head -1
 usage:
   source: none
