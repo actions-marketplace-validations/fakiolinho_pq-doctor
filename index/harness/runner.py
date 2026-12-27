@@ -156,6 +156,7 @@ def empty_metadata(product: dict[str, Any]) -> dict[str, str]:
         "base_os": "",
         "tls_library": str(product.get("tls_library") or ""),
         "tls_version": "",
+        "runtime_version": "",
     }
 
 
@@ -169,10 +170,15 @@ def artifact_metadata(image: str, product: dict[str, Any]) -> dict[str, str]:
     probe = product.get("tls_probe")
     if probe:
         tls_version = probe_image(image, str(probe))
+    runtime_version = ""
+    runtime_probe = product.get("runtime_probe")
+    if runtime_probe:
+        runtime_version = probe_image(image, str(runtime_probe))
     return {
         "base_os": base_os[:200],
         "tls_library": str(product.get("tls_library") or ""),
         "tls_version": tls_version[:240],
+        "runtime_version": runtime_version[:120],
     }
 
 
@@ -231,6 +237,7 @@ def write_result(
         base_os=str(meta.get("base_os") or ""),
         tls_library=str(meta.get("tls_library") or ""),
         tls_version=str(meta.get("tls_version") or ""),
+        runtime_version=str(meta.get("runtime_version") or ""),
         command=case_command(case),
         test_certificate=uses_test_certificate(case),
         cnsa2_report=cnsa2_report,

@@ -374,6 +374,7 @@ def build_result(
     base_os: str = "",
     tls_library: str = "",
     tls_version: str = "",
+    runtime_version: str = "",
     command: str = "",
     test_certificate: bool = False,
     cnsa2_report: dict[str, Any] | None = None,
@@ -413,6 +414,8 @@ def build_result(
         "fips_detail": "",
         "fips_key_exchange": "",
     }
+    if runtime_version:
+        result["runtime_version"] = runtime_version[:120]
     if report is None or error:
         result["detail"] = (error or "test did not produce a pq-doctor report")[:2000]
         result["error"] = result["detail"]
@@ -445,13 +448,36 @@ def build_result(
             cnsa2_finding = None
         if cnsa2_finding is not None:
             cnsa2_evidence = cnsa2_finding.get("evidence") or {}
+            raw_cnsa_detail = str(cnsa2_finding.get("detail") or "")
             result["cnsa2_verdict"] = verdict_from_status(str(cnsa2_finding.get("status", "unknown")))
-            result["cnsa2_detail"] = clean_finding_detail(str(cnsa2_finding.get("detail") or ""))
+            result["cnsa2_detail"] = clean_finding_detail(raw_cnsa_detail)
             result["cnsa2_key_exchange"] = str(
                 cnsa2_evidence.get("mlkem1024_key_exchange")
                 or cnsa2_evidence.get("key_exchange")
                 or ""
             )
+            cnsa_lower = raw_cnsa_detail.lower()
+            rejected_tokens = (
+                "fatal alert",
+                "handshake failure",
+                "insufficientsecurity",
+                "insufficient_security",
+                "unexpected message",
+                "unexpectedmessage",
+                "no supported named groups",
+                "ml-kem-1024 handshake",
+            )
+            if (
+                result["cnsa2_verdict"] == "unknown"
+                and result.get("verdict") in ("ready", "not_ready", "partial")
+                and "MLKEM1024" not in str(result.get("key_exchange") or "").upper()
+                and any(token in cnsa_lower for token in rejected_tokens)
+            ):
+                result["cnsa2_verdict"] = "not_ready"
+                result["cnsa2_detail"] = (
+                    result["cnsa2_detail"]
+                    + "; a pure ML-KEM-1024-only handshake was rejected by the server"
+                )
     elif case.get("harness") == "client-tls":
         result["cnsa2_verdict"] = "not_measured"
         result["cnsa2_detail"] = "Client-side CNSA 2.0 (pure ML-KEM-1024) is not measured by this harness."
@@ -660,7 +686,7 @@ def tls_library_display(result: dict[str, Any] | None) -> str:
     version = str(result.get("tls_version") or "").strip()
     version = re.sub(r"\s*\(Library:.*$", "", version)
     version = re.sub(
-        r"\bOpenSSL\s+(\d+(?:\.\d+)+)\s+\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4}",
+        r"\bOpenSSL\s+(\d+(?:\.\d+)*[a-z]?)\s+\d{1,2}\s+[A-Z][a-z]{2}\s+\d{4}",
         r"OpenSSL \1",
         version,
     )
@@ -678,7 +704,7 @@ def tls_library_version(result: dict[str, Any] | None) -> str:
     display = tls_library_display(result).strip()
     library = str(result.get("tls_library") or "").strip()
     if display and library and display.lower().startswith(library.lower()):
-        return display[len(library):].strip() or display
+        return display[len(library):].strip(" _-") or display
     return display
 
 

@@ -246,6 +246,10 @@
         },
         "tls_library_version": {
           "type": "string"
+        },
+        "runtime_version": {
+          "type": "string",
+          "description": "Optional runtime version read from the artifact (for example the Erlang/OTP release used by RabbitMQ)."
         }
       }
     }

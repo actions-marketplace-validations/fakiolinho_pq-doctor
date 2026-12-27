@@ -87,7 +87,13 @@
   function parseInput(text, products) {
     const wanted = new Map();
     const unmatched = new Map();
-    const add = (productId, versionToken, label) => {
+    const unknownImages = new Map();
+    const noteUnknownImage = (ref) => {
+      const clean = String(ref || "").trim();
+      if (!clean || clean === "scratch") return;
+      if (!unknownImages.has(clean)) unknownImages.set(clean, true);
+    };
+    const add = (productId, versionToken, label, assumed = false) => {
       const product = products.find((p) => p.id === productId);
       if (!product) return false;
       const hasToken = versionToken !== null && versionToken !== undefined && String(versionToken).trim() !== "";
@@ -104,7 +110,8 @@
         return false;
       }
       const key = product.id + "/" + version.version;
-      if (!wanted.has(key)) wanted.set(key, { product, version });
+      if (!wanted.has(key)) wanted.set(key, { product, version, assumed: Boolean(assumed) });
+      else if (!assumed) wanted.get(key).assumed = false;
       return true;
     };
 
@@ -220,12 +227,26 @@
         const repo = lastColon > ref.lastIndexOf("/") ? ref.slice(0, lastColon) : ref;
         const tag = lastColon > ref.lastIndexOf("/") ? ref.slice(lastColon + 1) : "";
         const pid = productForImage(repo, products);
-        if (pid) add(pid, tag || null, ref);
+        if (pid) add(pid, tag || null, ref, !tag);
+        else noteUnknownImage(ref);
+        continue;
+      }
+      const imageField = line.match(/^(?:-\s*)?image\s*:\s*["']?([^\s"']+)["']?/i);
+      if (imageField) {
+        const ref = imageField[1];
+        const lastColon = ref.lastIndexOf(":");
+        const repo = lastColon > ref.lastIndexOf("/") ? ref.slice(0, lastColon) : ref;
+        const tag = lastColon > ref.lastIndexOf("/") ? ref.slice(lastColon + 1) : "";
+        const pid = productForImage(repo, products);
+        if (pid) add(pid, tag || null, ref, !tag);
+        else noteUnknownImage(ref);
         continue;
       }
       const imageLine = line.match(/^(?:image\s*:\s*)?["']?([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9][A-Za-z0-9._-]*)["']?$/i);
-      if (imageLine && productForImage(imageLine[1], products)) {
-        add(productForImage(imageLine[1], products), imageLine[2], line);
+      if (imageLine) {
+        const pid = productForImage(imageLine[1], products);
+        if (pid) add(pid, imageLine[2], line);
+        else noteUnknownImage(line);
         continue;
       }
       scanRefs(line);
@@ -237,7 +258,12 @@
         if (m) add(product.id, m[1]);
       }
     }
-    return { matches: [...wanted.values()], jsonParsed, unmatched: [...unmatched.values()] };
+    return {
+      matches: [...wanted.values()],
+      jsonParsed,
+      unmatched: [...unmatched.values()],
+      unknownImages: [...unknownImages.keys()],
+    };
   }
 
   function render(data, state) {
@@ -245,25 +271,33 @@
     const status = document.getElementById("stack-status");
     const rows = state.matches;
     const unmatched = state.unmatched || [];
+    const unknownImages = state.unknownImages || [];
+    const unknownHtml = unknownImages.length
+      ? '<p class="small muted">Not in the index or not measured: ' +
+        unknownImages.map((ref) => '<code>' + esc(ref) + '</code>').join(", ") + '.</p>'
+      : '';
     if (!rows.length) {
-      status.textContent = state.jsonParsed
+      status.textContent = (state.jsonParsed
         ? "No matching products were found in that report. Nothing was uploaded."
-        : "No matching product versions were found. Try a Dockerfile FROM line or product/version lines. Nothing was uploaded.";
-      results.innerHTML = "";
+        : "No matching product versions were found. Try a Dockerfile FROM line or product/version lines. Nothing was uploaded.")
+        + (unknownImages.length ? " " + unknownImages.length + " image(s) are not in the index." : "");
+      results.innerHTML = unknownHtml;
       return;
     }
     const counts = { ready: 0, after_config: 0, not_ready: 0, unknown: 0 };
-    const body = rows.map(({ product, version }) => {
+    const body = rows.map(({ product, version, assumed }) => {
       const v = version || product.versions[0];
       counts[v.state] = (counts[v.state] || 0) + 1;
       const evidence = v.variants && v.variants.find((c) => c.evidence_url);
       const link = evidence ? evidence.evidence_url : v.url;
+      const assumedNote = assumed ? ' <span class="small muted">assumed latest (no tag)</span>' : '';
       return '<tr><td><strong>' + esc(product.name) + '</strong></td><td><code>' + esc(v.version) +
-        '</code></td><td><span class="stack-state state-' + esc(v.state) + '">' + SYMBOL[v.state] + ' ' +
+        '</code>' + assumedNote + '</td><td><span class="stack-state state-' + esc(v.state) + '">' + SYMBOL[v.state] + ' ' +
         STATUS_LABEL[v.state] + '</span></td><td><code>' + esc(v.key_exchange || "n/a") +
         '</code></td><td><a href="' + esc(link) + '">Evidence</a></td></tr>';
     }).join("");
-    status.textContent = rows.length + " matching product version(s). Parsed locally in your browser; nothing was uploaded.";
+    status.textContent = rows.length + " matching product version(s). Parsed locally in your browser; nothing was uploaded."
+      + (unknownImages.length ? " " + unknownImages.length + " image(s) are not in the index." : "");
     results.innerHTML =
       '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Version</th><th>State</th><th>Key exchange</th><th>Evidence</th></tr></thead><tbody>' +
       body + '</tbody></table></div>' +
@@ -272,7 +306,8 @@
       (unmatched.length
         ? '<p class="small muted">Mentioned but not measured in the index: ' +
           unmatched.map((u) => esc(u.product.name + " " + u.token)).join(", ") + '.</p>'
-        : "");
+        : "") +
+      unknownHtml;
   }
 
   async function main() {

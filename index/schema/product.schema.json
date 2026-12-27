@@ -151,6 +151,11 @@
       "type": "string",
       "minLength": 1,
       "description": "One-line statement of whether the runtime follows the base image's OpenSSL or uses its own TLS stack."
+    },
+    "runtime_probe": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional command run inside the measured artifact to read the runtime version (for example Erlang/OTP on RabbitMQ)."
     }
   },
   "$defs": {

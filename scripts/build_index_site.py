@@ -1063,6 +1063,7 @@ def render_case_evidence(
         ),
         ("Platform", platform),
         ("Image variant", str(result.get("variant") or lib.case_variant(case))),
+        *(([("Runtime version", str(result.get("runtime_version")))]) if result.get("runtime_version") else []),
         ("Digest", digest or "n/a"),
         ("Evidence level", str(result.get("evidence_level") or "n/a")),
         ("Finding id", str(result.get("finding_id") or "n/a")),
@@ -1962,6 +1963,7 @@ def render_version(
     else:
         tested_fact = esc(fmt_datetime(last_tested)) if last_tested else "Untested"
     base_os = unique_result_values(version_results, lambda r: r.get("base_os"))
+    runtime_display = unique_result_values(version_results, lambda r: r.get("runtime_version"))
     tls_display = unique_result_values(version_results, lib.tls_library_display)
     after_config = after_configuration_label(product, version, info, version_results, results)
     ssh_product = is_ssh_product(product, cases)
@@ -2009,7 +2011,12 @@ def render_version(
         '<dl class="fact-grid">'
         f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
         f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
-        f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
+        + (
+            f'<div class="fact"><dt>Runtime</dt><dd>{esc(runtime_display)}</dd></div>'
+            if runtime_display != "n/a"
+            else ""
+        )
+        + f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
         f'<div class="fact"><dt>{esc(stack_label)}</dt><dd>{esc(tls_display)}</dd></div>'
         f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or ("none offered" if info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))}</dd></div>'
         f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
@@ -3313,12 +3320,8 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
     examples = (
         "# JSON API\n"
         "curl -fsSL https://postquantumindex.org/data/v1/index.json | jq '.products[] | select(.id == \"nginx\")'\n\n"
-        "# Python package (from packages/pypi)\n"
-        "from pq_index_data import get\n"
-        "print(get(\"nginx\", \"1.31\"))\n\n"
-        "# npm package (from packages/npm)\n"
-        "const data = require(\"postquantumindex-data\");\n"
-        "console.log(data.products.find(p => p.id === \"python\"));"
+        "# Then fetch the exact version record\n"
+        "curl -fsSL https://postquantumindex.org/data/v1/index.json | jq '.products[] | select(.id == \"nginx\") | .versions[0]'"
     )
     embed_snippet = (
         "<iframe src=\"https://postquantumindex.org/embed/nginx/\"\n"
@@ -3328,7 +3331,7 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
     return (
         '<div class="eyebrow">Build on the index</div>'
         '<h1>Data other tools can consume</h1>'
-        '<p class="lede">The compact verdict dataset is published at a stable, versioned URL and reshaped for an embed, npm, PyPI and a browser-only stack checker.</p>'
+        '<p class="lede">The compact verdict dataset is published at a stable, versioned URL and reshaped for an embed and a browser-only stack checker.</p>'
         '<h2>Versioned JSON API</h2>'
         '<p><a href="/data/v1/index.json"><code>https://postquantumindex.org/data/v1/index.json</code></a> '
         '(<a href="/data/v1/schema.json">JSON Schema</a>). Schema <code>postquantumindex.verdicts</code> version <code>1.0</code>. '
@@ -3337,11 +3340,9 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
         + '<h2>Embed one product</h2>'
         '<p>Iframe any product grid, or link directly to the page. Nothing needs an API key.</p>'
         + code_block(embed_snippet, copy_id="embed-iframe", language="html")
-        + '<h2>Packages</h2>'
-        '<p>Version <code>1.0.0</code> package sources are in the repository under <code>packages/npm</code> '
-        '(<code>postquantumindex-data</code>) and <code>packages/pypi</code> (<code>postquantumindex-data</code>). '
-        'Both ship only the compact JSON above. The repository also includes <code>scripts/build_packages.py</code> '
-        'to rebuild them from a fresh dataset.</p>'
+        + '<h2>Package sources (not published)</h2>'
+        '<p>Package source drafts are in the repository under <code>packages/npm</code> and <code>packages/pypi</code> '
+        'for local use, but neither package is published to npm or PyPI yet. Use the versioned JSON API or the signed snapshot.</p>'
         '<h2>Three examples</h2>'
         '<ul>'
         '<li><a href="/data/#signed">Verify the signed snapshot</a> and load <code>/data/v1/index.json</code> in a CI check.</li>'
@@ -3528,7 +3529,7 @@ def render_llms_txt(
         f"- [pqstatus cross-check]({base}reports/pqstatus-cross-check/): independent comparison dataset",
         f"- [Verified reports dataset]({base}data/reports.json): report metadata and Markdown bodies",
         f"- [Remote MCP endpoint]({base}mcp): JSON-RPC 2.0 tools for agents (Streamable HTTP, no API key)",
-        f"- [Build on this data]({base}developers/#mcp): embed, npm/PyPI package sources, MCP and CLI examples",
+        f"- [Build on this data]({base}developers/#mcp): JSON API, embed, MCP and CLI examples",
         "",
         "## Products",
         "",
@@ -3785,7 +3786,7 @@ def main() -> int:
     write_file(SITE / "requests" / "index.html", render_requests(products, base))
     write_file(SITE / "developers" / "index.html", shell(
         title="Build on this data",
-        description="Versioned JSON API, embeddable grids, npm/PyPI packages and a browser-only stack checker for the Post-Quantum Index.",
+        description="Versioned JSON API, embeddable grids and a browser-only stack checker for the Post-Quantum Index.",
         products=products, active="developers",
         breadcrumbs=[("Overview", "/"), ("Build on data", None)],
         body=render_developers_page(products, base), canonical=f"{base}developers/", site_base=base,

@@ -13,5 +13,5 @@ pq-doctor index postgresql 19 --source ./index.json
 local copy of the v1 JSON. The query contacts only the index host and is listed in the contact line
 like every other target. Use `--plan` to see the read or contact before it happens.
 
-The data is also available as `/data/v1/index.json` and through the `postquantumindex-data` npm and
-PyPI package sources.
+The data is also available as `/data/v1/index.json`. Package source drafts under `packages/npm` and
+`packages/pypi` exist in the repository but are not published to npm or PyPI yet.

@@ -12,7 +12,8 @@ version_command: rabbitmqctl version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official RabbitMQ {version} Docker image
-cause: RabbitMQ's TLS comes from Erlang/OTP and the OpenSSL crypto library in its base image. Check yours with `rabbitmqctl version` and `openssl version`.
+cause: RabbitMQ's TLS comes from Erlang/OTP and the OpenSSL crypto library in its base image; the measured 4.3 image runs OTP 27 on OpenSSL 3.5.10 and still negotiates classical X25519, while 4.4 runs OTP
+  29 on OpenSSL 3.5.10 and negotiates X25519MLKEM768. Check yours with `rabbitmqctl version`, the Erlang/OTP release and `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version
 cases:
@@ -36,3 +37,4 @@ asserted: []
 usage:
   source: dockerhub
   repository: library/rabbitmq
+runtime_probe: erl -noshell -eval 'io:format("OTP ~s~n", [erlang:system_info(otp_release)]), halt().'

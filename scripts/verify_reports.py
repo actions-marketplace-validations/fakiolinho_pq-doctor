@@ -490,7 +490,7 @@ def verify_runtimes(tls_server: Path, tls_ca: Path, root: Path) -> None:
         docker("network", "rm", "-f", network, check=False)
     write_evidence(
         "stale-runtime-images-without-mlkem",
-        "The measured old runtime images are not PQ ready because the pinned images carry old OpenSSL stacks on old bases; each runtime works against a classical-only server and fails against a hybrid-only server.",
+        "The measured old runtime images are not PQ ready because the measured runtime or its base carries an old OpenSSL build without ML-KEM. Node 23 bundles OpenSSL 3.0.16 on a ready Alpine 3.22 base; Python 3.8, PHP 8.0 and Ruby 3.1 use stale OpenSSL bases. Each runtime works against a classical-only server and fails against a hybrid-only server.",
         "Original container metadata plus each runtime's own HTTPS client against OpenSSL 3.6.1 servers restricted to one group",
         ["python/3.8/client/default/debian-slim", "node/23/client/default/alpine", "php/8.0/client/default/debian-cli", "ruby/3.1/client/default/debian"],
         checks,

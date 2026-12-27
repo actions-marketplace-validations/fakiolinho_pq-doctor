@@ -68,7 +68,7 @@ cause: 'Java negotiates TLS groups through the JDK''s SunJSSE provider and `jdk.
   while Java 26 26.0.2.1 does not and Kafka''s bundled OpenJDK 25.0.4.1 does not. Check yours with `java -version` and your JDK''s named-group settings.'
 tls_stack_kind: Uses its own TLS stack (JDK SunJSSE)
 tls_library: SunJSSE
-tls_probe: java -version 2>&1 | head -1
+tls_probe: java -version 2>&1 | sed -n 's/.*version "\([^"]*\)".*/\1/p' | head -1
 lts_versions:
 - '25'
 - '21'
