@@ -316,6 +316,32 @@
         }
       }
     },
+    "etcd": {
+      "source": "https://endoflife.date/api/etcd.json",
+      "cycles": {
+        "3.5": {
+          "cycle": "3.5",
+          "eol": "2027-07-08",
+          "support": null,
+          "lts": false,
+          "latest": "3.5.37"
+        },
+        "3.6": {
+          "cycle": "3.6",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "3.6.18"
+        },
+        "3.7": {
+          "cycle": "3.7",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "3.7.5"
+        }
+      }
+    },
     "fedora": {
       "source": "https://endoflife.date/api/fedora.json",
       "cycles": {
