@@ -186,7 +186,6 @@ def verify_policy(tls_server: Path) -> None:
         ("Amazon Linux 2023", "docker.io/amazonlinux:2023", True),
         ("CentOS Stream 9", "quay.io/centos/centos:stream9", False),
         ("Rocky Linux 9", "docker.io/rockylinux/rockylinux:9", False),
-        ("MySQL 9.7 on Oracle Linux 9", "docker.io/library/mysql:9.7", False),
         ("Red Hat UBI 9", "registry.access.redhat.com/ubi9/ubi:latest", False),
     ]
     for label, image, needs_scripts in subjects:
@@ -256,16 +255,15 @@ def verify_policy(tls_server: Path) -> None:
             cleanup(fix_name)
     write_evidence(
         "default-crypto-policy-blocks-mlkem",
-        "Amazon Linux 2023, CentOS Stream 9, Rocky Linux 9 and the MySQL 9.7 Oracle Linux 9 image ship an OpenSSL that supports X25519MLKEM768, but their default crypto policy does not offer it; update-crypto-policies --set DEFAULT:PQ enables it.",
+        "Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 ship an OpenSSL that supports X25519MLKEM768, but their default crypto policy does not offer it; update-crypto-policies --set DEFAULT:PQ enables it.",
         "OpenSSL 3.6.1 s_client/s_server against each distribution's own OpenSSL",
         [
             "amazon-linux/2023/server/default/test-image",
             "centos-stream/9/server/default/test-image",
             "rocky-linux/9/server/default/test-image",
-            "mysql/9.7/server/default/oraclelinux",
         ],
         checks,
-        "Verified on the pinned container images above and one temporary EC2 AL2023 instance (AMI ami-03bb220679d2049ac) with OpenSSL 3.6.1 as independent client/server. For MySQL 9.7 the OpenSSL s_server came from the same image; the MySQL server process itself was measured separately in the index. Other images, regions or policy profiles were not tested.",
+        "Verified on the pinned container images above and one temporary EC2 AL2023 instance (AMI ami-03bb220679d2049ac) with OpenSSL 3.6.1 as independent client/server. Other images, regions or policy profiles were not tested.",
     )
 
 

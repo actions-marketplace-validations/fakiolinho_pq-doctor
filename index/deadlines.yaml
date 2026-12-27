@@ -94,7 +94,7 @@ deadlines:
   what: 'Recommended milestone: complete PQC transition for high-risk use cases and stop using quantum-vulnerable public-key
     mechanisms stand-alone for high-risk use cases. High-risk includes confidentiality needing protection for 10 years or
     more.'
-  when: '2030-12-31'
+  when: End of 2030
   sectors:
   - all
   source_label: EU Coordinated Implementation Roadmap for PQC (Part 1, v1.1, June 2025)
@@ -103,7 +103,7 @@ deadlines:
 - who: EU Member States (EU PQC roadmap)
   what: 'Recommended milestone: complete PQC transition for medium-risk use cases and stop using quantum-vulnerable public-key
     mechanisms stand-alone for medium-risk use cases.'
-  when: '2035-12-31'
+  when: End of 2035
   sectors:
   - all
   source_label: EU Coordinated Implementation Roadmap for PQC (Part 1, v1.1, June 2025)
@@ -112,7 +112,7 @@ deadlines:
 - who: UK organisations (NCSC)
   what: Complete discovery and assessment, create an initial migration plan, identify highest-priority activities and supplier
     dependencies, and communicate needs to suppliers.
-  when: '2028-12-31'
+  when: By 2028
   sectors:
   - all
   source_label: UK NCSC, Timelines for migration to post-quantum cryptography
@@ -121,7 +121,7 @@ deadlines:
 - who: UK organisations (NCSC)
   what: Complete highest-priority migration activities to protect the most critical assets and refine the plan for full migration
     by 2035.
-  when: '2031-12-31'
+  when: By 2031
   sectors:
   - all
   source_label: UK NCSC, Timelines for migration to post-quantum cryptography
@@ -129,7 +129,7 @@ deadlines:
   checked_at: '2026-12-27'
 - who: UK organisations (NCSC)
   what: Complete migration to PQC for all systems, services and products.
-  when: '2035-12-31'
+  when: By 2035
   sectors:
   - all
   source_label: UK NCSC, Timelines for migration to post-quantum cryptography
@@ -138,7 +138,7 @@ deadlines:
 - who: UK FCA-regulated financial firms
   what: FCA expects firms to follow the NCSC milestones (2028 migration plan, 2031 high-priority migration, 2035 all systems)
     and to understand cryptography in use, set risk-based objectives and test plans.
-  when: 2028-12-31 / 2031-12-31 / 2035-12-31
+  when: By 2028 / by 2031 / by 2035
   sectors:
   - financial-services
   source_label: FCA blog, Act now to be resilient in the quantum future (Nov 4, 2026)
@@ -147,7 +147,7 @@ deadlines:
 - who: G7 Cyber Expert Group (financial sector)
   what: 'Non-binding financial-sector roadmap: suggests prioritising the most critical systems in 2030-2032 and points to
     2035 for the overall transition to quantum-resistant cryptography.'
-  when: 2030-2032 (critical systems) / 2035-12-31 (overall)
+  when: 2030-2032 (critical systems suggested) / by 2035 (overall target)
   sectors:
   - financial-services
   source_label: G7 Cyber Expert Group Statement on Advancing a Coordinated Roadmap for PQC in the Financial Sector (Jan 2026)
@@ -156,7 +156,7 @@ deadlines:
 - who: Australian organisations (ASD / ACSC)
   what: 'Recommended milestone: have a refined PQC transition plan accounting for security goals, risk tolerances, dependencies
     and data value.'
-  when: '2026-12-31'
+  when: By 2026
   sectors:
   - all
   source_label: ASD, Planning for post-quantum cryptography
@@ -164,7 +164,7 @@ deadlines:
   checked_at: '2026-12-27'
 - who: Australian organisations (ASD / ACSC)
   what: 'Recommended milestone: commence the PQC transition starting with critical systems and long-lived sensitive data.'
-  when: '2028-12-31'
+  when: By 2028
   sectors:
   - all
   source_label: ASD, Planning for post-quantum cryptography
@@ -173,7 +173,7 @@ deadlines:
 - who: Australian organisations (ASD / ACSC)
   what: 'Recommended milestone: complete the PQC transition and cease use of traditional asymmetric cryptography (RSA, DH,
     ECDH, ECDSA).'
-  when: '2030-12-31'
+  when: By 2030
   sectors:
   - all
   source_label: ASD, Planning for post-quantum cryptography
@@ -190,7 +190,7 @@ deadlines:
   checked_at: '2026-12-27'
 - who: Government of Canada federal departments
   what: Complete PQC migration of high-priority systems (quantum-vulnerable algorithms disabled, isolated or tunnelled).
-  when: '2031-12-31'
+  when: By 2031
   sectors:
   - government
   source_label: CCCS ITSM.40.001, Roadmap for the migration to PQC for the Government of Canada (June 2025)
@@ -198,7 +198,7 @@ deadlines:
   checked_at: '2026-12-27'
 - who: Government of Canada federal departments
   what: Complete PQC migration of remaining systems.
-  when: '2035-12-31'
+  when: By 2035
   sectors:
   - government
   source_label: CCCS ITSM.40.001, Roadmap for the migration to PQC for the Government of Canada (June 2025)
@@ -218,7 +218,7 @@ deadlines:
 - who: Microsoft (industry target)
   what: 'Corporate target, not a regulatory requirement: transition critical products and services to hybrid cryptography
     (classical plus PQC) by this date, accelerated from 2029.'
-  when: '2027-12-31'
+  when: End of 2027
   sectors:
   - all
   source_label: Microsoft Security Blog, Accelerating the transition to stronger cryptography (Dec 18, 2026)

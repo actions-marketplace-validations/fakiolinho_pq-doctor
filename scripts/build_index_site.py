@@ -981,6 +981,8 @@ def render_case_evidence(
     evidence = (finding or {}).get("evidence") or {}
     cnsa_override = case.get("config") == "cnsa2" and result.get("cnsa2_verdict") == "ready"
     raw_detail = result.get("detail") if cnsa_override else ((finding or {}).get("detail") or result.get("detail") or "")
+    if case.get("config") != "default":
+        raw_detail = re.sub(r"\s+by default(?=\s*\(tested\)|\s*$)", " under the documented configuration", str(raw_detail or ""))
     detail = lib.clean_finding_detail(raw_detail)
     verdict = result.get("verdict")
     layer = (finding or {}).get("layer") or product["name"]
@@ -1046,7 +1048,12 @@ def render_case_evidence(
     facts = [
         ("Measured artifact", artifact),
         ("Base OS", base_os or "n/a"),
-        ("SSH implementation" if is_ssh_product(product, [case]) else "TLS library", tls_display),
+        (
+            "SSH implementation"
+            if is_ssh_product(product, [case])
+            else ("VPN implementation" if str(product.get("category") or "") == "vpn" else "TLS library"),
+            tls_display,
+        ),
         ("Key exchange", key_exchange or "n/a"),
         ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
         ("Handshake signature", f"{signature or 'n/a'} (not part of verdict)"),
@@ -1202,13 +1209,20 @@ def grid_note_info(product, version, state, result):
             return ("supported, policy off", "The TLS library supports ML-KEM, but the default system crypto policy does not offer it.")
         tls = lib.tls_library_display(result) or str(product.get("tls_library") or "The measured TLS library")
         if "accepts" in detail and "chose" in detail:
+            kex = result.get("key_exchange") or "a classical group"
             return (
-                "supports ML-KEM, prefers classical by default",
-                f"{tls} accepts a hybrid ML-KEM group but the product selects {result.get('key_exchange') or 'a classical group'} when both are offered.",
+                f"{product['name']} accepts ML-KEM but prefers {kex}",
+                f"{tls} accepts a hybrid ML-KEM group but {product['name']} selects {kex} when both are offered.",
             )
+        if result_library_lacks_mlkem(product, result):
+            return (
+                f"{tls} does not offer an ML-KEM group",
+                f"{tls} in the measured artifact does not offer an X25519MLKEM768 group.",
+            )
+        kex = result.get("key_exchange") or "a classical group"
         return (
-            f"{tls} does not offer an ML-KEM group",
-            f"{tls} in the measured artifact does not offer an X25519MLKEM768 group by default.",
+            f"{product['name']} selects {kex} by default",
+            f"{tls} supports ML-KEM, but {product['name']} selects {kex} in its default configuration.",
         )
     return ("", "")
 
@@ -1434,6 +1448,8 @@ def after_configuration_label(
         return "PQ ready after configuration"
     if headline == lib.HEADLINE_NOT_READY:
         if version_results and all(result_library_lacks_mlkem(product, r) for r in version_results):
+            if product.get("id") == "dotnet" or str(product.get("tls_stack_kind") or "").lower().startswith("follows the base image"):
+                return "No setting helps, use a base image with OpenSSL 3.5 or newer"
             upgrade = next_ready_version(product, version, results)
             return f"No setting helps, upgrade to {upgrade}" if upgrade else "No setting helps, upgrade to a newer release"
         return "None tested"
@@ -1474,6 +1490,15 @@ def version_sentence(product: dict[str, Any], version: str, results: dict[str, d
     )
     if headline == lib.HEADLINE_READY_DEFAULT:
         if is_ssh_product(product) and "sntrup" in str(info.get("key_exchange") or "").lower():
+            offered_mlkem = ""
+            for case in lib.cases_for_version(product, version):
+                result = results.get(lib.case_key(product, case)) or {}
+                candidate = str(result.get("fips_key_exchange") or "")
+                if candidate.lower().startswith("mlkem"):
+                    offered_mlkem = candidate
+                    break
+            if offered_mlkem:
+                return f"{label} negotiates post-quantum SSH key exchange by default using sntrup761 first, not ML-KEM; it also offers {offered_mlkem}."
             return f"{label} negotiates post-quantum SSH key exchange by default using sntrup761, not ML-KEM."
         return f"{label} negotiates post-quantum key exchange by default."
     if headline == lib.HEADLINE_READY_CONFIG:
@@ -1729,7 +1754,7 @@ def render_product_feed(
         first = version_results[0]
         contributions = [
             f"Base OS: {first.get('base_os') or 'n/a'}",
-            f"{'SSH implementation' if is_ssh_product(product, cases) else 'TLS library'}: {lib.tls_library_display(first)}",
+            f"{'SSH implementation' if is_ssh_product(product, cases) else ('VPN implementation' if str(product.get('category') or '') == 'vpn' else 'TLS library')}: {lib.tls_library_display(first)}",
             f"Key exchange: {info.get('key_exchange') or 'n/a'}",
             f"Evidence: {first.get('evidence_level') or 'n/a'}",
             f"Tested as: {exact or version}",
@@ -1925,6 +1950,12 @@ def render_version(
     version_results = [
         result for result in (results.get(lib.case_key(product, c)) for c in cases) if result
     ]
+    measured_versions = []
+    for result in version_results:
+        ver = str(result.get("pq_doctor_version") or "").strip()
+        if ver and ver not in measured_versions:
+            measured_versions.append(ver)
+    checked_version = " / ".join(measured_versions) if measured_versions else pq_version
     last_tested = info.get("last_tested")
     if last_tested and any(lib.is_stale(r, stale_days, now) for r in version_results):
         tested_fact = f'<span class="pq-stale">last tested {fmt_datetime(last_tested)}</span>'
@@ -1934,12 +1965,17 @@ def render_version(
     tls_display = unique_result_values(version_results, lib.tls_library_display)
     after_config = after_configuration_label(product, version, info, version_results, results)
     ssh_product = is_ssh_product(product, cases)
-    stack_label = "SSH implementation" if ssh_product else "TLS library"
-    scope_text = (
-        "SSH key exchange only. Host-key signatures remain classical and are not counted."
-        if ssh_product
-        else "TLS key exchange only. Certificate signatures remain classical and are not counted."
-    )
+    vpn_product = str(product.get("category") or "") == "vpn"
+    wireguard_product = vpn_product and str(product.get("tls_library") or "").lower() == "wireguard"
+    stack_label = "SSH implementation" if ssh_product else ("VPN implementation" if vpn_product else "TLS library")
+    if ssh_product:
+        scope_text = "SSH key exchange only. Host-key signatures remain classical and are not counted."
+    elif wireguard_product:
+        scope_text = "WireGuard handshake key exchange only. WireGuard does not use certificates."
+    elif vpn_product:
+        scope_text = "IKEv2 key exchange only. Authentication and certificates are not counted."
+    else:
+        scope_text = "TLS key exchange only. Certificate signatures remain classical and are not counted."
     latest_display = (
         f"{version} (snapshot {last_tested.strftime('%Y-%m-%d')})"
         if version == "rolling" and last_tested
@@ -1993,7 +2029,7 @@ def render_version(
             if fips
             else ""
         )
-        + f'<p class="checked-line">Checked with pq-doctor {esc(pq_version)}</p>'
+        + f'<p class="checked-line">Checked with pq-doctor {esc(checked_version)}</p>'
         "</div>",
     ]
     if version_results:
@@ -2435,12 +2471,25 @@ def render_summary(
     parts.append('<div class="eyebrow">For decision makers</div>')
     parts.append("<h1>Post-Quantum Index: summary</h1>")
     parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong> (TLS, SSH and VPN key exchange). The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
+    case_counts = {"ready": 0, "partial": 0, "not_ready": 0, "unknown": 0}
+    for result in results.values():
+        verdict = str(result.get("verdict") or "unknown")
+        case_counts[verdict] = case_counts.get(verdict, 0) + 1
+    case_total = sum(case_counts.values())
     parts.append(
         '<div class="stats-grid">'
-        f'<div class="stat-card"><div class="stat-value">{totals["ready_default"]}</div><div class="stat-label">PQ ready by default</div></div>'
-        f'<div class="stat-card"><div class="stat-value">{totals["ready_config"]}</div><div class="stat-label">PQ ready after configuration</div></div>'
-        f'<div class="stat-card"><div class="stat-value">{totals["not_ready"]}</div><div class="stat-label">Not PQ ready</div></div>'
+        f'<div class="stat-card"><div class="stat-value">{totals["ready_default"]}</div><div class="stat-label">Products ready by default (latest version)</div></div>'
+        f'<div class="stat-card"><div class="stat-value">{totals["ready_config"]}</div><div class="stat-label">Products ready after configuration (latest version)</div></div>'
+        f'<div class="stat-card"><div class="stat-value">{totals["not_ready"]}</div><div class="stat-label">Products not ready (latest version)</div></div>'
         "</div>"
+    )
+    parts.append(
+        '<div class="callout"><strong>Latest version vs all measured cases:</strong> '
+        f'The cards above count one latest version for each of the {len(products)} products. '
+        f'Across all {case_total} measured cases (every measured version, configuration and image variant), '
+        f'<strong>{case_counts.get("ready", 0)}</strong> are PQ ready, <strong>{case_counts.get("partial", 0)}</strong> partly ready, '
+        f'<strong>{case_counts.get("not_ready", 0)}</strong> not ready and <strong>{case_counts.get("unknown", 0)}</strong> could not be judged. '
+        'Use the case counts when judging the installed base rather than the product headline.</div>'
     )
     parts.append('<h2>Readiness by category</h2><div class="table-wrap"><table><thead><tr>'
                  '<th>Category</th><th>PQ ready by default</th><th>PQ ready after configuration</th><th>Not PQ ready</th></tr></thead><tbody>')
@@ -2602,41 +2651,60 @@ def render_sector_page(
     products: list[dict[str, Any]],
     results: dict[str, dict[str, Any]],
     site_base: str,
+    typical_versions: dict[str, str] | None = None,
 ) -> str:
     by_id = {p["id"]: p for p in products}
     product_ids = [str(x) for x in info.get("products") or []]
     table_ids = [pid for pid in product_ids if pid in by_id]
     counts = {"ready_default": 0, "ready_config": 0, "not_ready": 0, "untested": 0}
     rows_html: list[str] = []
+    typical_versions = typical_versions or {}
     for pid in table_ids:
         product = by_id[pid]
-        info_p = lib.product_status_summary(product, results)
+        versions = lib.product_versions(product)
+        preferred = str(typical_versions.get(pid) or "")
+        if not preferred or preferred not in versions:
+            lts = [str(v) for v in (product.get("lts_versions") or []) if str(v) in versions]
+            if lts:
+                preferred = sorted(lts, key=lib.version_sort_key)[-1]
+            else:
+                preferred = lib.latest_version(product) or ""
+        version = preferred or (lib.latest_version(product) or "")
+        info_p = lib.headline_for_version(product, version, results) if version else {"headline": lib.HEADLINE_UNTESTED}
         headline = info_p.get("headline", lib.HEADLINE_UNTESTED)
         key = "ready_default" if headline == lib.HEADLINE_READY_DEFAULT else "ready_config" if headline == lib.HEADLINE_READY_CONFIG else "not_ready" if headline == lib.HEADLINE_NOT_READY else "untested"
         counts[key] += 1
-        version = info_p.get("latest_version") or ""
         kex = str(info_p.get("key_exchange") or "")
+        lts_mark = lts_badge() if version and lib.is_lts(product, version) else ""
+        version_html = f'{esc(version_rolling_label(product, version, results) if version else "n/a")}{lts_mark}'
+        product_url = version_url(product, version) if version else product_latest_url(product)
         rows_html.append(
-            f'<tr class="is-clickable"><td><a class="row-link" href="{esc(product_latest_url(product))}"><strong>{esc(product["name"])}</strong></a></td>'
-            f'<td>{esc(version_rolling_label(product, version, results) if version else "n/a")}</td>'
+            f'<tr class="is-clickable"><td><a class="row-link" href="{esc(product_url)}"><strong>{esc(product["name"])}</strong></a></td>'
+            f'<td>{version_html}</td>'
             f'<td>{headline_pill(headline)}</td>'
             f'<td>{f"<code>{esc(kex)}</code>" if kex else "<span class=muted>none</span>"}</td></tr>'
         )
     deadlines = load_deadlines_data().get("deadlines", [])
     applicable = [r for r in deadlines if "all" in (r.get("sectors") or []) or slug in (r.get("sectors") or [])]
     specific = [r for r in deadlines if slug in (r.get("sectors") or [])]
+    stack_names = ", ".join(by_id[pid]["name"] for pid in table_ids)
+    sector_note = str(info.get("sector_note") or "").strip()
     parts = [
         f'<div class="eyebrow">Sector view</div>',
         f"<h1>{esc(info.get('name', slug))}: measured post-quantum readiness</h1>",
         f'<p class="lede">{esc(info.get("summary", ""))}</p>',
-        f'<div class="callout"><strong>Typical stack:</strong> {esc(info.get("sector_note", ""))}</div>',
+        f'<div class="callout"><strong>Typical stack:</strong> {esc(stack_names)}.</div>',
+    ]
+    if sector_note:
+        parts.append(f'<div class="callout"><strong>Sector note:</strong> {esc(sector_note)}</div>')
+    parts += [
         '<div class="stats-grid">'
         f'<div class="stat-card"><div class="stat-value">{counts["ready_default"]}</div><div class="stat-label">PQ ready by default</div></div>'
         f'<div class="stat-card"><div class="stat-value">{counts["ready_config"]}</div><div class="stat-label">PQ ready after configuration</div></div>'
         f'<div class="stat-card"><div class="stat-value">{counts["not_ready"]}</div><div class="stat-label">Not PQ ready</div></div>'
         '</div>',
         '<h2 id="typical">Typical stack measured readiness</h2>',
-        '<p class="section-lead">Each row is the latest measured version of a product in the index. Click a product for every version, evidence and signed receipt.</p>',
+        '<p class="section-lead">Rows use an LTS version where the product defines one, otherwise a conservative supported line. LTS badges follow the product definition. Click a product version for evidence and signed receipt.</p>',
         '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Latest</th><th>Headline</th><th>Key exchange</th></tr></thead><tbody>'
         + "".join(rows_html) + "</tbody></table></div>",
         '<h2 id="deadlines">Deadlines that apply</h2>',
@@ -3010,11 +3078,10 @@ def plain_notice_text(markdown_text: str) -> str:
 def render_notices(products: list[dict[str, Any]], base: str) -> str:
     drafts = lib.load_notice_drafts()
     parts = [
-        '<div class="eyebrow">Security notices</div>',
-        '<h1>Prepared notices for security contacts</h1>',
-        '<p class="lede">Each verified finding has a plain-language notice draft for the affected product '
-        'security contacts. Records stay marked <strong>prepared</strong> until a maintainer sends them; '
-        'nothing on this page claims a notice was sent automatically.</p>',
+        '<div class="eyebrow">Notices</div>',
+        '<h1>Prepared notices for verified findings</h1>',
+        '<p class="lede">Five plain-language notices for products with a verified finding. Records stay marked '
+        '<strong>prepared</strong> until the maintainer sends them; nothing on this page claims a notice was sent.</p>',
     ]
     if not drafts:
         parts.append('<div class="empty-state">No notice drafts yet.</div>')
@@ -3043,7 +3110,7 @@ def render_notices(products: list[dict[str, Any]], base: str) -> str:
         )
     return shell(
         title="Notices",
-        description="Prepared security notices for verified Post-Quantum Index findings and their product security contacts.",
+        description="Prepared notices for verified Post-Quantum Index findings with real defects or configuration limits.",
         products=products,
         active="notices",
         breadcrumbs=[("Overview", "/"), ("Notices", None)],
@@ -3068,8 +3135,8 @@ def render_report(
         f'<span class="meta-chip">Verification: <strong>{esc(report["verification"])}</strong></span>'
         '</div>'
         + (
-            f'<div class="callout"><strong>Security notice:</strong> '
-            f'<a href="/notices/#{esc(report["slug"])}">prepared notice draft</a> for the affected product security contacts.</div>'
+            f'<div class="callout"><strong>Prepared notice:</strong> '
+            f'<a href="/notices/#{esc(report["slug"])}">notice draft</a> for the affected product.</div>'
             if any(d.get("report") == report["slug"] for d in lib.load_notice_drafts())
             else ""
         )
@@ -3233,7 +3300,7 @@ def render_embed_page(product: dict[str, Any], data_product: dict[str, Any], bas
         f"<meta name=\"robots\" content=\"noindex,follow\"><link rel=\"canonical\" href=\"{esc(base)}{esc(product['id'])}/\">"
         f"<title>{esc(title)}</title>{embed_state_css()}</head><body>"
         f'<p><strong><a href="{esc(base)}{esc(product["id"])}/" target="_blank" rel="noopener">{esc(product["name"])}</a></strong> '
-        f'<span class="meta">usage-weighted share: {data_product.get("usage", {}).get("shares", {}).get("ready", 0)}% ready</span></p>'
+        f'<span class="meta">{"usage-weighted share" if data_product.get("usage", {}).get("weighted") else "share of measured versions"}: {data_product.get("usage", {}).get("shares", {}).get("ready", 0)}% ready</span></p>'
         f'<table><thead><tr><th>Version</th>{header}</tr></thead><tbody>'
         + "".join(rows) + "</tbody></table>"
         '<p class="meta">✓ ready · ◐ after configuration · ✕ not ready · ? unknown · '
@@ -3341,8 +3408,12 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<p class="lede">Measured post-quantum key-exchange readiness for the software people actually deploy, '
         'with reproducible evidence behind every verdict.</p>'
         '<h2>Built by</h2>'
-        '<p><strong>HelloWorld PC</strong> builds and maintains the Post-Quantum Index and its measurement tooling. '
-        'The index is a long-running public research project: it reports measured facts, never vendor scores.</p>'
+        '<p>The Post-Quantum Index is maintained by <strong>Marios Fakiolas</strong> at '
+        '<a href="https://helloworldpc.com/" target="_blank" rel="noopener"><strong>HelloWorld PC</strong></a>, '
+        'which also builds the measurement tooling. The index is a long-running public research project: it reports measured facts, never vendor scores.</p>'
+        '<h2>Sponsorship</h2>'
+        '<p><strong>Hammer Control</strong> sponsors the Post-Quantum Index through the labelled sponsor slot. '
+        'The sponsor has no role in measurements, verdicts, product selection, rankings or editorial decisions.</p>'
         '<h2>How the data works</h2>'
         '<ul>'
         '<li><a href="/methodology/">Methodology</a>: how verdicts are measured, aged and disputed.</li>'
@@ -3444,7 +3515,7 @@ def render_llms_txt(
         f"- [Deadlines]({base}deadlines/): post-quantum deadlines with primary sources and dates checked",
         f"- [By sector]({base}sectors/): measured readiness of typical stacks for six sectors",
         f"- [Appliances]({base}appliances/): documented vendor statements shown apart from measured rows",
-        f"- [Notices]({base}notices/): prepared security notices for published findings",
+        f"- [Notices]({base}notices/): prepared notices for verified findings",
         f"- [Requests]({base}requests/): request and vote on products to measure",
         f"- [Check my stack]({base}stack/): browser-only Dockerfile, image list and pq-doctor JSON checker",
         "",
@@ -3576,7 +3647,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/schema/result.schema.json"><strong>Result schema</strong><span>JSON Schema for results</span></a>',
         '<a class="data-card" href="/data/usage.json"><strong>usage.json</strong><span>Per-version usage weights with sources and dates</span></a>',
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
-        '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared security notices and contacts</span></a>',
+        '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared notices and public contacts</span></a>',
         '<a class="data-card" href="/data/reports.json"><strong>reports.json</strong><span>Verified reports with Markdown bodies</span></a>',
         '<a class="data-card" href="/data/crosscheck/pqstatus.json"><strong>pqstatus cross-check</strong><span>Independent comparison dataset</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',
@@ -3705,8 +3776,9 @@ def main() -> int:
     write_file(SITE / "deadlines" / "index.html", render_deadlines(products, base))
     write_file(SITE / "sectors" / "index.html", render_sectors_index(products, base))
     sectors_data = (load_sectors_data().get("sectors") or {})
+    typical_versions = load_sectors_data().get("typical_versions") or {}
     for slug, sector_info in sectors_data.items():
-        write_file(SITE / "sectors" / slug / "index.html", render_sector_page(slug, sector_info, products, results, base))
+        write_file(SITE / "sectors" / slug / "index.html", render_sector_page(slug, sector_info, products, results, base, typical_versions))
     write_file(SITE / "appliances" / "index.html", render_appliances(products, base))
     write_file(SITE / "appliances" / "submit" / "index.html", render_appliance_submit(products, base))
     write_file(SITE / "notices" / "index.html", render_notices(products, base))

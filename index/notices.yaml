@@ -1,222 +1,32 @@
-alpine:
-  contact: https://gitlab.alpinelinux.org/alpine/aports/-/issues
-  draft: index/notices/alpine.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-amazon-linux:
-  contact: https://github.com/amazonlinux/amazon-linux-2023/issues
-  draft: index/notices/default-crypto-policy-blocks-mlkem.md
-  method: public-issue-tracker
-  report: default-crypto-policy-blocks-mlkem
-  status: prepared
-apache-httpd:
-  contact: https://bz.apache.org/bugzilla/
-  draft: index/notices/apache-httpd.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-bun:
-  contact: https://github.com/oven-sh/bun/issues
-  draft: index/notices/bun.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-caddy:
-  contact: https://github.com/caddyserver/caddy/issues
-  draft: index/notices/caddy.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-centos-stream:
-  contact: https://gitlab.com/redhat/centos-stream
-  draft: index/notices/default-crypto-policy-blocks-mlkem.md
-  method: public-issue-tracker
-  report: default-crypto-policy-blocks-mlkem
-  status: prepared
-curl:
-  contact: https://github.com/curl/curl/issues
-  draft: index/notices/curl.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-dart:
-  contact: https://github.com/dart-lang/sdk/issues
-  draft: index/notices/dart.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-debian:
-  contact: https://bugs.debian.org/
-  draft: index/notices/debian.md
-  method: public-issue-tracker
-  report: vm-crosscheck-debian-ubuntu
-  status: prepared
-deno:
-  contact: https://github.com/denoland/deno/issues
-  draft: index/notices/deno.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-dotnet:
-  contact: https://github.com/dotnet/runtime/issues
-  draft: index/notices/dotnet.md
-  method: public-issue-tracker
-  report: second-base-openssl35
-  status: prepared
-envoy:
-  contact: https://github.com/envoyproxy/envoy/issues
-  draft: index/notices/envoy.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-erlang:
-  contact: https://github.com/erlang/otp/issues
-  draft: index/notices/erlang.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-fedora:
-  contact: https://bugzilla.redhat.com/
-  draft: index/notices/fedora.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
+# Prepared notices for products with a verified finding.
+# Records stay "prepared" until a maintainer sends the notice and sets notified_at.
 gnutls:
   contact: https://gitlab.com/gnutls/gnutls/-/issues
   draft: index/notices/gnutls.md
   method: public-issue-tracker
   report: configuration-limits-kafka-gnutls-java21
   status: prepared
-go:
-  contact: https://github.com/golang/go/issues
-  draft: index/notices/go.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-haproxy:
-  contact: https://www.haproxy.org/#ml
-  draft: index/notices/haproxy.md
-  method: developer-list
-  report: pqstatus-cross-check
-  status: prepared
 java:
   contact: https://bugs.openjdk.org/
-  draft: index/notices/java-26-missing-mlkem.md
+  draft: index/notices/java.md
   method: public-issue-tracker
   report: java-26-missing-mlkem
   status: prepared
 kafka:
   contact: https://issues.apache.org/jira/projects/KAFKA
-  draft: index/notices/postgresql-kafka-classical-defaults.md
+  draft: index/notices/kafka.md
   method: public-issue-tracker
-  report: postgresql-kafka-classical-defaults
-  status: prepared
-mariadb:
-  contact: https://jira.mariadb.org/
-  draft: index/notices/mariadb.md
-  method: public-issue-tracker
-  report: second-base-openssl35
-  status: prepared
-mongodb:
-  contact: https://jira.mongodb.org/
-  draft: index/notices/mongodb.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-mysql:
-  contact: https://bugs.mysql.com/
-  draft: index/notices/mysql.md
-  method: public-issue-tracker
-  report: default-crypto-policy-blocks-mlkem
-  status: prepared
-nginx:
-  contact: https://github.com/nginx/nginx/issues
-  draft: index/notices/nginx.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-node:
-  contact: https://github.com/nodejs/node/issues
-  draft: index/notices/stale-runtime-images-without-mlkem.md
-  method: public-issue-tracker
-  report: stale-runtime-images-without-mlkem
-  status: prepared
-openssh:
-  contact: https://bugzilla.mindrot.org/
-  draft: index/notices/openssh.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-opensuse-leap:
-  contact: https://bugzilla.opensuse.org/
-  draft: index/notices/opensuse-leap.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-php:
-  contact: https://github.com/php/php-src/issues
-  draft: index/notices/stale-runtime-images-without-mlkem.md
-  method: public-issue-tracker
-  report: stale-runtime-images-without-mlkem
+  report: configuration-limits-kafka-gnutls-java21
   status: prepared
 postgresql:
   contact: https://www.postgresql.org/list/pgsql-general/
-  draft: index/notices/postgresql-kafka-classical-defaults.md
+  draft: index/notices/postgresql.md
   method: developer-list
   report: postgresql-kafka-classical-defaults
-  status: prepared
-python:
-  contact: https://github.com/python/cpython/issues
-  draft: index/notices/stale-runtime-images-without-mlkem.md
-  method: public-issue-tracker
-  report: stale-runtime-images-without-mlkem
   status: prepared
 rabbitmq:
   contact: https://github.com/rabbitmq/rabbitmq-server/issues
   draft: index/notices/rabbitmq.md
   method: public-issue-tracker
   report: kafka-rabbitmq-fatal-alerts
-  status: prepared
-redis:
-  contact: https://github.com/redis/redis/issues
-  draft: index/notices/redis.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-rocky-linux:
-  contact: https://bugs.rockylinux.org/
-  draft: index/notices/rocky-linux.md
-  method: public-issue-tracker
-  report: default-crypto-policy-blocks-mlkem
-  status: prepared
-ruby:
-  contact: https://bugs.ruby-lang.org/
-  draft: index/notices/stale-runtime-images-without-mlkem.md
-  method: public-issue-tracker
-  report: stale-runtime-images-without-mlkem
-  status: prepared
-rust:
-  contact: https://github.com/rustls/rustls/issues
-  draft: index/notices/rust.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-traefik:
-  contact: https://github.com/traefik/traefik/issues
-  draft: index/notices/traefik.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
-  status: prepared
-ubuntu:
-  contact: https://bugs.launchpad.net/ubuntu
-  draft: index/notices/ubuntu.md
-  method: public-issue-tracker
-  report: vm-crosscheck-debian-ubuntu
-  status: prepared
-valkey:
-  contact: https://github.com/valkey-io/valkey/issues
-  draft: index/notices/valkey.md
-  method: public-issue-tracker
-  report: pqstatus-cross-check
   status: prepared

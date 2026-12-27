@@ -425,6 +425,8 @@ def build_result(
         return result
     evidence = finding.get("evidence") or {}
     detail = str(finding.get("detail") or "")
+    if case.get("config") != "default":
+        detail = re.sub(r"\s+by default(?=\s*\(tested\)|\s*$)", " under the documented configuration", detail)
     key_exchange = str(evidence.get("key_exchange") or "") or key_exchange_from_detail(detail)
     result.update(
         {
@@ -484,8 +486,17 @@ def build_result(
                     clean_finding_detail(str(result.get("detail") or ""))
                     + "; default configuration does not offer final ML-KEM (FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified) [FIPS]"
                 )
+            fips_clean_detail = clean_finding_detail(str(fips_finding.get("detail") or ""))
+            fips_match = re.search(
+                r"(?:offers|negotiates) final ML-KEM ([A-Za-z0-9][A-Za-z0-9_.-]*)",
+                fips_clean_detail,
+                flags=re.IGNORECASE,
+            )
             result["fips_key_exchange"] = str(
-                fips_evidence.get("key_exchange") or key_exchange_from_detail(str(fips_finding.get("detail") or "")) or ""
+                (fips_match.group(1) if fips_match else "")
+                or fips_evidence.get("key_exchange")
+                or key_exchange_from_detail(fips_clean_detail)
+                or ""
             )
     if case.get("config") == "cnsa2" and result.get("cnsa2_verdict") == "ready":
         cnsa_kex = str(result.get("cnsa2_key_exchange") or "MLKEM1024")

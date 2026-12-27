@@ -101,3 +101,26 @@ sectors:
     - dotnet
     sector_note: No manufacturing-specific PQC deadline was found in official sources checked on 2026-12-27. The proposed
       federal contractor rule under EO 14412 is noted on the deadlines page but was not published as of the checked date.
+typical_versions:
+  postgresql: '17'
+  nginx: '1.30'
+  openssl: '3.5'
+  python: '3.12'
+  haproxy: '3.0'
+  redis: '8.2'
+  kafka: '4.2'
+  rabbitmq: '4.4'
+  apache-httpd: '2.4'
+  php: '8.4'
+  dotnet: '10'
+  java: '21'
+  ubuntu: '24.04'
+  node: '24'
+  mariadb: '12.3'
+  mysql: '9.7'
+  go: '1.27'
+  debian: '13'
+  rocky-linux: '9'
+  centos-stream: '9'
+  openssh: '10'
+  strongswan: '6.1'

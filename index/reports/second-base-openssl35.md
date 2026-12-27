@@ -5,12 +5,12 @@ published_at: "2026-12-27"
 status: verified
 products: [dotnet, mariadb, mongodb]
 cases:
-  - dotnet/10/client/default/ubuntu
-  - dotnet/10/client/default/resolute-ubuntu
+  - dotnet/10/client/default/ubuntu2404
+  - dotnet/10/client/default/ubuntu24042604
   - mariadb/12.3/server/default/noble
   - mariadb/12.3/server/default/ubi10
-  - mongodb/8.3/server/default/ubuntu
-  - mongodb/8.3/server/default/ubuntu2604
+  - mongodb/8.3/server/default/ubuntu2404
+  - mongodb/8.3/server/default/ubuntu24042604
 verification: "Controlled second-base runs of the same product version with OpenSSL 3.0 and OpenSSL 3.5 bases; raw pq-doctor reports and artifact metadata"
 ---
 

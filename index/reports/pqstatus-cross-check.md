@@ -64,8 +64,8 @@ None on overlapping artifacts.
 | `deno/2.7/client/default/debian` | ready | ready (supported_by_default) | `2.7.14` | X25519MLKEM768 / X25519MLKEM768 |
 | `deno/2.8/client/default/debian` | ready | ready (supported_by_default) | `2.8.3` | X25519MLKEM768 / X25519MLKEM768 |
 | `deno/2.9/client/default/debian` | ready | ready (supported_by_default) | `2.9.9` | X25519MLKEM768 / X25519MLKEM768 |
-| `envoy/1.39/server/default/ubuntu` | not_ready | not_ready (supported_not_default) | `v1.39.6` | X25519 / X25519MLKEM768 |
-| `envoy/1.40/server/default/ubuntu` | ready | ready (supported_by_default) | `v1.40.2` | X25519MLKEM768 / X25519MLKEM768 |
+| `envoy/1.39/server/default/ubuntu2204` | not_ready | not_ready (supported_not_default) | `v1.39.6` | X25519 / X25519MLKEM768 |
+| `envoy/1.40/server/default/ubuntu2204` | ready | ready (supported_by_default) | `v1.40.2` | X25519MLKEM768 / X25519MLKEM768 |
 | `erlang/27/client/default/debian` | not_ready | not_ready (unsupported) | `27.3.4.21-slim` | secp384r1 / n/a |
 | `erlang/28/client/default/debian` | ready | ready (supported_by_default) | `28.5.0.9-slim` | X25519MLKEM768 / X25519MLKEM768 |
 | `erlang/29/client/default/debian` | ready | ready (supported_by_default) | `29.2.0.0-slim` | X25519MLKEM768 / X25519MLKEM768 |
@@ -86,8 +86,8 @@ None on overlapping artifacts.
 | `haproxy/3.4/server/default/debian` | ready | ready (supported_by_default) | `3.4.10` | X25519MLKEM768 / X25519MLKEM768 |
 | `haproxy/3.5/server/default/debian` | ready | ready (supported_by_default) | `3.5.1` | X25519MLKEM768 / X25519MLKEM768 |
 | `kafka/4.4/server/default/alpine` | not_ready | not_ready (unsupported) | `4.4.0` | X25519 / n/a |
-| `mongodb/8.3/server/default/ubuntu` | not_ready | not_ready (unsupported) | `8.3.18` | X25519 / n/a |
-| `mongodb/9.0/server/default/ubuntu` | ready | ready (supported_by_default) | `9.0.9` | X25519MLKEM768 / X25519MLKEM768 |
+| `mongodb/8.3/server/default/ubuntu2404` | not_ready | not_ready (unsupported) | `8.3.18` | X25519 / n/a |
+| `mongodb/9.0/server/default/ubuntu2604` | ready | ready (supported_by_default) | `9.0.9` | X25519MLKEM768 / X25519MLKEM768 |
 | `nginx/1.27/server/default/debian` | not_ready | not_ready (unsupported) | `1.27.5` | X25519 / n/a |
 | `nginx/1.28/server/default/debian` | ready | ready (supported_by_default) | `1.28.1` | X25519MLKEM768 / X25519MLKEM768 |
 | `nginx/1.29/server/default/debian` | ready | ready (supported_by_default) | `1.29.8` | X25519MLKEM768 / X25519MLKEM768 |
@@ -113,8 +113,8 @@ None on overlapping artifacts.
 | `python/3.13/client/default/debian-slim` | ready | ready (supported_by_default) | `3.13.18-slim` | X25519MLKEM768 / X25519MLKEM768 |
 | `python/3.14/client/default/debian-slim` | ready | ready (supported_by_default) | `3.14.11-slim` | X25519MLKEM768 / X25519MLKEM768 |
 | `python/3.15/client/default/debian-slim` | ready | ready (supported_by_default) | `3.15.3-slim` | X25519MLKEM768 / X25519MLKEM768 |
-| `rabbitmq/4.3/server/default/ubuntu` | not_ready | not_ready (unsupported) | `4.3.9` | X25519 / n/a |
-| `rabbitmq/4.4/server/default/ubuntu` | ready | ready (supported_by_default) | `4.4.2` | X25519MLKEM768 / X25519MLKEM768 |
+| `rabbitmq/4.3/server/default/ubuntu2404` | not_ready | not_ready (unsupported) | `4.3.9` | X25519 / n/a |
+| `rabbitmq/4.4/server/default/ubuntu2604` | ready | ready (supported_by_default) | `4.4.2` | X25519MLKEM768 / X25519MLKEM768 |
 | `redis/8.10/server/default/debian` | ready | ready (supported_by_default) | `8.10.5` | X25519MLKEM768 / X25519MLKEM768 |
 | `redis/8.12/server/default/debian` | ready | ready (supported_by_default) | `8.12.2` | X25519MLKEM768 / X25519MLKEM768 |
 | `redis/8.2/server/default/debian` | not_ready | not_ready (unsupported) | `8.2.13` | X25519 / n/a |

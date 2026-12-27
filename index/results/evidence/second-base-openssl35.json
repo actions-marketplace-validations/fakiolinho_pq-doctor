@@ -5,16 +5,16 @@
   "claim": "On OpenSSL 3.5 bases .NET 10 and MongoDB 8.3 negotiate X25519MLKEM768; MariaDB 12.3 on UBI 10 accepts secp256r1MLKEM768 but prefers classical secp256r1 by default.",
   "verification_tool": "Controlled second-base pq-doctor runs with OpenSSL 3.0 and OpenSSL 3.5 bases; raw reports and image metadata",
   "measured_cases": [
-    "dotnet/10/client/default/ubuntu",
-    "dotnet/10/client/default/resolute-ubuntu",
+    "dotnet/10/client/default/ubuntu2404",
+    "dotnet/10/client/default/ubuntu24042604",
     "mariadb/12.3/server/default/noble",
     "mariadb/12.3/server/default/ubi10",
-    "mongodb/8.3/server/default/ubuntu",
-    "mongodb/8.3/server/default/ubuntu2604"
+    "mongodb/8.3/server/default/ubuntu2404",
+    "mongodb/8.3/server/default/ubuntu24042604"
   ],
   "checks": [
     {
-      "subject": "dotnet/10/client/default/ubuntu",
+      "subject": "dotnet/10/client/default/ubuntu2404",
       "method": "pq-doctor probe against the pinned artifact",
       "observed": [
         "base OS: Ubuntu 24.04.5 LTS",
@@ -24,7 +24,7 @@
       ]
     },
     {
-      "subject": "dotnet/10/client/default/resolute-ubuntu",
+      "subject": "dotnet/10/client/default/ubuntu24042604",
       "method": "pq-doctor probe against the pinned artifact",
       "observed": [
         "base OS: Ubuntu 26.04.1 LTS",
@@ -54,7 +54,7 @@
       ]
     },
     {
-      "subject": "mongodb/8.3/server/default/ubuntu",
+      "subject": "mongodb/8.3/server/default/ubuntu2404",
       "method": "pq-doctor probe against the pinned artifact",
       "observed": [
         "base OS: Ubuntu 24.04.5 LTS",
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "subject": "mongodb/8.3/server/default/ubuntu2604",
+      "subject": "mongodb/8.3/server/default/ubuntu24042604",
       "method": "pq-doctor probe against the pinned artifact",
       "observed": [
         "base OS: Ubuntu 26.04.1 LTS",

@@ -6,7 +6,7 @@ status: verified
 products: [kafka, rabbitmq]
 cases:
   - kafka/4.4/server/default/alpine
-  - rabbitmq/4.3/server/default/ubuntu
+  - rabbitmq/4.3/server/default/ubuntu2404
 verification: "OpenSSL 3.6.1 s_client default, X25519-only and X25519MLKEM768-only handshakes against the pinned image digests"
 ---
 

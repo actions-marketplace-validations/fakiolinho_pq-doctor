@@ -111,7 +111,14 @@ def make_product_page(
     not_ready_text = "Not PQ ready in tested images" if known_results else "Untested"
     lines.append(f"**First ready by default:** {first_default or not_ready_text}  ")
     lines.append(f"**First ready after configuration:** {first_any or not_ready_text}  ")
-    lines.append(f"**Checked with pq-doctor {escape_code_inline(str(config.get('pq_doctor_version', '')))}**  ")
+    product_versions_measured: list[str] = []
+    for result in results.values():
+        if result.get("id") == product["id"]:
+            ver = str(result.get("pq_doctor_version") or "").strip()
+            if ver and ver not in product_versions_measured:
+                product_versions_measured.append(ver)
+    checked_version = " / ".join(product_versions_measured) or str(config.get("pq_doctor_version", ""))
+    lines.append(f"**Checked with pq-doctor {escape_code_inline(checked_version)}**  ")
     lines.append("[← Post-Quantum Index](index.md)")
     lines.append("")
 

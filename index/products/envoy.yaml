@@ -24,7 +24,7 @@ cases:
   target: https://subject:443
   check: tls
   config: default
-  variant: ubuntu
+  variant: ubuntu2204
 - version: '1.39'
   platform: docker.io/envoyproxy/envoy:v1.39.6
   role: server
@@ -32,7 +32,7 @@ cases:
   target: https://subject:443
   check: tls
   config: default
-  variant: ubuntu
+  variant: ubuntu2204
 - version: '1.38'
   platform: docker.io/envoyproxy/envoy:v1.38.9
   role: server
@@ -40,7 +40,7 @@ cases:
   target: https://subject:443
   check: tls
   config: default
-  variant: ubuntu
+  variant: ubuntu2204
 - version: '1.37'
   platform: docker.io/envoyproxy/envoy:v1.37.11
   role: server
@@ -48,7 +48,7 @@ cases:
   target: https://subject:443
   check: tls
   config: default
-  variant: ubuntu
+  variant: ubuntu2204
 asserted: []
 usage:
   source: dockerhub

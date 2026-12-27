@@ -329,7 +329,7 @@ const FIPS_MARK: &str = " [FIPS]";
 /// Final FIPS 203 ML-KEM name, not a pre-standard Kyber draft.
 fn is_final_mlkem(name: &str) -> bool {
     let n = name.to_ascii_uppercase().replace(['-', '_'], "");
-    n.contains("MLKEM") && !n.contains("KYBER") && !n.contains("DRAFT")
+    n.contains("MLKEM") && !n.contains("KYBER") && !n.contains("DRAFT") && !n.contains("SNTRUP")
 }
 
 fn fips_verdict(f: &mut Finding, status: Status, why: String) {
@@ -524,6 +524,38 @@ mod tests {
         assert_eq!(fs[6].status, Status::NotPq);
         assert_eq!(fs[7].status, Status::NotPq);
         assert!(fs[7].detail.contains("[FIPS]"));
+    }
+
+    #[test]
+    fn fips_profile_rejects_sntrup_and_names_the_mlkem_offer() {
+        let ssh = |kex: &[&str]| {
+            Finding::new("ssh a:22", Status::Pq, "x").with_evidence(Evidence {
+                protocol: "ssh".into(),
+                ssh_kex: kex.iter().map(|k| k.to_string()).collect(),
+                ..Default::default()
+            })
+        };
+        let mut fs = vec![
+            ssh(&["sntrup761x25519-sha512", "curve25519-sha256"]),
+            ssh(&["sntrup761x25519-sha512@openssh.com", "curve25519-sha256"]),
+            ssh(&[
+                "sntrup761x25519-sha512",
+                "mlkem768x25519-sha256",
+                "curve25519-sha256",
+            ]),
+        ];
+        apply(&mut fs, Profile::Fips, &crate::heal::Os::Remote);
+        assert_eq!(fs[0].status, Status::NotPq);
+        assert!(!fs[0].detail.contains("offers final ML-KEM"));
+        assert_eq!(fs[1].status, Status::NotPq);
+        assert_eq!(fs[2].status, Status::Pq);
+        assert!(
+            fs[2]
+                .detail
+                .contains("offers final ML-KEM mlkem768x25519-sha256"),
+            "{}",
+            fs[2].detail
+        );
     }
 
     #[test]

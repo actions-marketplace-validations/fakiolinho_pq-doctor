@@ -1,16 +1,18 @@
 ---
 report: kafka-rabbitmq-fatal-alerts
-subject: "Post-Quantum Index finding for RabbitMQ"
+subject: "RabbitMQ 4.3 negotiates classical X25519 and rejects a hybrid-only client"
 products: [rabbitmq]
 status: prepared
 ---
 Hello,
 
-The Post-Quantum Index published a factual finding that names RabbitMQ in its report "Kafka 4.4 and RabbitMQ 4.3 fatal alerts come from hybrid-only probes, not failed defaults": https://postquantumindex.org/reports/kafka-rabbitmq-fatal-alerts/
+The Post-Quantum Index measured the official RabbitMQ 4.3 image (rabbitmq:4.3) on Ubuntu 24.04 with OpenSSL 3.5.10. Its default TLS 1.3 handshake completes with classical X25519, while a client offering only X25519MLKEM768 receives a fatal insufficient-security alert. RabbitMQ 4.4 negotiates X25519MLKEM768 by default in the index.
 
-RabbitMQ was measured as Not PQ ready. Independent OpenSSL s_client handshakes confirmed that the default TLS 1.3 handshake uses classical X25519 and that the fatal alert comes from a probe restricted to X25519MLKEM768 only.
+We reproduced both handshakes independently with OpenSSL 3.6.1 s_client against the pinned image digest.
 
-The report links the tested artifact digest, exact command, raw pq-doctor report and independent verification transcript. This is a public measurement note, not a vulnerability report. If a newer release or documented setting changes this behavior, please reply in the public issue tracker or developer list and we will measure it.
+Report and rerunnable script: https://postquantumindex.org/reports/kafka-rabbitmq-fatal-alerts/
+
+If a setting or newer release changes this behavior, please reply in the public issue tracker. This is a public measurement note, not a vulnerability report.
 
 HelloWorld PC
 Post-Quantum Index

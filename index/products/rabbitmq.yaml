@@ -6,8 +6,7 @@ versions_source: https://endoflife.date/api/rabbitmq.json
 security_contact: https://www.rabbitmq.com/security.html
 wave: 4
 usage_rank: 14
-summary: RabbitMQ server, tested from the official image with TLS enabled on 5671
-  and default OpenSSL settings.
+summary: RabbitMQ server, tested from the official image with TLS enabled on 5671 and default OpenSSL settings.
 check_command: pq-doctor probe amqps://your-server:5671
 version_command: rabbitmqctl version
 published: true
@@ -24,7 +23,7 @@ cases:
   target: amqps://subject:5671
   check: maybe-tls:rabbitmq
   config: default
-  variant: ubuntu
+  variant: ubuntu2604
 - version: '4.3'
   platform: docker.io/library/rabbitmq:4.3
   role: server
@@ -32,7 +31,7 @@ cases:
   target: amqps://subject:5671
   check: maybe-tls:rabbitmq
   config: default
-  variant: ubuntu
+  variant: ubuntu2404
 asserted: []
 usage:
   source: dockerhub

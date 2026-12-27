@@ -64,8 +64,8 @@ cases:
   variant: temurin-jdk
 asserted: []
 artifact_label: The official Eclipse Temurin {version} JDK image
-cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`. Java 25 LTS and 27 include X25519MLKEM768; Java 26 in this index does not. Check yours with `java -version`
-  and the JDK's security settings.
+cause: 'Java negotiates TLS groups through the JDK''s SunJSSE provider and `jdk.tls.namedGroups`. Readiness arrived in a patch release: Java 25 LTS 25.0.5.1 and Java 27 27.0.1.1 include X25519MLKEM768,
+  while Java 26 26.0.2.1 does not and Kafka''s bundled OpenJDK 25.0.4.1 does not. Check yours with `java -version` and your JDK''s named-group settings.'
 tls_stack_kind: Uses its own TLS stack (JDK SunJSSE)
 tls_library: SunJSSE
 tls_probe: java -version 2>&1 | head -1

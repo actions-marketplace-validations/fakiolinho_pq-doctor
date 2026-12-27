@@ -1,16 +1,18 @@
 ---
 report: configuration-limits-kafka-gnutls-java21
-subject: "Post-Quantum Index finding for GnuTLS"
+subject: "GnuTLS 3.8.14 on Alpine is built without ML-KEM groups"
 products: [gnutls]
 status: prepared
 ---
 Hello,
 
-The Post-Quantum Index published a factual finding that names GnuTLS in its report "Kafka 4.4, GnuTLS on Alpine and Java 21 cannot enable ML-KEM by configuration": https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-java21/
+The Post-Quantum Index measured the Alpine gnutls package 3.8.14. The build's supported group list contains no ML-KEM groups, and the documented priority string '+X25519MLKEM768' is rejected with a syntax error, so the measured build cannot negotiate hybrid ML-KEM by configuration.
 
-GnuTLS was measured as Not PQ ready because the measured build does not contain a hybrid ML-KEM group and the tested configuration could not enable one.
+We verified the group list and priority-string behavior independently with gnutls-cli, and the raw pq-doctor report is linked from the report.
 
-The report links the tested artifact digest, exact command, raw pq-doctor report and independent verification transcript. This is a public measurement note, not a vulnerability report. If a newer release or documented setting changes this behavior, please reply in the public issue tracker or developer list and we will measure it.
+Report: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-java21/
+
+If a newer package or a build with leancrypto changes this, please reply in the public issue tracker. This is a public measurement note, not a vulnerability report.
 
 HelloWorld PC
 Post-Quantum Index

@@ -12,8 +12,8 @@ version_command: mysql --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official MySQL {version} Docker image
-cause: MySQL negotiates TLS through the OpenSSL library in its base image; the measured 9.7 Oracle Linux 9 image's DEFAULT crypto policy omits X25519MLKEM768 and MySQL negotiates secp256r1. Check yours
-  with `mysql --version`, `SHOW VARIABLES LIKE 'version_ssl_library';` and `update-crypto-policies --show`.
+cause: 'MySQL chooses its TLS groups in its own defaults rather than inheriting the base image''s crypto policy: the measured 9.7 image on Oracle Linux 9.9 with OpenSSL 3.5.10 negotiates secp256r1, while
+  26.7 and 26.10 negotiate X25519MLKEM768 on the same OS and OpenSSL. Check yours with `mysql --version` and `SHOW VARIABLES LIKE ''version_ssl_library'';`.'
 tls_library: OpenSSL
 tls_probe: if command -v openssl >/dev/null 2>&1; then openssl version; else rpm -q --qf '%{VERSION}\n' openssl-libs 2>/dev/null | cut -d- -f1; fi
 lts_versions:

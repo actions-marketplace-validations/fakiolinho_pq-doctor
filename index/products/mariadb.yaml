@@ -57,7 +57,7 @@ cases:
   target: mysql://subject:3306
   check: mysql
   config: default
-  variant: ubuntu
+  variant: ubuntu2404
 - version: '11.4'
   platform: docker.io/library/mariadb:11.4
   role: server
@@ -65,7 +65,7 @@ cases:
   target: mysql://subject:3306
   check: mysql
   config: default
-  variant: ubuntu
+  variant: ubuntu2404
 - version: '10.11'
   platform: docker.io/library/mariadb:10.11
   role: server
@@ -73,7 +73,7 @@ cases:
   target: mysql://subject:3306
   check: mysql
   config: default
-  variant: ubuntu
+  variant: ubuntu2204
 asserted: []
 lts_versions:
 - '12.3'
