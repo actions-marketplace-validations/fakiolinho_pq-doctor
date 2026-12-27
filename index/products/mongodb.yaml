@@ -34,6 +34,31 @@ cases:
   check: maybe-tls:mongodb
   config: default
   variant: ubuntu
+- version: '8.3'
+  platform: dockerfile:index/harness/server-tls/mongodb/Dockerfile.ubuntu2604
+  role: server
+  harness: server-tls
+  target: mongodb://subject:27017
+  check: maybe-tls:mongodb
+  config: default
+  variant: ubuntu2604
+- version: '8.0'
+  platform: docker.io/library/mongo:8.0
+  role: server
+  harness: server-tls
+  target: mongodb://subject:27017
+  check: maybe-tls:mongodb
+  config: default
+  variant: ubuntu
+- version: '7.0'
+  platform: docker.io/library/mongo:7.0
+  role: server
+  harness: server-tls
+  target: mongodb://subject:27017
+  check: maybe-tls:mongodb
+  config: default
+  variant: ubuntu
+
 asserted: []
 usage:
   source: dockerhub

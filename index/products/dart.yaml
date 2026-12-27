@@ -7,13 +7,13 @@ security_contact: https://github.com/dart-lang/sdk/security/policy
 wave: 2
 usage_rank: 13
 summary: Dart dart:io HttpClient using the SDK's bundled TLS stack and default settings.
-check_command: pq-doctor scan
+check_command: pq-doctor scan --online
 version_command: dart --version
 published: true
 added_at: '2026-12-26'
 artifact_label: The official Dart {version} Docker image
-cause: Dart's dart:io HttpClient uses the TLS stack bundled with the Dart SDK/VM.
-  Check yours with `dart --version`.
+cause: Dart's dart:io HttpClient uses the TLS stack bundled with the Dart SDK/VM. Check yours with `dart --version`.
+tls_stack_kind: Uses its own TLS stack (Dart SDK)
 tls_library: Dart SDK TLS stack
 tls_probe: 'dart --version 2>&1 | sed ''s/.*Dart SDK version: //; s/ .*//'''
 cases:

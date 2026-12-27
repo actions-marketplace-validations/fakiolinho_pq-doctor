@@ -7,7 +7,7 @@ security_contact: https://github.com/rustls/rustls/security/policy
 wave: 2
 usage_rank: 8
 summary: The rustls TLS library, tested as an HTTPS client with its default aws-lc-rs crypto provider.
-check_command: pq-doctor scan
+check_command: pq-doctor scan --online
 version_command: /usr/local/bin/pq-rust-client --version
 published: true
 added_at: '2026-12-26'
@@ -36,8 +36,8 @@ asserted:
 - claim: rustls 0.23 with aws-lc-rs offers X25519MLKEM768 by default.
   source: https://docs.rs/rustls/latest/rustls/manual/_02_configuration/index.html
 artifact_label: The rustls {version} client test image built by pq-doctor
-cause: 'rustls chooses groups in its Rust code and crypto provider: 0.23 uses aws-lc-rs
-  with ML-KEM, while 0.22 uses ring. Check yours with `cargo tree -i rustls`.'
+cause: 'rustls chooses groups in its Rust code and crypto provider: 0.23 uses aws-lc-rs with ML-KEM, while 0.22 uses ring. Check yours with `cargo tree -i rustls`.'
+tls_stack_kind: Uses its own TLS stack (rustls)
 tls_library: rustls
 tls_probe: /usr/local/bin/pq-rust-client --version
 usage:

@@ -42,9 +42,45 @@ cases:
   check: mysql
   config: default
   variant: noble
+- version: '12.3'
+  platform: docker.io/library/mariadb:12.3-ubi10
+  role: server
+  harness: server-tls
+  target: mysql://subject:3306
+  check: mysql
+  config: default
+  variant: ubi10
+- version: '11.8'
+  platform: docker.io/library/mariadb:11.8
+  role: server
+  harness: server-tls
+  target: mysql://subject:3306
+  check: mysql
+  config: default
+  variant: ubuntu
+- version: '11.4'
+  platform: docker.io/library/mariadb:11.4
+  role: server
+  harness: server-tls
+  target: mysql://subject:3306
+  check: mysql
+  config: default
+  variant: ubuntu
+- version: '10.11'
+  platform: docker.io/library/mariadb:10.11
+  role: server
+  harness: server-tls
+  target: mysql://subject:3306
+  check: mysql
+  config: default
+  variant: ubuntu
+
 asserted: []
 lts_versions:
 - '12.3'
+- '11.8'
+- '11.4'
+- '10.11'
 usage:
   source: dockerhub
   repository: library/mariadb

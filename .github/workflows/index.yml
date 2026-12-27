@@ -11,6 +11,10 @@ on:
         description: "Space- or comma-separated product ids (empty for all)"
         required: false
         type: string
+      cases:
+        description: "Optional space-separated exact case keys to run (empty for all cases of selected products)"
+        required: false
+        type: string
   pull_request:
     paths:
       - "index/**"
@@ -85,6 +89,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           PRODUCTS: ${{ inputs.products }}
+          CASES: ${{ inputs.cases }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -93,7 +98,7 @@ jobs:
             git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- index/products > changed-files.txt || true
           fi
           uvx --with-requirements docs/requirements.txt python scripts/index_ci.py plan \
-            --event "$EVENT" --products "$PRODUCTS" --changed-files changed-files.txt \
+            --event "$EVENT" --products "$PRODUCTS" --cases "$CASES" --changed-files changed-files.txt \
             --github-output "$GITHUB_OUTPUT"
 
   versions:

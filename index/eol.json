@@ -194,6 +194,13 @@
     "dotnet": {
       "source": "https://endoflife.date/api/dotnet.json",
       "cycles": {
+        "8": {
+          "cycle": "8",
+          "eol": "2026-11-10",
+          "support": null,
+          "lts": true,
+          "latest": "8.0.34"
+        },
         "10": {
           "cycle": "10",
           "eol": "2028-11-14",
@@ -213,6 +220,13 @@
     "elixir": {
       "source": "https://endoflife.date/api/elixir.json",
       "cycles": {
+        "1.16": {
+          "cycle": "1.16",
+          "eol": false,
+          "support": "2024-06-12",
+          "lts": false,
+          "latest": "1.16.3"
+        },
         "1.17": {
           "cycle": "1.17",
           "eol": false,
@@ -246,6 +260,20 @@
     "envoy": {
       "source": "https://endoflife.date/api/envoy.json",
       "cycles": {
+        "1.37": {
+          "cycle": "1.37",
+          "eol": "2027-01-13",
+          "support": null,
+          "lts": false,
+          "latest": "1.37.11"
+        },
+        "1.38": {
+          "cycle": "1.38",
+          "eol": "2027-04-23",
+          "support": null,
+          "lts": false,
+          "latest": "1.38.9"
+        },
         "1.39": {
           "cycle": "1.39",
           "eol": "2027-07-14",
@@ -432,6 +460,20 @@
     "kafka": {
       "source": "https://endoflife.date/api/kafka.json",
       "cycles": {
+        "4.2": {
+          "cycle": "4.2",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "4.2.2"
+        },
+        "4.3": {
+          "cycle": "4.3",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "4.3.2"
+        },
         "4.4": {
           "cycle": "4.4",
           "eol": false,
@@ -444,6 +486,27 @@
     "mariadb": {
       "source": "https://endoflife.date/api/mariadb.json",
       "cycles": {
+        "10.11": {
+          "cycle": "10.11",
+          "eol": "2028-02-16",
+          "support": null,
+          "lts": true,
+          "latest": "10.11.20"
+        },
+        "11.4": {
+          "cycle": "11.4",
+          "eol": "2029-05-29",
+          "support": null,
+          "lts": true,
+          "latest": "11.4.14"
+        },
+        "11.8": {
+          "cycle": "11.8",
+          "eol": "2028-06-04",
+          "support": null,
+          "lts": true,
+          "latest": "11.8.10"
+        },
         "12.3": {
           "cycle": "12.3",
           "eol": "2029-06-12",
@@ -470,6 +533,20 @@
     "mongodb": {
       "source": "https://endoflife.date/api/mongodb.json",
       "cycles": {
+        "7.0": {
+          "cycle": "7.0",
+          "eol": "2027-08-31",
+          "support": null,
+          "lts": false,
+          "latest": "7.0.50"
+        },
+        "8.0": {
+          "cycle": "8.0",
+          "eol": "2029-10-31",
+          "support": null,
+          "lts": false,
+          "latest": "8.0.40"
+        },
         "8.3": {
           "cycle": "8.3",
           "eol": "2029-10-31",
@@ -489,6 +566,13 @@
     "mysql": {
       "source": "https://endoflife.date/api/mysql.json",
       "cycles": {
+        "8.4": {
+          "cycle": "8.4",
+          "eol": "2032-04-30",
+          "support": "2029-04-30",
+          "lts": true,
+          "latest": "8.4.13"
+        },
         "9.7": {
           "cycle": "9.7",
           "eol": "2034-04-30",
@@ -723,6 +807,13 @@
           "support": true,
           "lts": false,
           "latest": "5.42.3"
+        },
+        "5.44": {
+          "cycle": "5.44",
+          "eol": "2029-07-15",
+          "support": true,
+          "lts": false,
+          "latest": "5.44.0"
         }
       }
     },
@@ -783,6 +874,13 @@
     "postgresql": {
       "source": "https://endoflife.date/api/postgresql.json",
       "cycles": {
+        "15": {
+          "cycle": "15",
+          "eol": "2027-11-11",
+          "support": null,
+          "lts": false,
+          "latest": "15.20"
+        },
         "16": {
           "cycle": "16",
           "eol": "2028-11-09",
@@ -896,6 +994,27 @@
     "redis": {
       "source": "https://endoflife.date/api/redis.json",
       "cycles": {
+        "6.2": {
+          "cycle": "6.2",
+          "eol": "2027-04-01",
+          "support": "2022-04-27",
+          "lts": false,
+          "latest": "6.2.24"
+        },
+        "7.2": {
+          "cycle": "7.2",
+          "eol": "2029-12-01",
+          "support": "2024-07-29",
+          "lts": false,
+          "latest": "7.2.17"
+        },
+        "7.4": {
+          "cycle": "7.4",
+          "eol": "2029-12-01",
+          "support": "2025-05-02",
+          "lts": false,
+          "latest": "7.4.12"
+        },
         "8.2": {
           "cycle": "8.2",
           "eol": "2030-09-01",
@@ -943,6 +1062,13 @@
     "rocky-linux": {
       "source": "https://endoflife.date/api/rocky-linux.json",
       "cycles": {
+        "8": {
+          "cycle": "8",
+          "eol": "2029-05-31",
+          "support": "2024-05-31",
+          "lts": false,
+          "latest": "8.10"
+        },
         "9": {
           "cycle": "9",
           "eol": "2032-05-31",

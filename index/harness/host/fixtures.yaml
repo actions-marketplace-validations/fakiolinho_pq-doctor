@@ -4,6 +4,7 @@
 ubuntu-22.04: e2e/Dockerfile.ubuntu2204
 ubuntu-24.04: e2e/Dockerfile.ubuntu2404
 debian-13: e2e/Dockerfile.debian
+rocky-linux-8: e2e/Dockerfile.rocky8
 rocky-linux-9: e2e/Dockerfile.rocky9
 centos-stream-10: e2e/Dockerfile.centos10
 amazon-linux-2023: e2e/Dockerfile.amazonlinux2023
@@ -28,3 +29,4 @@ fedora-44: e2e/Dockerfile.fedora44
 fedora-42: e2e/Dockerfile.fedora42
 opensuse-leap-16.1: e2e/Dockerfile.opensuse-leap16-1
 opensuse-leap-15.6: e2e/Dockerfile.opensuse-leap15-6
+wireguard-1.0: e2e/Dockerfile.wireguard

@@ -4,6 +4,10 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Fixed
+
+- **FIPS 203 profile on host rows.** A host-scan row whose detail says the TLS library lacks ML-KEM, or that the default crypto policy does not offer it, no longer passes the FIPS 203 profile; only final ML-KEM evidence counts. Adds regression tests in both directions (ready and not ready). The Post-Quantum Index also corrects the previously published host rows.
+
 ## 0.62.1 - 2026-12-27
 
 ### Added

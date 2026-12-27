@@ -146,6 +146,11 @@
       "type": "string",
       "format": "date",
       "description": "Date the product was added to the public index."
+    },
+    "tls_stack_kind": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One-line statement of whether the runtime follows the base image's OpenSSL or uses its own TLS stack."
     }
   },
   "$defs": {
@@ -248,6 +253,14 @@
         },
         "notes": {
           "type": "string"
+        },
+        "cap_add": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Linux capabilities granted to the service container (for example NET_ADMIN for an IKE responder)."
         }
       },
       "allOf": [

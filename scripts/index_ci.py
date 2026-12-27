@@ -123,17 +123,30 @@ def cmd_plan(args: argparse.Namespace) -> int:
                 raise SystemExit(f"unknown product id(s): {', '.join(unknown)}")
             selected_ids = requested
 
+    wanted_keys = {
+        item.strip()
+        for item in str(getattr(args, "cases", "") or "").replace(",", " ").split()
+        if item.strip()
+    }
     include: list[dict[str, Any]] = []
     for pid in selected_ids:
         product = by_id[pid]
         for index, case in enumerate(product.get("cases") or []):
+            key = lib.case_key(product, case)
+            if wanted_keys and key not in wanted_keys:
+                continue
             include.append(
                 {
                     "product": pid,
                     "case": index,
-                    "key": lib.case_key(product, case),
+                    "key": key,
                 }
             )
+    if wanted_keys:
+        found = {item["key"] for item in include}
+        missing_keys = sorted(wanted_keys - found)
+        if missing_keys:
+            raise SystemExit("unknown case key(s): " + ", ".join(missing_keys))
     count = len(include)
     if count == 0:
         include = [{"product": "_none", "case": 0, "key": "none"}]
@@ -558,6 +571,7 @@ def main() -> int:
     p.add_argument("--products", default="")
     p.add_argument("--changed-files", default="")
     p.add_argument("--changed-products", default="")
+    p.add_argument("--cases", default="")
     p.add_argument("--products-dir", default=str(lib.PRODUCTS_DIR))
     p.add_argument("--schema", default=str(lib.INDEX_DIR / "schema" / "product.schema.json"))
     p.add_argument("--github-output", default="")

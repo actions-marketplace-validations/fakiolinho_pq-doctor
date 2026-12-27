@@ -74,6 +74,78 @@ cases:
   config_file: harness/server-tls/postgresql/ssl_groups.conf
   config_doc: https://www.postgresql.org/docs/current/runtime-config-connection.html
   variant: alpine
+- version: '15'
+  platform: docker.io/library/postgres:15-alpine
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: alpine
+
+- version: '19'
+  platform: docker.io/library/postgres:19
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: debian
+- version: '19'
+  platform: docker.io/library/postgres:19
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: ssl_groups
+  config_label: -c ssl_groups=X25519MLKEM768
+  config_file: harness/server-tls/postgresql/ssl_groups.conf
+  config_doc: https://www.postgresql.org/docs/current/runtime-config-connection.html
+  variant: debian
+- version: '16'
+  platform: docker.io/library/postgres:16
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: debian
+- version: '17'
+  platform: docker.io/library/postgres:17
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: debian
+- version: '18'
+  platform: docker.io/library/postgres:18
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: debian
+- version: '18'
+  platform: docker.io/library/postgres:18
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: ssl_groups
+  config_label: -c ssl_groups=X25519MLKEM768
+  config_file: harness/server-tls/postgresql/ssl_groups.conf
+  config_doc: https://www.postgresql.org/docs/current/runtime-config-connection.html
+  variant: debian
+- version: '15'
+  platform: docker.io/library/postgres:15
+  role: server
+  harness: server-tls
+  target: postgres://subject:5432
+  check: postgres
+  config: default
+  variant: debian
+
 asserted: []
 usage:
   source: dockerhub

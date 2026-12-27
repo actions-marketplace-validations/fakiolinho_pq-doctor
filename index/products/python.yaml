@@ -7,7 +7,7 @@ security_contact: https://www.python.org/dev/security/
 wave: 2
 usage_rank: 1
 summary: Python standard-library HTTPS client (ssl/http.client) with default settings.
-check_command: pq-doctor scan
+check_command: pq-doctor scan --online
 version_command: python3 --version
 published: true
 added_at: '2026-12-26'
@@ -92,10 +92,90 @@ cases:
   client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
   config: default
   variant: debian-slim
+- version: '3.8'
+  platform: docker.io/library/python:3.8-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.9'
+  platform: docker.io/library/python:3.9-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.10'
+  platform: docker.io/library/python:3.10-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.11'
+  platform: docker.io/library/python:3.11-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.12'
+  platform: docker.io/library/python:3.12-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.13'
+  platform: docker.io/library/python:3.13-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.14'
+  platform: docker.io/library/python:3.14-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
+- version: '3.15'
+  platform: docker.io/library/python:3.15-alpine
+  role: client
+  harness: client-tls
+  target: https://subject:8443/cdn-cgi/trace
+  check: outbound-tls
+  client_file: harness/clients/python/request.py
+  client_command: python3 /harness/clients/python/request.py https://subject:8443/cdn-cgi/trace
+  config: default
+  variant: alpine
 asserted: []
 artifact_label: The official Python {version} Docker image
-cause: Python's ssl module inherits its groups from the OpenSSL build bundled with
-  the interpreter. Check yours with `python3 -c "import ssl; print(ssl.OPENSSL_VERSION)"`.
+cause: Python's ssl module inherits its groups from the OpenSSL build bundled with the interpreter. Check yours with `python3 -c "import ssl; print(ssl.OPENSSL_VERSION)"`.
+tls_stack_kind: Follows the base image's OpenSSL
 tls_library: OpenSSL
 tls_probe: python3 -c "import ssl; print(ssl.OPENSSL_VERSION)"
 usage:

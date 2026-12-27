@@ -459,6 +459,8 @@ def harness_server_tls(
                 "-v", f"{config_file.resolve()}:/harness/config:ro",
                 "-e", "PQ_INDEX_CONFIG=/harness/config",
             ]
+        for capability in case.get("cap_add") or []:
+            args += ["--cap-add", str(capability)]
         args += ["--entrypoint", "sh", image, "/harness/product/enable-tls.sh"]
         docker(*args)
         target = str(case.get("target") or "https://subject:443")

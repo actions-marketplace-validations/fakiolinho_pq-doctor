@@ -47,6 +47,7 @@ The index reuses pq-doctor's end-to-end infrastructure and never invents a verdi
 - **Host:** builds the distribution image with its own nginx, SSH server and PostgreSQL packages, starts the services, and runs `pq-doctor scan --json` inside.
 - **server-tls / server-ssh:** starts the product's pinned official image with TLS/SSH enabled using a test CA-signed certificate and a second container runs `pq-doctor probe`.
 - **client-tls:** the runtime's official image makes one HTTPS request to a reference server offering `X25519MLKEM768` first; the harness reads the group the server negotiated.
+  When a client does not offer a hybrid ML-KEM group, the reference server falls back to `secp384r1`, so not-ready client rows show `secp384r1` instead of the `X25519` a current TLS 1.3 client would normally pick. That fallback is a property of the test server, not of the client; the client is Not PQ ready because it offered no ML-KEM group.
 - **os-runner:** runs `pq-doctor scan --json` directly on the runner (FreeBSD in the release VM).
 - **cluster:** creates a kind cluster, installs the component with defaults, and runs `pq-doctor k8s --json` / `pq-doctor mesh --json`.
 

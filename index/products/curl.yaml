@@ -6,9 +6,8 @@ versions_source: https://endoflife.date/api/curl.json
 security_contact: https://curl.se/dev/vulnerability-report.html
 wave: 2
 usage_rank: 9
-summary: curl command-line HTTPS client built against its bundled OpenSSL and default
-  TLS settings.
-check_command: pq-doctor scan
+summary: curl command-line HTTPS client built against its bundled OpenSSL and default TLS settings.
+check_command: pq-doctor scan --online
 version_command: curl --version
 published: true
 added_at: '2026-12-26'

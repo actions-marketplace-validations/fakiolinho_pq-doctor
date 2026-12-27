@@ -53,6 +53,47 @@ cases:
   check: tls
   config: default
   variant: debian
+- version: '1.27'
+  platform: docker.io/library/nginx:1.27.5-alpine
+  role: server
+  harness: server-tls
+  target: https://subject:443
+  check: tls
+  config: default
+  variant: alpine
+- version: '1.28'
+  platform: docker.io/library/nginx:1.28.1-alpine
+  role: server
+  harness: server-tls
+  target: https://subject:443
+  check: tls
+  config: default
+  variant: alpine
+- version: '1.29'
+  platform: docker.io/library/nginx:1.29.8-alpine
+  role: server
+  harness: server-tls
+  target: https://subject:443
+  check: tls
+  config: default
+  variant: alpine
+- version: '1.30'
+  platform: docker.io/library/nginx:1.30.9-alpine
+  role: server
+  harness: server-tls
+  target: https://subject:443
+  check: tls
+  config: default
+  variant: alpine
+- version: '1.31'
+  platform: docker.io/library/nginx:1.31.11-alpine
+  role: server
+  harness: server-tls
+  target: https://subject:443
+  check: tls
+  config: default
+  variant: alpine
+
 asserted: []
 artifact_label: The official nginx {version} Docker image
 cause: nginx inherits the negotiated group from the OpenSSL build in its base image.

@@ -6,9 +6,8 @@ versions_source: https://endoflife.date/api/openssl.json
 security_contact: openssl-security@openssl.org
 wave: 1
 usage_rank: 2
-summary: OpenSSL TLS library, built from the official source release and tested as
-  a TLS server and as a TLS client with default groups.
-check_command: pq-doctor probe tls://your-server:4433
+summary: OpenSSL TLS library, built from the official source release and tested as a TLS server and as a TLS client with default groups.
+check_command: pq-doctor scan --online
 version_command: openssl version
 published: true
 added_at: '2026-12-25'
@@ -178,8 +177,7 @@ cases:
 asserted:
 - claim: OpenSSL 3.5 offers X25519MLKEM768 by default; this case measures it.
   source: https://openssl-library.org/news/openssl-3.5-notes/
-artifact_label: The OpenSSL {version} test image built from the official source by
-  pq-doctor
+artifact_label: The OpenSSL {version} test image built from the official source by pq-doctor
 cause: OpenSSL chooses the negotiated group itself and is built from source on Alpine for these tests; linked services inherit that default. Check yours with `openssl version`.
 tls_library: OpenSSL
 tls_probe: openssl version

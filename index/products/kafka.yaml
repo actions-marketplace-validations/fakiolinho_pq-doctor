@@ -26,6 +26,23 @@ cases:
   check: maybe-tls:kafka
   config: default
   variant: alpine
+- version: '4.3'
+  platform: docker.io/apache/kafka:4.3.2
+  role: server
+  harness: server-tls
+  target: kafka://subject:9092
+  check: maybe-tls:kafka
+  config: default
+  variant: alpine
+- version: '4.2'
+  platform: docker.io/apache/kafka:4.2.2
+  role: server
+  harness: server-tls
+  target: kafka://subject:9092
+  check: maybe-tls:kafka
+  config: default
+  variant: alpine
+
 asserted: []
 usage:
   source: dockerhub

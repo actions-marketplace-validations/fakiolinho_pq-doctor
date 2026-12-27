@@ -6,9 +6,8 @@ versions_source: https://endoflife.date/api/java.json
 security_contact: https://openjdk.org/groups/vulnerability/report
 wave: 2
 usage_rank: 3
-summary: Java HttpClient from Eclipse Temurin JDK images with default TLS provider
-  settings.
-check_command: pq-doctor scan
+summary: Java HttpClient from Eclipse Temurin JDK images with default TLS provider settings.
+check_command: pq-doctor scan --online
 version_command: java -version 2>&1
 published: true
 added_at: '2026-12-26'
@@ -65,7 +64,9 @@ cases:
   variant: temurin-jdk
 asserted: []
 artifact_label: The official Eclipse Temurin {version} JDK image
-cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`. Java 25 LTS and 27 include X25519MLKEM768; Java 26 in this index does not. Check yours with `java -version` and the JDK's security settings.
+cause: Java negotiates TLS groups through the JDK's SunJSSE provider and `jdk.tls.namedGroups`. Java 25 LTS and 27 include X25519MLKEM768; Java 26 in this index does not. Check yours with `java -version`
+  and the JDK's security settings.
+tls_stack_kind: Uses its own TLS stack (JDK SunJSSE)
 tls_library: SunJSSE
 tls_probe: java -version 2>&1 | head -1
 lts_versions:

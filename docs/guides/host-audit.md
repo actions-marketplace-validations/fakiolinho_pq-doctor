@@ -6,6 +6,14 @@ pq-doctor scan
 
 `scan` checks every layer it can find on the machine it runs on: its TLS libraries, the servers listening on it, SSH, the runtimes that make outbound calls, local databases and brokers, and (on a workstation) every installed runtime version and developer tool. Rows only appear for things that exist: no PostgreSQL row on a box without PostgreSQL. Plain `pq-doctor` with no command runs the same audit. It needs no root, and by default nothing leaves the machine: see [Security, network and privileges](../reference/security.md).
 
+To see what your own installed runtimes actually negotiate outbound, run one documented command:
+
+```bash
+pq-doctor scan --online
+```
+
+It makes one real HTTPS request per runtime to the trace endpoint and reports the negotiated key exchange, without changing system configuration.
+
 It works the same way on Linux, macOS and Windows; what it finds differs. The platform pages cover what's specific to each:
 
 | You're on | Read |

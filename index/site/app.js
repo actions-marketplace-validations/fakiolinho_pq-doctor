@@ -377,39 +377,6 @@
       } catch (e) {}
     }
 
-    var mostViewedSection = document.getElementById("most-viewed-section");
-    if (mostViewedSection) {
-      fetch("/api/most-viewed")
-        .then(function (response) { return response.ok ? response.json() : { products: [] }; })
-        .then(function (data) {
-          var rows = (data && Array.isArray(data.products)) ? data.products.slice(0, 6) : [];
-          var list = document.getElementById("most-viewed-list");
-          if (!list) return;
-          list.innerHTML = "";
-          rows.forEach(function (row) {
-            var match = searchData.find(function (item) { return item.product === row.id && item.latest; })
-              || searchData.find(function (item) { return item.product === row.id; });
-            if (!match) return;
-            var li = document.createElement("li");
-            var a = document.createElement("a");
-            a.href = match.url;
-            a.className = "recent-link";
-            var name = document.createElement("span");
-            name.className = "recent-name";
-            name.textContent = match.name + " " + match.version;
-            var meta = document.createElement("span");
-            meta.className = "recent-meta";
-            meta.textContent = row.views + " view" + (row.views === 1 ? "" : "s");
-            a.appendChild(name);
-            a.appendChild(meta);
-            li.appendChild(a);
-            list.appendChild(li);
-          });
-          if (rows.length && list.children.length) mostViewedSection.hidden = false;
-        })
-        .catch(function () {});
-    }
-
     var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
     if (tocLinks.length && "IntersectionObserver" in window) {
       var headings = tocLinks.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); }).filter(Boolean);

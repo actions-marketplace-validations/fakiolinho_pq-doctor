@@ -67,6 +67,31 @@ cases:
   check: redis
   config: default
   variant: debian
+- version: '7.4'
+  platform: docker.io/library/redis:7.4
+  role: server
+  harness: server-tls
+  target: redis://subject:6379
+  check: redis
+  config: default
+  variant: debian
+- version: '7.2'
+  platform: docker.io/library/redis:7.2
+  role: server
+  harness: server-tls
+  target: redis://subject:6379
+  check: redis
+  config: default
+  variant: debian
+- version: '6.2'
+  platform: docker.io/library/redis:6.2
+  role: server
+  harness: server-tls
+  target: redis://subject:6379
+  check: redis
+  config: default
+  variant: debian
+
 asserted: []
 usage:
   source: dockerhub
