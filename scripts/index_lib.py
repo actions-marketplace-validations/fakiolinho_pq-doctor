@@ -28,6 +28,7 @@ CATEGORY_LABELS = {
     "web": "Web servers and proxies",
     "http-clients": "HTTP clients",
     "databases": "Databases and caches",
+    "secrets": "Secrets management",
     "messaging": "Messaging and coordination",
     "operating-systems": "Desktop and server operating systems",
     "voice": "Voice",

@@ -1,43 +1,36 @@
-# Suggested products not yet measured. Each can be requested or voted on via the
-# product-request issue label. The requests page also lists live GitHub issues.
 suggestions:
-  - id: vault
-    name: HashiCorp Vault
-    category: secrets
-    homepage: https://developer.hashicorp.com/vault
-    reason: "TLS listener defaults and PKI/secret engine crypto choices."
-  - id: etcd
-    name: etcd
-    category: coordination
-    homepage: https://etcd.io/
-    reason: "Cluster peer and client TLS defaults used by Kubernetes."
-  - id: consul
-    name: Consul
-    category: coordination
-    homepage: https://developer.hashicorp.com/consul
-    reason: "Server TLS, mesh and gossip transport defaults."
-  - id: clickhouse
-    name: ClickHouse
-    category: databases
-    homepage: https://clickhouse.com/
-    reason: "Native TLS server defaults on the official images."
-  - id: cassandra
-    name: Apache Cassandra
-    category: databases
-    homepage: https://cassandra.apache.org/
-    reason: "JVM TLS provider and internode/client encryption defaults."
-  - id: sqlserver
-    name: Microsoft SQL Server
-    category: databases
-    homepage: https://www.microsoft.com/sql-server
-    reason: "TDS TLS defaults and system crypto policy integration."
-  - id: elasticsearch
-    name: Elasticsearch
-    category: databases
-    homepage: https://www.elastic.co/elasticsearch
-    reason: "Security-layer TLS defaults and bundled JDK groups."
-  - id: tomcat
-    name: Apache Tomcat
-    category: web
-    homepage: https://tomcat.apache.org/
-    reason: "Connector TLS defaults and JSSE configuration on supported JDKs."
+- id: etcd
+  name: etcd
+  category: coordination
+  homepage: https://etcd.io/
+  reason: Cluster peer and client TLS defaults used by Kubernetes.
+- id: consul
+  name: Consul
+  category: coordination
+  homepage: https://developer.hashicorp.com/consul
+  reason: Server TLS, mesh and gossip transport defaults.
+- id: clickhouse
+  name: ClickHouse
+  category: databases
+  homepage: https://clickhouse.com/
+  reason: Native TLS server defaults on the official images.
+- id: cassandra
+  name: Apache Cassandra
+  category: databases
+  homepage: https://cassandra.apache.org/
+  reason: JVM TLS provider and internode/client encryption defaults.
+- id: sqlserver
+  name: Microsoft SQL Server
+  category: databases
+  homepage: https://www.microsoft.com/sql-server
+  reason: TDS TLS defaults and system crypto policy integration.
+- id: elasticsearch
+  name: Elasticsearch
+  category: databases
+  homepage: https://www.elastic.co/elasticsearch
+  reason: Security-layer TLS defaults and bundled JDK groups.
+- id: tomcat
+  name: Apache Tomcat
+  category: web
+  homepage: https://tomcat.apache.org/
+  reason: Connector TLS defaults and JSSE configuration on supported JDKs.
