@@ -1433,7 +1433,7 @@ def after_configuration_label(
     if headline == lib.HEADLINE_READY_CONFIG:
         return "PQ ready after configuration"
     if headline == lib.HEADLINE_NOT_READY:
-        if any(result_library_lacks_mlkem(product, r) for r in version_results):
+        if version_results and all(result_library_lacks_mlkem(product, r) for r in version_results):
             upgrade = next_ready_version(product, version, results)
             return f"No setting helps, upgrade to {upgrade}" if upgrade else "No setting helps, upgrade to a newer release"
         return "None tested"

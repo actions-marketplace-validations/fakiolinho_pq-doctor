@@ -597,8 +597,8 @@ def headline_for_version(
     known = [r for r in all_results if r.get("verdict") != "unknown"]
     if default_ready:
         headline = HEADLINE_READY_DEFAULT
-    elif any_named_ready or (any_default_ready and not default_ready):
-        headline = HEADLINE_READY_CONFIG if (any_named_ready or any_default_ready) else HEADLINE_NOT_READY
+    elif any_named_ready:
+        headline = HEADLINE_READY_CONFIG
     elif not known:
         headline = HEADLINE_UNKNOWN
     else:
