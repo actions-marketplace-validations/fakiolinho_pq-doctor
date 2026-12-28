@@ -14,10 +14,10 @@ keytool -genkeypair \
 awk '
 /^client_encryption_options:/ { inblock=1; print; next }
 inblock && /^[^ #]/ { inblock=0 }
-inblock && /^  enabled:/ { print "  enabled: true"; next }
-inblock && /^  #?keystore:/ { print "  keystore: /tmp/cassandra-server.p12"; next }
-inblock && /^  #?keystore_password:/ { print "  keystore_password: changeit"; next }
-inblock && /^  #?store_type:/ { print "  store_type: PKCS12"; next }
+inblock && /^[ ]+enabled:/ { sub(/enabled:.*/, "enabled: true"); print; next }
+inblock && /^[ ]+#?keystore:/ { match($0, /^[ ]*/); indent=substr($0, 1, RLENGTH); print indent "keystore: /tmp/cassandra-server.p12"; next }
+inblock && /^[ ]+#?keystore_password:/ { match($0, /^[ ]*/); indent=substr($0, 1, RLENGTH); print indent "keystore_password: changeit"; next }
+inblock && /^[ ]+#?store_type:/ { match($0, /^[ ]*/); indent=substr($0, 1, RLENGTH); print indent "store_type: PKCS12"; next }
 { print }
 ' /etc/cassandra/cassandra.yaml > /tmp/cassandra.yaml
 cp /tmp/cassandra.yaml /etc/cassandra/cassandra.yaml
