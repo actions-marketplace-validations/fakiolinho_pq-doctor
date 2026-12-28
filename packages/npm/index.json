@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-28T00:01:01Z",
+  "generated_at": "2026-12-28T17:18:59Z",
   "pq_doctor_version": "0.62.1",
   "products": [
     {
@@ -5776,6 +5776,131 @@
           "test_certificate": true,
           "url": "https://postquantumindex.org/valkey/7.2/#case-valkey-7.2-server-default-debian",
           "receipt_url": "https://postquantumindex.org/data/signed/results/valkey-7.2-server-default-debian.json"
+        }
+      ]
+    },
+    {
+      "id": "cassandra",
+      "name": "Apache Cassandra",
+      "category": "databases",
+      "url": "https://postquantumindex.org/cassandra/",
+      "usage": {
+        "shares": {
+          "ready": 0.0,
+          "after_config": 0.0,
+          "not_ready": 100.0,
+          "unknown": 0.0
+        },
+        "weighted": false,
+        "source": "none",
+        "basis": "unweighted",
+        "captured_at": "2026-12-26",
+        "note": ""
+      },
+      "versions": [
+        {
+          "version": "5.0",
+          "lts": false,
+          "state": "not_ready",
+          "headline": "Not PQ ready",
+          "key_exchange": "X25519",
+          "variants": [
+            {
+              "variant": "debian",
+              "state": "not_ready",
+              "case_key": "cassandra/5.0/server/default/debian",
+              "evidence_url": "https://postquantumindex.org/cassandra/5.0/#case-cassandra-5.0-server-default-debian"
+            }
+          ],
+          "url": "https://postquantumindex.org/cassandra/5.0/",
+          "last_tested": "2026-12-28T17:18:59+00:00"
+        },
+        {
+          "version": "4.1",
+          "lts": false,
+          "state": "not_ready",
+          "headline": "Not PQ ready",
+          "key_exchange": "X25519",
+          "variants": [
+            {
+              "variant": "debian",
+              "state": "not_ready",
+              "case_key": "cassandra/4.1/server/default/debian",
+              "evidence_url": "https://postquantumindex.org/cassandra/4.1/#case-cassandra-4.1-server-default-debian"
+            }
+          ],
+          "url": "https://postquantumindex.org/cassandra/4.1/",
+          "last_tested": "2026-12-28T17:18:59+00:00"
+        },
+        {
+          "version": "4.0",
+          "lts": false,
+          "state": "not_ready",
+          "headline": "Not PQ ready",
+          "key_exchange": "X25519",
+          "variants": [
+            {
+              "variant": "debian",
+              "state": "not_ready",
+              "case_key": "cassandra/4.0/server/default/debian",
+              "evidence_url": "https://postquantumindex.org/cassandra/4.0/#case-cassandra-4.0-server-default-debian"
+            }
+          ],
+          "url": "https://postquantumindex.org/cassandra/4.0/",
+          "last_tested": "2026-12-28T17:18:59+00:00"
+        }
+      ],
+      "cases": [
+        {
+          "key": "cassandra/5.0/server/default/debian",
+          "version": "5.0",
+          "role": "server",
+          "config": "default",
+          "variant": "debian",
+          "verdict": "not_ready",
+          "key_exchange": "X25519",
+          "tls_library": "SunJSSE",
+          "tls_library_version": "17.0.21.1",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "not_ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/cassandra/5.0/#case-cassandra-5.0-server-default-debian",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/cassandra-5.0-server-default-debian.json"
+        },
+        {
+          "key": "cassandra/4.1/server/default/debian",
+          "version": "4.1",
+          "role": "server",
+          "config": "default",
+          "variant": "debian",
+          "verdict": "not_ready",
+          "key_exchange": "X25519",
+          "tls_library": "SunJSSE",
+          "tls_library_version": "11.0.33.1",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "not_ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/cassandra/4.1/#case-cassandra-4.1-server-default-debian",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/cassandra-4.1-server-default-debian.json"
+        },
+        {
+          "key": "cassandra/4.0/server/default/debian",
+          "version": "4.0",
+          "role": "server",
+          "config": "default",
+          "variant": "debian",
+          "verdict": "not_ready",
+          "key_exchange": "X25519",
+          "tls_library": "SunJSSE",
+          "tls_library_version": "11.0.33.1",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "not_ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/cassandra/4.0/#case-cassandra-4.0-server-default-debian",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/cassandra-4.0-server-default-debian.json"
         }
       ]
     },

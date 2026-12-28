@@ -12,7 +12,7 @@ version_command: cassandra -v
 published: true
 added_at: '2026-12-28'
 artifact_label: The official Apache Cassandra {version} Docker image
-cause: "Cassandra uses the JDK's SunJSSE provider bundled in the image; the JDK release decides which TLS named groups are enabled by default, not the base image's OpenSSL. Check yours with `java -version` and `pq-doctor probe cassandra://your-server:9042`."
+cause: "Cassandra uses the JDK's SunJSSE provider bundled in the image. The measured 5.0 image bundles OpenJDK 17.0.21.1 and the 4.1 and 4.0 images bundle 11.0.33.1; those JDKs do not enable X25519MLKEM768 by default. Check yours with `java -version` and `pq-doctor probe cassandra://your-server:9042`."
 tls_library: SunJSSE
 tls_probe: java -version 2>&1 | sed -n 's/.*version "\([^"]*\)".*/\1/p' | head -1
 cases:

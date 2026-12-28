@@ -118,6 +118,32 @@
         }
       }
     },
+    "cassandra": {
+      "source": "https://endoflife.date/api/cassandra.json",
+      "cycles": {
+        "4.0": {
+          "cycle": "4.0",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "4.0.21"
+        },
+        "4.1": {
+          "cycle": "4.1",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "4.1.12"
+        },
+        "5.0": {
+          "cycle": "5.0",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "5.0.9"
+        }
+      }
+    },
     "clickhouse": {
       "source": "https://endoflife.date/api/clickhouse.json",
       "cycles": {
