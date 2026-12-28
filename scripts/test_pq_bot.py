@@ -156,7 +156,7 @@ class PqBotTests(unittest.TestCase):
         self.assertEqual(cfg["version"], 1)
         self.assertTrue(cfg["comment"]["enabled"])
         self.assertEqual(cfg["comment"]["fail-on"], "never")
-        self.assertFalse(cfg["upgrade"]["enabled"])
+        self.assertTrue(cfg["upgrade"]["enabled"])
         self.assertEqual(cfg["upgrade"]["labels"], ["pq-upgrade"])
         self.assertIn("Dockerfile", cfg["upgrade"]["paths"])
 
@@ -239,6 +239,34 @@ class PqBotTests(unittest.TestCase):
             self.assertIn("1.31-alpine", body)
             self.assertIn("Not PQ ready", body)
             self.assertIn("X25519MLKEM768", body)
+        finally:
+            tmp.cleanup()
+
+    def test_upgrade_manifest_and_cargo_lock_skip(self):
+        tmp, repo = make_repo(
+            {
+                "package.json": '{\n  "engines": {\n    "node": ">=23.1.0"\n  }\n}\n',
+                "Cargo.lock": '[[package]]\nname = "rustls"\nversion = "0.22.1"\n',
+            }
+        )
+        try:
+            config = {
+                "upgrade": {
+                    "enabled": True,
+                    "labels": [],
+                    "ignore": [],
+                    "paths": ["package.json", "Cargo.lock"],
+                    "max-prs": 5,
+                }
+            }
+            proposals = pq_bot.plan_upgrades(self.index, repo, config)
+            self.assertEqual([p.product_id for p in proposals], ["node"])
+            proposal = proposals[0]
+            self.assertEqual(proposal.old_version, "23")
+            self.assertEqual(proposal.new_version, "24")
+            self.assertTrue(pq_bot.apply_upgrade(repo, proposal))
+            self.assertIn('"node": ">=24"', (repo / "package.json").read_text())
+            self.assertIn("node", pq_bot.render_pr_body(proposal, self.index))
         finally:
             tmp.cleanup()
 

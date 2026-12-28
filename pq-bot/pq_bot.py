@@ -324,7 +324,7 @@ def load_config(path: Path) -> dict[str, Any]:
             "update-sticky": True,
         },
         "upgrade": {
-            "enabled": False,
+            "enabled": True,
             "labels": ["pq-upgrade"],
             "one-pr-per": "product",
             "ignore": [],
@@ -565,6 +565,13 @@ def line_of(text: str, needle: str) -> int:
     return 1
 
 
+def line_at(text: str, number: int) -> str:
+    lines = text.splitlines()
+    if 1 <= number <= len(lines):
+        return lines[number - 1]
+    return ""
+
+
 def parse_package_json(index: Index, file: str, text: str) -> list[Artifact]:
     out = []
     try:
@@ -576,11 +583,12 @@ def parse_package_json(index: Index, file: str, text: str) -> list[Artifact]:
     engines = data.get("engines")
     if isinstance(engines, dict) and engines.get("node"):
         version = first_version_token(str(engines["node"]))
+        number = line_of(text, '"node"')
         artifact = artifact_for_manifest(
             index,
             file,
-            line_of(text, '"node"'),
-            "",
+            number,
+            line_at(text, number),
             "package.json",
             "node",
             version,
@@ -604,11 +612,12 @@ def parse_package_lock(index: Index, file: str, text: str) -> list[Artifact]:
     engines = root.get("engines") if isinstance(root, dict) else None
     if isinstance(engines, dict) and engines.get("node"):
         version = first_version_token(str(engines["node"]))
+        number = line_of(text, '"node"')
         artifact = artifact_for_manifest(
             index,
             file,
-            line_of(text, '"node"'),
-            "",
+            number,
+            line_at(text, number),
             "package-lock.json",
             "node",
             version,
@@ -655,11 +664,12 @@ def parse_pyproject(index: Index, file: str, text: str) -> list[Artifact]:
     if not match:
         return []
     version = first_version_token(match.group(1))
+    number = line_of(text, "requires-python")
     artifact = artifact_for_manifest(
         index,
         file,
-        line_of(text, "requires-python"),
-        "",
+        number,
+        line_at(text, number),
         "pyproject.toml",
         "python",
         version,
@@ -727,11 +737,12 @@ def parse_composer_json(index: Index, file: str, text: str) -> list[Artifact]:
     if not isinstance(require, dict) or not require.get("php"):
         return []
     version = first_version_token(str(require["php"]))
+    number = line_of(text, '"php"')
     artifact = artifact_for_manifest(
         index,
         file,
-        line_of(text, '"php"'),
-        "",
+        number,
+        line_at(text, number),
         "composer.json",
         "php",
         version,
@@ -751,11 +762,12 @@ def parse_composer_lock(index: Index, file: str, text: str) -> list[Artifact]:
     if not isinstance(platform, dict) or not platform.get("php"):
         return []
     version = first_version_token(str(platform["php"]))
+    number = line_of(text, '"php"')
     artifact = artifact_for_manifest(
         index,
         file,
-        line_of(text, '"php"'),
-        "",
+        number,
+        line_at(text, number),
         "composer.lock",
         "php",
         version,
@@ -1162,7 +1174,7 @@ def plan_upgrades(
         candidate_paths = [p for p in all_paths if supported_kind(p)]
     proposals: dict[str, UpgradeProposal] = {}
     for rel in candidate_paths:
-        if supported_kind(rel) not in ("dockerfile", "compose", "image-list"):
+        if supported_kind(rel) not in (IMAGE_KINDS | MANIFEST_KINDS):
             continue
         full = repo_dir / rel
         if not full.is_file():
@@ -1177,8 +1189,9 @@ def plan_upgrades(
             if not found:
                 continue
             current, target = found
-            suffix = artifact.tag[len(current.version) :] if artifact.tag.startswith(current.version) else ""
-            new_tag = target.version + suffix
+            if artifact.kind in MANIFEST_KINDS and not can_upgrade_manifest(artifact, target.version):
+                continue
+            new_tag = new_tag_for(artifact, target.version)
             if new_tag == artifact.tag:
                 continue
             new_ref = artifact.ref.split("@", 1)[0]
@@ -1207,12 +1220,65 @@ def plan_upgrades(
     return result[:max_prs]
 
 
-def proposed_ref(artifact: Artifact, new_tag: str) -> str:
-    new_ref = artifact.ref.split("@", 1)[0]
-    if ":" in new_ref:
-        repo_part = new_ref.rsplit(":", 1)[0]
-        return f"{repo_part}:{new_tag}"
-    return f"{new_ref}:{new_tag}"
+IMAGE_KINDS = {"dockerfile", "compose", "image-list"}
+MANIFEST_KINDS = {
+    "package.json",
+    "package-lock.json",
+    "requirements.txt",
+    "pyproject.toml",
+    "go.mod",
+    "Cargo.lock",
+    "composer.json",
+    "composer.lock",
+    "Gemfile",
+}
+
+
+def replace_version_token(line: str, old_version: str, new_version: str) -> str:
+    pattern = re.compile(
+        r"(?<![\d.])" + re.escape(old_version) + r"(?:\.\d+)*(?![\d.])"
+    )
+    return pattern.sub(new_version, line, count=1)
+
+
+def new_tag_for(artifact: Artifact, new_version: str) -> str:
+    if artifact.kind in IMAGE_KINDS:
+        old = artifact.match.version if artifact.match else ""
+        suffix = artifact.tag[len(old) :] if old and artifact.tag.startswith(old) else ""
+        return new_version + suffix
+    return new_version
+
+
+def proposed_ref(artifact: Artifact, proposal: UpgradeProposal) -> str:
+    if artifact.kind in IMAGE_KINDS:
+        new_ref = artifact.ref.split("@", 1)[0]
+        new_tag = new_tag_for(artifact, proposal.new_version)
+        if ":" in new_ref:
+            repo_part = new_ref.rsplit(":", 1)[0]
+            return f"{repo_part}:{new_tag}"
+        return f"{new_ref}:{new_tag}"
+    old = artifact.match.version if artifact.match else ""
+    if old:
+        new_line = replace_version_token(artifact.line, old, proposal.new_version)
+        if new_line != artifact.line:
+            return new_line.strip() or f"{artifact.repo} {proposal.new_version}"
+    return f"{artifact.repo} {proposal.new_version}"
+
+
+def can_upgrade_manifest(artifact: Artifact, target_version: str) -> bool:
+    if artifact.kind not in ("Cargo.lock", "Gemfile"):
+        return True
+    if not artifact.match:
+        return False
+    match = re.search(
+        r"(?<![\d.])" + re.escape(artifact.match.version) + r"(?:\.\d+)*",
+        artifact.line,
+    )
+    if not match:
+        return False
+    old_parts = len(match.group(0).split("."))
+    new_parts = len(target_version.split("."))
+    return old_parts <= new_parts
 
 
 def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
@@ -1234,7 +1300,7 @@ def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
         if receipt_url:
             links.append(f"[Receipt]({receipt_url})")
         lines.append(
-            f"| `{artifact.file}:{artifact.line_no}` | `{artifact.ref}` | `{proposed_ref(artifact, proposal.new_tag)}` | "
+            f"| `{artifact.file}:{artifact.line_no}` | `{artifact.ref}` | `{proposed_ref(artifact, proposal)}` | "
             f"Not PQ ready | PQ ready by default | `{proposal.target.key_exchange}` | "
             + (" · ".join(links) if links else "n/a")
             + " |"
@@ -1258,10 +1324,17 @@ def apply_upgrade(repo_dir: Path, proposal: UpgradeProposal) -> bool:
         if artifact.line_no < 1 or artifact.line_no > len(lines):
             return False
         line = lines[artifact.line_no - 1]
-        if artifact.ref not in line:
-            return False
-        new_ref = proposed_ref(artifact, proposal.new_tag)
-        lines[artifact.line_no - 1] = line.replace(artifact.ref, new_ref, 1)
+        if artifact.kind in IMAGE_KINDS:
+            if artifact.ref not in line:
+                return False
+            new_ref = proposed_ref(artifact, proposal)
+            lines[artifact.line_no - 1] = line.replace(artifact.ref, new_ref, 1)
+        else:
+            old_version = artifact.match.version if artifact.match else ""
+            new_line = replace_version_token(line, old_version, proposal.new_version)
+            if new_line == line:
+                return False
+            lines[artifact.line_no - 1] = new_line
         path.write_text("".join(lines), encoding="utf-8")
     return True
 
@@ -1274,7 +1347,7 @@ def run_upgrade(
     dry_run: bool,
 ) -> int:
     upgrade_cfg = config.get("upgrade") or {}
-    if not upgrade_cfg.get("enabled", False):
+    if not upgrade_cfg.get("enabled", True):
         print("pq-bot: upgrade mode is disabled in config")
         return 0
     proposals = plan_upgrades(index, repo_dir, config)
@@ -1291,26 +1364,38 @@ def run_upgrade(
         print("pq-bot: GH_TOKEN or GITHUB_TOKEN is required for upgrade mode", file=sys.stderr)
         return 1
     default_branch = ctx.get("default_branch") or "main"
-    repo = ctx.get("repo") or ""
     labels = [str(x) for x in (upgrade_cfg.get("labels") or [])]
     for proposal in proposals:
-        branch = f"pq-bot/{proposal.product_id}-{proposal.old_version}-{proposal.new_version}"
+        branch = f"pq-bot/{proposal.product_id}"
         branch = re.sub(r"[^A-Za-z0-9._/-]+", "-", branch)
         existing = subprocess.run(
-            ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number", "--jq", ".[0].number // empty"],
+            [
+                "gh",
+                "pr",
+                "list",
+                "--head",
+                branch,
+                "--state",
+                "open",
+                "--json",
+                "number",
+                "--jq",
+                ".[0].number // empty",
+            ],
             capture_output=True,
             text=True,
             check=False,
         )
-        if existing.returncode == 0 and existing.stdout.strip():
-            print(f"pq-bot: open PR already exists for {branch}; skipping")
+        existing_pr = existing.stdout.strip() if existing.returncode == 0 else ""
+        fetch = git(repo_dir, "fetch", "origin", default_branch)
+        base_ref = f"origin/{default_branch}" if fetch.returncode == 0 else default_branch
+        checkout = git(repo_dir, "checkout", "-B", branch, base_ref)
+        if checkout.returncode != 0:
+            print(
+                f"pq-bot: could not check out {base_ref}: {checkout.stderr.strip()}",
+                file=sys.stderr,
+            )
             continue
-        base_checkout = git(repo_dir, "checkout", default_branch)
-        if base_checkout.returncode != 0:
-            print(f"pq-bot: could not checkout {default_branch}: {base_checkout.stderr.strip()}", file=sys.stderr)
-            continue
-        git(repo_dir, "pull", "--ff-only", "origin", default_branch)
-        git(repo_dir, "checkout", "-B", branch)
         if not apply_upgrade(repo_dir, proposal):
             print(f"pq-bot: could not apply {proposal.product_id}; skipping", file=sys.stderr)
             git(repo_dir, "checkout", "--", ".")
@@ -1321,6 +1406,7 @@ def run_upgrade(
         diff = git(repo_dir, "diff", "--cached", "--quiet")
         if diff.returncode == 0:
             print(f"pq-bot: no diff for {proposal.product_id}; skipping")
+            git(repo_dir, "checkout", default_branch)
             continue
         commit = git(
             repo_dir,
@@ -1330,48 +1416,76 @@ def run_upgrade(
         )
         if commit.returncode != 0:
             print(f"pq-bot: commit failed: {commit.stderr.strip()}", file=sys.stderr)
+            git(repo_dir, "checkout", default_branch)
             continue
-        push = git(repo_dir, "push", "origin", f"HEAD:refs/heads/{branch}")
+        push = git(repo_dir, "push", "--force", "origin", f"HEAD:refs/heads/{branch}")
         if push.returncode != 0:
             print(f"pq-bot: push failed: {push.stderr.strip()}", file=sys.stderr)
+            git(repo_dir, "checkout", default_branch)
             continue
         body = render_pr_body(proposal, index)
+        title = (
+            f"pq-bot: upgrade {proposal.product_name} "
+            f"{proposal.old_version} to {proposal.new_version}"
+        )
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
             fh.write(body)
             body_path = fh.name
         try:
-            args = [
-                "gh",
-                "pr",
-                "create",
-                "--base",
-                default_branch,
-                "--head",
-                branch,
-                "--title",
-                f"pq-bot: upgrade {proposal.product_name} {proposal.old_version} to {proposal.new_version}",
-                "--body-file",
-                body_path,
-            ]
-            if labels:
-                label_ok = subprocess.run(
-                    ["gh", "label", "create", labels[0], "--force", "--color", "9575cd"],
+            if existing_pr:
+                edited = subprocess.run(
+                    ["gh", "pr", "edit", existing_pr, "--title", title, "--body-file", body_path],
                     capture_output=True,
                     text=True,
                     check=False,
-                ).returncode == 0
-                if label_ok:
-                    args.extend(["--label", labels[0]])
-            created = subprocess.run(args, capture_output=True, text=True, check=False)
-            if created.returncode != 0:
-                print(f"pq-bot: PR creation failed: {created.stderr.strip()}", file=sys.stderr)
+                )
+                if edited.returncode != 0:
+                    print(f"pq-bot: PR update failed: {edited.stderr.strip()}", file=sys.stderr)
+                else:
+                    print(f"pq-bot: updated PR #{existing_pr} for {proposal.product_id}")
             else:
-                print(created.stdout.strip())
+                args = [
+                    "gh",
+                    "pr",
+                    "create",
+                    "--base",
+                    default_branch,
+                    "--head",
+                    branch,
+                    "--title",
+                    title,
+                    "--body-file",
+                    body_path,
+                ]
+                if labels:
+                    label_ok = (
+                        subprocess.run(
+                            [
+                                "gh",
+                                "label",
+                                "create",
+                                labels[0],
+                                "--force",
+                                "--color",
+                                "9575cd",
+                            ],
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                        ).returncode
+                        == 0
+                    )
+                    if label_ok:
+                        args.extend(["--label", labels[0]])
+                created = subprocess.run(args, capture_output=True, text=True, check=False)
+                if created.returncode != 0:
+                    print(f"pq-bot: PR creation failed: {created.stderr.strip()}", file=sys.stderr)
+                else:
+                    print(created.stdout.strip())
         finally:
             Path(body_path).unlink(missing_ok=True)
         git(repo_dir, "checkout", default_branch)
     return 0
-
 
 def run_comment(
     index: Index,

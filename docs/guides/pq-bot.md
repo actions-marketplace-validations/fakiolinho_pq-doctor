@@ -43,7 +43,7 @@ jobs:
           mode: comment
 ```
 
-Pin the action to a release tag when one contains `pq-bot/`.
+Pin the action to a release tag when one contains `pq-bot/`. Copyable workflow files are in `examples/workflows/pq-bot-comment.yml` and `examples/workflows/pq-bot-upgrade.yml`.
 
 The workflow posts one sticky comment per pull request with:
 
@@ -83,9 +83,9 @@ jobs:
           mode: upgrade
 ```
 
-The bot only changes Dockerfile and Compose image tags in this version. It skips digest-pinned lines, unmeasured versions, “PQ ready after configuration” lines, and products with no measured ready line.
+The bot updates Dockerfile and Compose image tags plus supported manifest constraints (`package.json`, `package-lock.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `composer.json`, `composer.lock` and `Gemfile` where the version constraint is safe to change). It skips digest-pinned lines, unmeasured versions, “PQ ready after configuration” lines, products with no measured ready line, and exact lockfile versions that need a registry patch lookup.
 
-Each PR includes the before and after index evidence and the verification command. It is never auto-merged.
+Each PR includes the before and after index evidence and the verification command. A rerun updates the same open PR for that product. It is never auto-merged.
 
 ## Configuration
 
@@ -100,7 +100,7 @@ comment:
   update-sticky: true
 
 upgrade:
-  enabled: false
+  enabled: true
   labels: [pq-upgrade]
   one-pr-per: product
   ignore: []
@@ -113,7 +113,7 @@ upgrade:
 ```
 
 - `comment.fail-on: never` reports only. `not-ready` fails when a changed artifact is measured Not PQ ready. `regression` fails when a change moves an artifact to a worse measured state.
-- `upgrade.enabled` must be `true` for upgrade mode to open PRs.
+- `upgrade.enabled` defaults to `true`; set it to `false` to disable upgrade PRs.
 - `upgrade.paths` limits which files upgrade mode reads. When empty, tracked supported files are scanned.
 - `upgrade.ignore` lists product ids to skip.
 - `upgrade.max-prs` caps proposals per run; default 5.
@@ -151,4 +151,4 @@ python3 pq-bot/pq_bot.py \
 - Only measured verdicts are used. Unmeasured versions are reported as “Not in index”.
 - Third-party image rebuilds such as `bitnami/nginx` are not matched to official measured images.
 - Digest-pinned images are skipped by upgrade mode until digest resolution is implemented.
-- Lockfiles are parsed in comment mode; automatic lockfile upgrades are not part of this version.
+- Exact lockfile versions that require a registry patch lookup (for example `Cargo.lock`) are reported in comments but skipped for automatic PRs.
