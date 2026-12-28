@@ -1,0 +1,139 @@
+format: postquantumindex-endpoints/1
+description: Public TLS endpoints measured nightly by pq-doctor. These are live third-party services, not pinned artifacts.
+endpoints:
+- id: github
+  name: GitHub
+  category: Developer platforms
+  target: https://github.com
+- id: github-api
+  name: GitHub API
+  category: Developer platforms
+  target: https://api.github.com
+- id: cloudflare
+  name: Cloudflare
+  category: Cloud and CDN
+  target: https://www.cloudflare.com
+- id: aws-kms
+  name: AWS KMS
+  category: Cloud and CDN
+  target: https://kms.us-east-1.amazonaws.com
+- id: aws-s3
+  name: AWS S3
+  category: Cloud and CDN
+  target: https://s3.us-east-1.amazonaws.com
+- id: pypi
+  name: PyPI
+  category: Package registries
+  target: https://pypi.org
+- id: npm
+  name: npm registry
+  category: Package registries
+  target: https://registry.npmjs.org
+- id: crates-io
+  name: crates.io
+  category: Package registries
+  target: https://crates.io
+- id: docker-hub
+  name: Docker Hub registry
+  category: Package registries
+  target: https://registry-1.docker.io
+- id: google
+  name: Google
+  category: Consumer and web
+  target: https://www.google.com
+- id: microsoft
+  name: Microsoft
+  category: Consumer and web
+  target: https://www.microsoft.com
+- id: apple
+  name: Apple
+  category: Consumer and web
+  target: https://www.apple.com
+- id: mozilla
+  name: Mozilla
+  category: Consumer and web
+  target: https://www.mozilla.org
+- id: letsencrypt
+  name: Let's Encrypt ACME API
+  category: Identity and certificates
+  target: https://acme-v02.api.letsencrypt.org
+- id: stripe
+  name: Stripe API
+  category: Payments
+  target: https://api.stripe.com
+- id: slack
+  name: Slack
+  category: Enterprise SaaS
+  target: https://slack.com
+- id: zoom
+  name: Zoom
+  category: Enterprise SaaS
+  target: https://zoom.us
+- id: atlassian
+  name: Atlassian
+  category: Enterprise SaaS
+  target: https://www.atlassian.com
+- id: salesforce
+  name: Salesforce login
+  category: Enterprise SaaS
+  target: https://login.salesforce.com
+- id: twilio
+  name: Twilio API
+  category: Communications
+  target: https://api.twilio.com
+- id: openai
+  name: OpenAI API
+  category: AI APIs
+  target: https://api.openai.com
+- id: anthropic
+  name: Anthropic API
+  category: AI APIs
+  target: https://api.anthropic.com
+- id: hacker-news
+  name: Hacker News
+  category: Community and reference
+  target: https://news.ycombinator.com
+- id: wikipedia
+  name: Wikipedia
+  category: Community and reference
+  target: https://www.wikipedia.org
+- id: reddit
+  name: Reddit
+  category: Community and reference
+  target: https://www.reddit.com
+- id: linkedin
+  name: LinkedIn
+  category: Community and reference
+  target: https://www.linkedin.com
+- id: hashicorp
+  name: HashiCorp Developer
+  category: Open source and infrastructure
+  target: https://developer.hashicorp.com
+- id: ubuntu
+  name: Ubuntu
+  category: Open source and infrastructure
+  target: https://ubuntu.com
+- id: debian
+  name: Debian
+  category: Open source and infrastructure
+  target: https://www.debian.org
+- id: python
+  name: Python
+  category: Open source and infrastructure
+  target: https://www.python.org
+- id: nodejs
+  name: Node.js
+  category: Open source and infrastructure
+  target: https://nodejs.org
+- id: apache
+  name: Apache Software Foundation
+  category: Open source and infrastructure
+  target: https://www.apache.org
+- id: kubernetes
+  name: Kubernetes
+  category: Open source and infrastructure
+  target: https://kubernetes.io
+- id: postquantumindex
+  name: Post-Quantum Index
+  category: Open source and infrastructure
+  target: https://postquantumindex.org

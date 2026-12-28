@@ -510,6 +510,7 @@ def sidebar_html(products: list[dict[str, Any]], active: str, root: str = "") ->
         ("overview", "Overview", f"{root}/"),
         ("summary", "Summary", f"{root}/summary/"),
         ("reports", "Reports", f"{root}/reports/"),
+        ("endpoints", "Public endpoints", f"{root}/endpoints/"),
         ("deadlines", "Deadlines", f"{root}/deadlines/"),
         ("sectors", "By sector", f"{root}/sectors/"),
         ("appliances", "Appliances", f"{root}/appliances/"),
@@ -782,6 +783,7 @@ def shell(
         '<footer class="site-footer">'
         '<span>Built and maintained by <a href="https://helloworldpc.com/" target="_blank" rel="noopener">HelloWorld PC</a>.</span>'
         '<span>Code MIT · Data <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>'
+        '<span>Signatures are not measured yet; verdicts cover transport key exchange only.</span>'
         '<span>Post-Quantum Index · pq-doctor</span>'
         "</footer>\n"
         "</div>\n</div>\n"
@@ -789,6 +791,142 @@ def shell(
         f"{scripts}\n"
         '<script src="/assets/app.js" defer></script>\n'
         "</body>\n</html>\n"
+    )
+
+
+def load_endpoints_data() -> dict[str, Any]:
+    base = ROOT / "index" / "endpoints"
+    latest_path = base / "latest.json"
+    latest: dict[str, Any] = {"results": []}
+    if latest_path.exists():
+        try:
+            loaded = json.loads(latest_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                latest = loaded
+        except (OSError, json.JSONDecodeError):
+            latest = {"results": []}
+    history: list[dict[str, Any]] = []
+    history_dir = base / "history"
+    if history_dir.exists():
+        for path in sorted(history_dir.glob("*.json")):
+            try:
+                loaded = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(loaded, dict):
+                history.append(loaded)
+    return {"latest": latest, "history": history}
+
+
+def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
+    data = load_endpoints_data()
+    latest = data["latest"]
+    results = [r for r in (latest.get("results") or []) if isinstance(r, dict)]
+    history = data["history"]
+    parts = [
+        '<div class="eyebrow">Public endpoints</div>',
+        "<h1>What do public TLS endpoints negotiate?</h1>",
+        '<p class="lede">Live TLS handshakes against public service endpoints, run nightly by CI with '
+        'pq-doctor. Each row links to its raw report and dated history. These are live third-party services, '
+        'not pinned artifacts, so a result can change when the operator changes its TLS configuration.</p>',
+        '<div class="callout"><strong>Scope:</strong> transport key exchange only. Signatures and '
+        'certificates are not measured yet. Results describe the endpoint as reached on the test date, '
+        'not every edge or region of the service.</div>',
+    ]
+    if not results:
+        parts.append('<div class="empty-state">No public endpoint run has been published yet.</div>')
+    else:
+        counts = {"ready": 0, "not_ready": 0, "partial": 0, "unknown": 0}
+        for row in results:
+            verdict = str(row.get("verdict") or "unknown")
+            counts[verdict] = counts.get(verdict, 0) + 1
+        generated = str(latest.get("generated_at") or "")
+        version = str(latest.get("pq_doctor_version") or "unknown")
+        run_url = str(latest.get("run_url") or "")
+        parts.append(
+            '<div class="stats-grid">'
+            f'<div class="stat-card"><div class="stat-value">{counts.get("ready", 0)}</div><div class="stat-label">PQ ready</div></div>'
+            f'<div class="stat-card"><div class="stat-value">{counts.get("not_ready", 0)}</div><div class="stat-label">Not PQ ready</div></div>'
+            f'<div class="stat-card"><div class="stat-value">{counts.get("unknown", 0)}</div><div class="stat-label">Could not test</div></div>'
+            '</div>'
+        )
+        meta = [
+            f'<span class="meta-chip">Last run <strong>{esc(generated[:16].replace("T", " ") + " UTC" if generated else "n/a")}</strong></span>',
+            f'<span class="meta-chip">pq-doctor <strong>{esc(version)}</strong></span>',
+            f'<span class="meta-chip"><strong>{len(results)}</strong> endpoints</span>',
+        ]
+        if run_url:
+            meta.append(f'<span class="meta-chip"><a href="{esc(run_url)}" target="_blank" rel="noopener">CI run</a></span>')
+        parts.append('<div class="meta-row">' + "".join(meta) + '</div>')
+        parts.append('<h2 id="latest">Latest results</h2>')
+        parts.append('<div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Category</th><th>Verdict</th><th>Key exchange</th><th>Tested</th><th>Evidence</th></tr></thead><tbody>')
+        history_by_id: dict[str, list[dict[str, Any]]] = {}
+        for run in history:
+            for row in run.get("results") or []:
+                if isinstance(row, dict) and row.get("id"):
+                    history_by_id.setdefault(str(row["id"]), []).append({
+                        "tested_at": str(row.get("tested_at") or run.get("generated_at") or ""),
+                        "verdict": str(row.get("verdict") or "unknown"),
+                        "key_exchange": str(row.get("key_exchange") or ""),
+                        "raw_report": str(row.get("raw_report") or ""),
+                        "run_url": str(row.get("run_url") or run.get("run_url") or ""),
+                    })
+        for row in results:
+            verdict = str(row.get("verdict") or "unknown")
+            kex = str(row.get("key_exchange") or "")
+            raw = str(row.get("raw_report") or "")
+            raw_link = f'<a href="/data/{esc(raw)}">Raw report</a>' if raw else '<span class="muted">n/a</span>'
+            run_link = (
+                f' · <a href="{esc(row["run_url"])}" target="_blank" rel="noopener">CI run</a>'
+                if row.get("run_url")
+                else ""
+            )
+            parts.append(
+                f'<tr><td><a href="{esc(row.get("target") or "#")}" target="_blank" rel="noopener"><strong>{esc(row.get("name") or row.get("id") or "")}</strong></a>'
+                f'<div class="small muted"><code>{esc(row.get("target") or "")}</code></div></td>'
+                f'<td>{esc(row.get("category") or "")}</td>'
+                f'<td>{status_pill(verdict)}</td>'
+                f'<td>{f"<code>{esc(kex)}</code>" if kex else "<span class=muted>none offered</span>"}</td>'
+                f'<td>{esc(str(row.get("tested_at") or "")[:10])}</td>'
+                f'<td>{raw_link}{run_link}</td></tr>'
+            )
+        parts.append('</tbody></table></div>')
+        parts.append(
+            '<p class="small muted">Machine-readable data: <a href="/data/endpoints.json"><code>/data/endpoints.json</code></a> '
+            'and the signed snapshot. Each run also keeps a dated history file under <code>/data/endpoints/history/</code>.</p>'
+        )
+        parts.append('<h2 id="history">Dated history</h2>')
+        parts.append('<p class="section-lead">Every nightly run stored in the index, newest first. Open an endpoint to see its timeline.</p>')
+        for row in results:
+            eid = str(row.get("id") or "")
+            runs = sorted(history_by_id.get(eid, []), key=lambda r: r["tested_at"], reverse=True)
+            if not runs:
+                continue
+            history_rows = []
+            for item in runs:
+                raw = item["raw_report"]
+                raw_cell = f'<a href="/data/{esc(raw)}">Raw report</a>' if raw else '<span class="muted">n/a</span>'
+                kex = f'<code>{esc(item["key_exchange"])}</code>' if item["key_exchange"] else '<span class="muted">n/a</span>'
+                history_rows.append(
+                    f'<tr><td>{esc(item["tested_at"][:10])}</td><td>{status_pill(item["verdict"])}</td>'
+                    f'<td>{kex}</td><td>{raw_cell}</td></tr>'
+                )
+            parts.append(
+                f'<details class="endpoint-history"><summary><strong>{esc(row.get("name") or eid)}</strong> '
+                f'<span class="muted">({len(runs)} run{"s" if len(runs) != 1 else ""})</span></summary>'
+                '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Verdict</th><th>Key exchange</th><th>Evidence</th></tr></thead><tbody>'
+                + "".join(history_rows) + '</tbody></table></div></details>'
+            )
+    return shell(
+        title="Public TLS endpoints: measured post-quantum readiness",
+        description="Nightly TLS probes of public service endpoints, with dated history and raw pq-doctor reports.",
+        products=products,
+        active="endpoints",
+        breadcrumbs=[("Overview", "/"), ("Public endpoints", None)],
+        body="".join(parts),
+        toc=[("latest", "Latest results"), ("history", "Dated history")] if results else [],
+        canonical=f"{base}endpoints/",
+        site_base=base,
     )
 
 
@@ -3677,6 +3815,7 @@ def render_llms_txt(
         "",
         "## Optional",
         "",
+        f"- [Public endpoints]({base}endpoints/): nightly TLS probes of public service endpoints, with dated history and raw reports",
         f"- [Full index text]({base}llms-full.txt): every product version and case verdict in plain Markdown",
         f"- [Changelog RSS]({base}changelog.xml): verdict-change feed",
         f"- [Sitemap]({base}sitemap.xml): all canonical pages",
@@ -3777,6 +3916,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
         '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared notices and public contacts</span></a>',
         '<a class="data-card" href="/data/reports.json"><strong>reports.json</strong><span>Verified reports with Markdown bodies</span></a>',
+        '<a class="data-card" href="/data/endpoints.json"><strong>endpoints.json</strong><span>Nightly public endpoint probes and dated history</span></a>',
         '<a class="data-card" href="/data/crosscheck/pqstatus.json"><strong>pqstatus cross-check</strong><span>Independent comparison dataset</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',
         '<a class="data-card" href="/data/schema/product.schema.json"><strong>Product schema</strong><span>JSON Schema for product definitions</span></a>',
@@ -3901,6 +4041,7 @@ def main() -> int:
     write_file(SITE / "data" / "index.html", render_data(products, base, config, latest))
     reports = load_reports()
     write_file(SITE / "reports" / "index.html", render_reports_index(products, reports, base))
+    write_file(SITE / "endpoints" / "index.html", render_endpoints_page(products, base))
     write_file(SITE / "deadlines" / "index.html", render_deadlines(products, base))
     write_file(SITE / "sectors" / "index.html", render_sectors_index(products, base))
     sectors_data = (load_sectors_data().get("sectors") or {})
@@ -3940,6 +4081,14 @@ def main() -> int:
     eol_path = lib.INDEX_DIR / "eol.json"
     if eol_path.exists():
         write_file(SITE / "data" / "eol.json", eol_path.read_text(encoding="utf-8"))
+    endpoints_dir = lib.INDEX_DIR / "endpoints"
+    endpoints_latest = endpoints_dir / "latest.json"
+    if endpoints_latest.exists():
+        write_file(SITE / "data" / "endpoints.json", endpoints_latest.read_text(encoding="utf-8"))
+    for subdir in ("history", "raw"):
+        src_dir = endpoints_dir / subdir
+        if src_dir.exists():
+            shutil.copytree(src_dir, SITE / "data" / "endpoints" / subdir, dirs_exist_ok=True)
     write_file(SITE / "mcp.json", json.dumps({
         "name": "postquantum-index",
         "title": "Post-Quantum Index",
@@ -4051,7 +4200,7 @@ def main() -> int:
     write_file(SITE / "llms-full.txt", render_llms_full(products, results, reports, latest, base))
     latest_date = str(latest.get("generated_at") or now.isoformat())[:10]
     sitemap_entries: list[tuple[str, str]] = []
-    for path in ("", "summary/", "reports/", "notices/", "requests/", "developers/", "stack/", "about/", "changelog/", "methodology/", "data/", "deadlines/", "sectors/", "appliances/", "appliances/submit/"):
+    for path in ("", "summary/", "reports/", "endpoints/", "notices/", "requests/", "developers/", "stack/", "about/", "changelog/", "methodology/", "data/", "deadlines/", "sectors/", "appliances/", "appliances/submit/"):
         sitemap_entries.append((f"{base}{path}", latest_date))
     for slug in (load_sectors_data().get("sectors") or {}):
         sitemap_entries.append((f"{base}sectors/{slug}/", latest_date))
