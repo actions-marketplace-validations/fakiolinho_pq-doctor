@@ -1,6 +1,6 @@
 {
   "format": "postquantumindex-eol/1",
-  "captured_at": "2026-12-27",
+  "captured_at": "2026-12-28",
   "products": {
     "alpine": {
       "source": "https://endoflife.date/api/alpine.json",
@@ -115,6 +115,32 @@
           "support": null,
           "lts": false,
           "latest": "2.11.9"
+        }
+      }
+    },
+    "clickhouse": {
+      "source": "https://endoflife.date/api/clickhouse.json",
+      "cycles": {
+        "26.8": {
+          "cycle": "26.8",
+          "eol": "2027-08-27",
+          "support": null,
+          "lts": true,
+          "latest": "26.8.78.4"
+        },
+        "26.10": {
+          "cycle": "26.10",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "26.10.41.13"
+        },
+        "26.12": {
+          "cycle": "26.12",
+          "eol": false,
+          "support": null,
+          "lts": false,
+          "latest": "26.12.9.19"
         }
       }
     },
