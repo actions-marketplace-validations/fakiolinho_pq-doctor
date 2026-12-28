@@ -88,7 +88,7 @@ jobs:
 
 The bot updates Dockerfile and Compose image tags plus supported manifest constraints (`package.json`, `package-lock.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `composer.json`, `composer.lock` and `Gemfile` where the version constraint is safe to change). It skips digest-pinned lines, unmeasured versions, “PQ ready after configuration” lines, products with no measured ready line, end-of-life targets from `eol.json`, and exact lockfile versions that need a registry patch lookup.
 
-It chooses the lowest ready supported target above the current version and prefers an LTS target in the same major line. If the only measured ready release is in a different major line, it opens an issue titled `No PQ ready release in the N.x line` with the evidence links instead of a PR. Databases and brokers never receive automatic major upgrade PRs.
+It chooses the lowest ready supported target above the current version, skips targets marked end-of-life in `eol.json`, and uses an LTS target when it is the nearest supported line. If the only measured ready release is in a different major line, it opens an issue titled `No PQ ready release in the N.x line` with the evidence links instead of a PR. Databases and brokers never receive automatic major upgrade PRs.
 
 Each PR includes the before and after index evidence, the change type (patch/minor/major), the deciding component from the index, the upstream release-notes warning, and the verification command. A rerun updates the same open PR for that product. It is never auto-merged.
 
