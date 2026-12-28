@@ -56,7 +56,7 @@ def main() -> int:
         'from __future__ import annotations\n'
         'import json\n'
         'from pathlib import Path\n\n'
-        '__version__ = "1.0.0"\n'
+        '__version__ = "' + VERSION + '"\n'
         '_DATA = json.loads(Path(__file__).with_name("data.json").read_text(encoding="utf-8"))\n\n'
         'def all_products():\n'
         '    return _DATA["products"]\n\n'
