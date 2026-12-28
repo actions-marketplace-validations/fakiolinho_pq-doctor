@@ -1,5 +1,7 @@
 # Bitbucket Pipelines Pipe: PQ Doctor Bot
 
+> **Experimental:** this provider shares the tested core but has not had a real-world run in this system yet.
+
 Comment on pull requests with Post-Quantum Index verdicts and optionally open evidence-backed upgrade pull requests.
 
 ## YAML Definition

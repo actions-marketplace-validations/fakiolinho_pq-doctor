@@ -182,6 +182,25 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(override["signature_verdict"], "ready")
         self.assertEqual(override["certificate_key"], "ML-DSA-65")
+        host_case = case(harness="host", check="https-local")
+        host_product = product([host_case])
+        host_result = lib.build_result(
+            host_product,
+            host_product["cases"][0],
+            {
+                "findings": [{
+                    "id": "https-local:https-on-this-box", "check": "https-local", "status": "pq",
+                    "detail": "https local",
+                    "evidence": {
+                        "signature": "RSA_PSS_SHA256",
+                        "cert": {"key_algorithm": "RSA", "key_size": 2048, "signature_algorithm": "sha256WithRSAEncryption"},
+                    },
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(host_result["signature_verdict"], "not_measured")
+        self.assertIn("harness test certificate is RSA", host_result["signature_detail"])
         cnsa_override = lib.build_result(
             p,
             p["cases"][0],
@@ -199,6 +218,29 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(cnsa_override["cnsa2_verdict"], "ready")
         self.assertEqual(cnsa_override["cnsa2_key_exchange"], "MLKEM1024")
+
+    def test_client_failure_classification_and_sanitization(self):
+        verdict, detail = lib.classify_client_failure(
+            "curl: (35) TLS connect error: error:0A000410:SSL routines::ssl/tls alert handshake failure"
+        )
+        self.assertEqual(verdict, "not_ready")
+        self.assertEqual(detail, "TLS alert: handshake failure.")
+        verdict, detail = lib.classify_client_failure(
+            "Unable to connect: ConnectionRefused https://subject:8443/cdn-cgi/trace"
+        )
+        self.assertEqual(verdict, "unknown")
+        self.assertTrue(detail.startswith("Could not test:"))
+        self.assertNotIn("/cdn-cgi/trace", detail)
+        self.assertNotIn("subject:8443", detail)
+        verdict, detail = lib.classify_client_failure("CA load failed")
+        self.assertEqual(verdict, "unknown")
+        self.assertEqual(detail, "Could not test: CA load failed.")
+        verdict, detail = lib.classify_client_failure(
+            "\x1b[31mSSLV3_ALERT_HANDSHAKE_FAILURE\x1b[0m at /harness/clients/deno/request.js"
+        )
+        self.assertEqual(verdict, "not_ready")
+        self.assertEqual(detail, "TLS alert: handshake failure.")
+        self.assertNotIn("\x1b", detail)
 
     def test_headlines_and_first_ready_versions(self):
         p = product(

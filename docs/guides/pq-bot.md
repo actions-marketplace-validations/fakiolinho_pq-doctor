@@ -92,9 +92,9 @@ Each PR includes the before and after index evidence, the change type (patch/min
 
 For upgrade mode to open pull requests with the workflow `GITHUB_TOKEN`, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** in the caller repository. Without that setting the bot can push the branch and open issues, but `gh pr create` is refused by GitHub. Alternatively pass a GitHub App token.
 
-## GitLab and Bitbucket
+## GitLab and Bitbucket (experimental)
 
-The bot also runs as a GitLab CI/CD component and a Bitbucket Pipe using the same index and upgrade logic.
+The GitLab and Bitbucket providers are experimental. They share the same index and upgrade logic and have tests, but they have not had a real-world run in those systems yet.
 
 For GitLab, use `pq-bot/gitlab/templates/pq-bot.yml` as a component, or run the container image `ghcr.io/fakiolinho/pq-bot:0.63.0` with `--provider gitlab`. Set a masked `GITLAB_TOKEN` with `api` and `write_repository` scope. Comment mode runs in a merge request pipeline; upgrade mode runs from a scheduled pipeline and opens merge requests or issues.
 

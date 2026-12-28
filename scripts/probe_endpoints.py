@@ -18,6 +18,8 @@ from typing import Any
 
 import yaml
 
+import index_lib as lib
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "index" / "endpoints.yaml"
 DEFAULT_OUT = ROOT / "index" / "endpoints"
@@ -96,10 +98,21 @@ def probe_one(binary: Path, endpoint: dict[str, Any], timeout: int) -> tuple[dic
     verdict = VERDICT_FOR_STATUS.get(status, "unknown")
     if raw.get("error"):
         verdict = "unknown"
+    signature = lib.signature_measurement(
+        finding if isinstance(finding, dict) else {},
+        raw,
+        {"harness": "endpoint"},
+        False,
+    )
     result = {
         "verdict": verdict,
         "status": status,
         "key_exchange": str(evidence.get("key_exchange") or ""),
+        "signature": str(evidence.get("signature") or ""),
+        "signature_verdict": signature["signature_verdict"],
+        "signature_detail": signature["signature_detail"],
+        "certificate_key": signature["certificate_key"],
+        "certificate_signature": signature["certificate_signature"],
         "protocol": str(evidence.get("protocol") or ""),
         "tls_version": str(evidence.get("version") or ""),
         "detail": str(finding.get("detail") or raw.get("error") or "").split("; cert ")[0],

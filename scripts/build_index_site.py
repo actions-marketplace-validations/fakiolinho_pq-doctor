@@ -879,7 +879,7 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
             meta.append(f'<span class="meta-chip"><a href="{esc(run_url)}" target="_blank" rel="noopener">CI run</a></span>')
         parts.append('<div class="meta-row">' + "".join(meta) + '</div>')
         parts.append('<h2 id="latest">Latest results</h2>')
-        parts.append('<div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Category</th><th>Verdict</th><th>Key exchange</th><th>Tested</th><th>Evidence</th></tr></thead><tbody>')
+        parts.append('<div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Category</th><th>Verdict</th><th>Key exchange</th><th>Signatures</th><th>Tested</th><th>Evidence</th></tr></thead><tbody>')
         history_by_id: dict[str, list[dict[str, Any]]] = {}
         for run in history:
             for row in run.get("results") or []:
@@ -907,6 +907,7 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
                 f'<td>{esc(row.get("category") or "")}</td>'
                 f'<td>{status_pill(verdict)}</td>'
                 f'<td>{f"<code>{esc(kex)}</code>" if kex else "<span class=muted>none offered</span>"}</td>'
+                f'<td>{status_pill(row.get("signature_verdict") or "not_measured")}</td>'
                 f'<td>{esc(str(row.get("tested_at") or "")[:10])}</td>'
                 f'<td>{raw_link}{run_link}</td></tr>'
             )

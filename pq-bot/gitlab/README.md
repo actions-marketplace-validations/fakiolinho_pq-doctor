@@ -1,5 +1,7 @@
 # pq-bot GitLab CI/CD component
 
+> **Experimental:** this provider shares the tested core but has not had a real-world run in this system yet.
+
 Use this component in a GitLab project to comment on merge requests with Post-Quantum Index verdicts, or to run scheduled upgrade pipelines.
 
 ```yaml

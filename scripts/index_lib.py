@@ -362,6 +362,49 @@ def evidence_level_for(finding: dict[str, Any], harness: str, key_exchange: str 
     return "negotiated"
 
 
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+TLS_ALERT_RE = re.compile(
+    r"(handshake[_ ]?failure|HandshakeFailure|Handshake Failure|"
+    r"bad_certificate|unknown_ca|certificate_unknown|insufficient_security|"
+    r"protocol_version|decrypt_error|unsupported_certificate|access_denied|"
+    r"decode_error|internal_error)",
+    re.IGNORECASE,
+)
+
+
+def classify_client_failure(raw: str) -> tuple[str, str]:
+    """Classify a client failure as a TLS-alert not-ready or an untestable error."""
+    text = ANSI_ESCAPE_RE.sub("", raw or "")
+    text = text.replace("https://subject:8443/cdn-cgi/trace", "the test endpoint")
+    text = text.replace("subject:8443", "the test endpoint")
+    text = text.replace("/cdn-cgi/trace", "")
+    cleaned = " ".join(text.split())
+    match = TLS_ALERT_RE.search(cleaned)
+    if match:
+        token = match.group(1).lower().replace("_", " ")
+        if "handshake" in token:
+            token = "handshake failure"
+        return "not_ready", f"TLS alert: {token}."
+    for pattern, label in (
+        (r"CA load failed", "CA load failed"),
+        (r"ConnectionRefused", "connection refused"),
+        (r"connection refused", "connection refused"),
+        (r"EPROTO", "TLS handshake failed (EPROTO)"),
+        (r"certificate verify failed", "certificate verify failed"),
+        (r"SSLHandshakeException", "TLS handshake failed"),
+        (r"AuthenticationException", "TLS authentication failed"),
+        (r"SSLError", "TLS error"),
+        (r"Connection reset", "connection reset"),
+        (r"timed out|timeout", "connection timed out"),
+    ):
+        if re.search(pattern, cleaned, re.IGNORECASE):
+            return "unknown", f"Could not test: {label}."
+    short = cleaned[:180].strip(" .:;-")
+    if not short:
+        short = "no error output from client"
+    return "unknown", f"Could not test: {short}."
+
+
 def is_pq_signature_name(name: str) -> bool:
     upper = str(name or "").upper()
     return "ML-DSA" in upper or "ML_DSA" in upper or "SLH-DSA" in upper or "SLH_DSA" in upper
@@ -454,6 +497,17 @@ def signature_measurement(
     cert = evidence.get("cert") if isinstance(evidence.get("cert"), dict) else None
     scheme = str(evidence.get("signature") or "")
     if cert or scheme:
+        if case.get("harness") == "host" and cert and str(cert.get("key_algorithm") or "").upper() == "RSA":
+            cert_key = ""
+            if cert.get("key_size"):
+                cert_key = f"RSA-{cert.get('key_size')}"
+            return {
+                "signature_verdict": "not_measured",
+                "signature_detail": "Not measured: harness test certificate is RSA.",
+                "certificate_key": cert_key,
+                "certificate_signature": str(cert.get("signature_algorithm") or ""),
+                "ssh_host_keys": [],
+            }
         key_alg = str((cert or {}).get("key_algorithm") or "")
         sig_alg = str((cert or {}).get("signature_algorithm") or "")
         key_pq = None
@@ -561,6 +615,7 @@ def build_result(
     test_certificate: bool = False,
     cnsa2_report: dict[str, Any] | None = None,
     fips_report: dict[str, Any] | None = None,
+    signature_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     key = case_key(product, case)
     result: dict[str, Any] = {
@@ -619,6 +674,8 @@ def build_result(
         detail = re.sub(r"\s+by default(?=\s*\(tested\)|\s*$)", " under the documented configuration", detail)
     key_exchange = str(evidence.get("key_exchange") or "") or key_exchange_from_detail(detail)
     signature_info = signature_measurement(finding, report, case, bool(test_certificate))
+    if signature_override:
+        signature_info.update(signature_override)
     result.update(
         {
             "verdict": verdict_from_status(str(finding.get("status", "unknown"))),

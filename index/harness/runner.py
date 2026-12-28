@@ -221,6 +221,7 @@ def write_result(
     metadata: dict[str, str] | None = None,
     cnsa2_report: dict[str, Any] | None = None,
     fips_report: dict[str, Any] | None = None,
+    signature_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     meta = metadata or empty_metadata(product)
     result = lib.build_result(
@@ -242,6 +243,7 @@ def write_result(
         test_certificate=uses_test_certificate(case),
         cnsa2_report=cnsa2_report,
         fips_report=fips_report,
+        signature_override=signature_override,
     )
     (out_dir / "result.json").write_text(
         json.dumps(result, indent=2, sort_keys=False) + "\n", encoding="utf-8"
@@ -481,6 +483,80 @@ def harness_server_tls(
                 (logs.stdout + "\n" + logs.stderr), encoding="utf-8"
             )
             raise
+
+        # Measure whether the server serves an ML-DSA-65 certificate. This is
+        # a separate start with the ML-DSA test certificate mounted at the
+        # same paths the enable script already uses.
+        docker("rm", "-f", name, check=False)
+        mldsa_src = lib.INDEX_DIR / "harness" / "tls" / "mldsa"
+        mldsa_dir = out_dir / "tls-mldsa"
+        mldsa_dir.mkdir(parents=True, exist_ok=True)
+        mldsa_dir.chmod(0o755)
+        shutil.copy2(mldsa_src / "leaf.crt", mldsa_dir / "tls.crt")
+        shutil.copy2(mldsa_src / "leaf.key", mldsa_dir / "tls.key")
+        (mldsa_dir / "tls.crt").chmod(0o644)
+        (mldsa_dir / "tls.key").chmod(0o644)
+        signature: dict[str, Any] = {
+            "signature_verdict": "not_ready",
+            "signature_detail": "Serves an ML-DSA-65 test certificate: no.",
+            "certificate_key": "ML-DSA-65",
+            "certificate_signature": "ML-DSA-65",
+        }
+        try:
+            args2 = [
+                "run", "-d", "--name", name,
+                "--network", network, "--network-alias", "subject",
+                "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
+                "-v", f"{product_src.resolve()}:/harness/product:ro",
+            ]
+            if config_file:
+                args2 += [
+                    "-v", f"{config_file.resolve()}:/harness/config:ro",
+                    "-e", "PQ_INDEX_CONFIG=/harness/config",
+                ]
+            for capability in case.get("cap_add") or []:
+                args2 += ["--cap-add", str(capability)]
+            args2 += ["--entrypoint", "sh", image, "/harness/product/enable-tls.sh"]
+            docker(*args2)
+            try:
+                sig_report, _ = wait_for_probe(binary, network, target, timeout=25, container=name)
+                sig_finding = lib.select_finding(sig_report, case)
+                sig_info = lib.signature_measurement(sig_finding, sig_report, case, True)
+                if sig_info["signature_verdict"] == "ready":
+                    signature = {
+                        "signature_verdict": "ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
+                        "certificate_key": sig_info["certificate_key"] or "ML-DSA-65",
+                        "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+                    }
+                else:
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + sig_info["signature_detail"],
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
+            except Exception as exc:  # noqa: BLE001
+                logs2 = docker("logs", name, check=False, timeout=30)
+                detail = " ".join(
+                    (str(exc) + " " + logs2.stdout + " " + logs2.stderr).split()
+                )[-300:]
+                signature = {
+                    "signature_verdict": "not_ready",
+                    "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
+                    "certificate_key": "ML-DSA-65",
+                    "certificate_signature": "ML-DSA-65",
+                }
+        except Exception as exc:  # noqa: BLE001
+            signature = {
+                "signature_verdict": "unknown",
+                "signature_detail": "Could not test ML-DSA-65 server certificate: " + str(exc)[:300],
+                "certificate_key": "ML-DSA-65",
+                "certificate_signature": "ML-DSA-65",
+            }
+        (out_dir / "signature.json").write_text(
+            json.dumps(signature, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+        )
         return report, version_exact, digest, meta, cnsa2_report, fips_report
     finally:
         docker("rm", "-f", name, check=False)
@@ -737,13 +813,8 @@ def harness_client_tls(
                         "(ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature)."
                     )
                 else:
-                    signature_verdict = "not_ready"
-                    error_text = " ".join(
-                        (proc_mldsa.stderr + " " + proc_mldsa.stdout).split()
-                    )[-400:]
-                    signature_detail = (
-                        "Client did not complete a TLS handshake with an ML-DSA-65 test certificate"
-                        + (f": {error_text}" if error_text else ".")
+                    signature_verdict, signature_detail = lib.classify_client_failure(
+                        proc_mldsa.stderr + " " + proc_mldsa.stdout
                     )
         except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
             signature_verdict = "unknown"
@@ -797,13 +868,8 @@ def harness_client_tls(
                     cnsa_key_exchange = "MLKEM1024"
                     cnsa_detail = "Client completed a TLS handshake with a server restricted to pure ML-KEM-1024."
                 else:
-                    cnsa_verdict = "not_ready"
-                    error_text = " ".join(
-                        (proc_cnsa.stderr + " " + proc_cnsa.stdout).split()
-                    )[-400:]
-                    cnsa_detail = (
-                        "Client did not complete a TLS handshake with a server restricted to pure ML-KEM-1024"
-                        + (f": {error_text}" if error_text else ".")
+                    cnsa_verdict, cnsa_detail = lib.classify_client_failure(
+                        proc_cnsa.stderr + " " + proc_cnsa.stdout
                     )
             else:
                 cnsa_detail = "CNSA 2.0 test server did not start listening."
@@ -1040,6 +1106,15 @@ def main() -> int:
             (out_dir / "raw-fips.json").write_text(
                 json.dumps(fips_report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
             )
+        signature_override = None
+        signature_path = out_dir / "signature.json"
+        if signature_path.exists():
+            try:
+                loaded_signature = json.loads(signature_path.read_text(encoding="utf-8"))
+                if isinstance(loaded_signature, dict):
+                    signature_override = loaded_signature
+            except json.JSONDecodeError:
+                signature_override = None
         write_result(
             out_dir,
             product,
@@ -1054,6 +1129,7 @@ def main() -> int:
             metadata=meta,
             cnsa2_report=cnsa2_report,
             fips_report=fips_report,
+            signature_override=signature_override,
         )
     except Exception as exc:  # noqa: BLE001 - failed cases must become unknown records
         log(f"case failed: {exc}")
