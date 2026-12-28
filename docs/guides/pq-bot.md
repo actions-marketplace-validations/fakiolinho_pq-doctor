@@ -1,5 +1,3 @@
-> **Release tag not published yet:** the `pq-bot/` action is in the repository, but the `v0.63.0` tag is not published yet (repository tag creation is currently frozen). The `@v0.63.0` references below work once that tag exists; until then pin the action to a commit that contains `pq-bot/`.
-
 # PQ Doctor Bot
 
 The **pq-doctor bot** is a GitHub Action that comments on pull requests with measured post-quantum verdicts and, when explicitly enabled, opens evidence-backed upgrade PRs.
@@ -45,7 +43,7 @@ jobs:
           mode: comment
 ```
 
-Pin the action to a release tag when one contains `pq-bot/`. Copyable workflow files are in `examples/workflows/pq-bot-comment.yml` and `examples/workflows/pq-bot-upgrade.yml`.
+Pin the action to a release tag that contains `pq-bot/` (`v0.63.0` or newer). Copyable workflow files are in `examples/workflows/pq-bot-comment.yml` and `examples/workflows/pq-bot-upgrade.yml`.
 
 The workflow posts one sticky comment per pull request with:
 
