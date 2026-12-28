@@ -18,7 +18,7 @@ Measure a product's out-of-the-box readiness in the **[Post-Quantum Index](pq-in
 ??? note "Text version"
 
     ```
-      █▀▀▄ ▄▀▀█   pq-doctor  0.62.1
+      █▀▀▄ ▄▀▀█   pq-doctor  0.63.0
       █▄▄▀ ▀▄▄█   post-QUANTUM readiness, layer by layer
       █       █   host · 11 layers checked
 

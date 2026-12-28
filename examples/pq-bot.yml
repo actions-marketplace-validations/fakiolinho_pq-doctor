@@ -6,10 +6,11 @@ comment:
   update-sticky: true
 
 upgrade:
-  enabled: true
+  enabled: false
   labels: [pq-upgrade]
   one-pr-per: product
   ignore: []
+  max-prs: 3
   paths:
     - Dockerfile
     - compose.yaml

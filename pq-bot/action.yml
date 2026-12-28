@@ -19,6 +19,10 @@ inputs:
     description: "URL or local path of the Post-Quantum Index v1 JSON"
     required: false
     default: https://postquantumindex.org/data/v1/index.json
+  eol-source:
+    description: "URL or local path of the Post-Quantum Index EOL data (derived when empty)"
+    required: false
+    default: ""
   dry-run:
     description: "Print the comment or upgrade plan without writing to GitHub"
     required: false
@@ -35,10 +39,12 @@ runs:
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_INDEX_SOURCE: ${{ inputs.index-source }}
+        INPUT_EOL_SOURCE: ${{ inputs.eol-source }}
         INPUT_DRY_RUN: ${{ inputs.dry-run }}
       run: |
         set -euo pipefail
         args=(--mode "$INPUT_MODE" --config "$INPUT_CONFIG" --index-source "$INPUT_INDEX_SOURCE")
+        if [ -n "$INPUT_EOL_SOURCE" ]; then args+=(--eol-source "$INPUT_EOL_SOURCE"); fi
         case "$INPUT_DRY_RUN" in
           true|TRUE|1|yes) args+=(--dry-run) ;;
         esac

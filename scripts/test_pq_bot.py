@@ -17,109 +17,77 @@ import pq_bot  # noqa: E402
 
 
 def make_index() -> dict:
-    return {
+    def product(pid, name, versions, category="", deciding=""):
+        return {
+            "id": pid,
+            "name": name,
+            "category": category,
+            "deciding_component": deciding or f"{name} TLS stack decides",
+            "url": f"https://postquantumindex.org/{pid}/",
+            "versions": versions,
+            "cases": [],
+        }
+
+    def version(ver, state, kex="", variants=None, lts=False):
+        return {
+            "version": ver,
+            "state": state,
+            "headline": "PQ ready by default" if state == "ready" else "Not PQ ready" if state == "not_ready" else "PQ ready after configuration",
+            "key_exchange": kex,
+            "url": f"https://postquantumindex.org/x/{ver}/",
+            "variants": variants or [],
+            "lts": lts,
+        }
+
+    index = {
         "schema": "postquantumindex.verdicts",
         "schema_version": "1.0",
         "generated_at": "2026-12-28T00:01:01Z",
         "products": [
-            {
-                "id": "nginx",
-                "name": "nginx",
-                "url": "https://postquantumindex.org/nginx/",
-                "versions": [
-                    {
-                        "version": "1.31",
-                        "state": "ready",
-                        "headline": "PQ ready by default",
-                        "key_exchange": "X25519MLKEM768",
-                        "url": "https://postquantumindex.org/nginx/1.31/",
-                        "variants": [
-                            {"variant": "debian", "state": "ready", "case_key": "nginx/1.31/server/default/debian", "evidence_url": "https://postquantumindex.org/nginx/1.31/#case-nginx-1.31-server-default-debian"}
-                        ],
-                    },
-                    {
-                        "version": "1.27",
-                        "state": "not_ready",
-                        "headline": "Not PQ ready",
-                        "key_exchange": "X25519",
-                        "url": "https://postquantumindex.org/nginx/1.27/",
-                        "variants": [
-                            {"variant": "debian", "state": "not_ready", "case_key": "nginx/1.27/server/default/debian", "evidence_url": "https://postquantumindex.org/nginx/1.27/#case-nginx-1.27-server-default-debian"}
-                        ],
-                    },
-                ],
-                "cases": [
-                    {"key": "nginx/1.31/server/default/debian", "receipt_url": "https://postquantumindex.org/data/signed/results/nginx-1.31-server-default-debian.json"}
-                ],
-            },
-            {
-                "id": "postgresql",
-                "name": "PostgreSQL",
-                "url": "https://postquantumindex.org/postgresql/",
-                "versions": [
-                    {"version": "18", "state": "after_config", "headline": "PQ ready after configuration", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/postgresql/18/", "variants": []},
-                    {"version": "17", "state": "not_ready", "headline": "Not PQ ready", "key_exchange": "secp256r1", "url": "https://postquantumindex.org/postgresql/17/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "node",
-                "name": "Node.js",
-                "url": "https://postquantumindex.org/node/",
-                "versions": [
-                    {"version": "24", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/node/24/", "variants": []},
-                    {"version": "23", "state": "not_ready", "headline": "Not PQ ready", "key_exchange": "X25519", "url": "https://postquantumindex.org/node/23/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "rust",
-                "name": "rustls",
-                "url": "https://postquantumindex.org/rust/",
-                "versions": [
-                    {"version": "0.23", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/rust/0.23/", "variants": []},
-                    {"version": "0.22", "state": "not_ready", "headline": "Not PQ ready", "key_exchange": "X25519", "url": "https://postquantumindex.org/rust/0.22/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "python",
-                "name": "Python",
-                "url": "https://postquantumindex.org/python/",
-                "versions": [
-                    {"version": "3.12", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/python/3.12/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "go",
-                "name": "Go",
-                "url": "https://postquantumindex.org/go/",
-                "versions": [
-                    {"version": "1.24", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/go/1.24/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "php",
-                "name": "PHP",
-                "url": "https://postquantumindex.org/php/",
-                "versions": [
-                    {"version": "8.4", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/php/8.4/", "variants": []},
-                ],
-                "cases": [],
-            },
-            {
-                "id": "ruby",
-                "name": "Ruby",
-                "url": "https://postquantumindex.org/ruby/",
-                "versions": [
-                    {"version": "3.4", "state": "ready", "headline": "PQ ready by default", "key_exchange": "X25519MLKEM768", "url": "https://postquantumindex.org/ruby/3.4/", "variants": []},
-                ],
-                "cases": [],
-            },
+            product("nginx", "nginx", [
+                version("1.31", "ready", "X25519MLKEM768", [{"variant": "debian", "state": "ready", "case_key": "nginx/1.31/server/default/debian", "evidence_url": "https://postquantumindex.org/nginx/1.31/#case-nginx-1.31-server-default-debian"}], True),
+                version("1.30", "ready", "X25519MLKEM768", [{"variant": "debian", "state": "ready"}, {"variant": "alpine", "state": "ready"}]),
+                version("1.27", "not_ready", "X25519", [{"variant": "debian", "state": "not_ready"}, {"variant": "alpine", "state": "not_ready"}]),
+            ], "web", "base image OpenSSL build decides"),
+            product("mysql", "MySQL", [
+                version("9.7", "ready", "X25519MLKEM768"),
+                version("8.4", "not_ready", "X25519"),
+            ], "databases", "MySQL TLS defaults decide"),
+            product("python", "Python", [
+                version("3.14", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}, {"variant": "alpine", "state": "ready"}]),
+                version("3.11", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}, {"variant": "alpine", "state": "ready"}]),
+                version("3.10", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}]),
+                version("3.9", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}]),
+                version("3.8", "not_ready", "X25519", [{"variant": "debian-slim", "state": "not_ready"}, {"variant": "alpine", "state": "not_ready"}]),
+            ], "languages", "base image OpenSSL build decides"),
+            product("go", "Go", [
+                version("1.24", "ready", "X25519MLKEM768"),
+                version("1.23", "not_ready", "X25519"),
+            ], "languages", "Go toolchain used to build it decides"),
+            product("postgresql", "PostgreSQL", [
+                version("18", "after_config", "X25519MLKEM768"),
+                version("17", "not_ready", "secp256r1"),
+            ], "databases", "PostgreSQL ssl_groups and OpenSSL decide"),
+            product("node", "Node.js", [
+                version("24", "ready", "X25519MLKEM768", [], True),
+                version("23", "not_ready", "X25519"),
+            ], "languages", "bundled OpenSSL decides"),
+            product("rust", "rustls", [
+                version("0.23", "ready", "X25519MLKEM768"),
+                version("0.22", "not_ready", "X25519"),
+            ], "crypto-libraries", "bundled rustls and crypto provider decide"),
+            product("php", "PHP", [
+                version("8.4", "ready", "X25519MLKEM768"),
+            ], "languages", "base image OpenSSL build decides"),
+            product("ruby", "Ruby", [
+                version("3.4", "ready", "X25519MLKEM768"),
+            ], "languages", "base image OpenSSL build decides"),
         ],
     }
+    index["products"][0]["cases"] = [
+        {"key": "nginx/1.31/server/default/debian", "receipt_url": "https://postquantumindex.org/data/signed/results/nginx-1.31-server-default-debian.json"}
+    ]
+    return index
 
 
 def git(repo: Path, *args: str) -> None:
@@ -146,6 +114,13 @@ class PqBotTests(unittest.TestCase):
         self.tmp_index = tempfile.TemporaryDirectory()
         self.index_path = Path(self.tmp_index.name) / "index.json"
         self.index_path.write_text(json.dumps(make_index()), encoding="utf-8")
+        self.eol_path = Path(self.tmp_index.name) / "eol.json"
+        self.eol_data = {
+            "products": {
+                "python": {"cycles": {"3.9": {"eol": "2025-10-31"}, "3.10": {"eol": "2026-10-01"}}},
+            }
+        }
+        self.eol_path.write_text(json.dumps(self.eol_data), encoding="utf-8")
         self.index = pq_bot.load_index(str(self.index_path))
 
     def tearDown(self):
@@ -156,7 +131,7 @@ class PqBotTests(unittest.TestCase):
         self.assertEqual(cfg["version"], 1)
         self.assertTrue(cfg["comment"]["enabled"])
         self.assertEqual(cfg["comment"]["fail-on"], "never")
-        self.assertTrue(cfg["upgrade"]["enabled"])
+        self.assertFalse(cfg["upgrade"]["enabled"])
         self.assertEqual(cfg["upgrade"]["labels"], ["pq-upgrade"])
         self.assertIn("Dockerfile", cfg["upgrade"]["paths"])
 
@@ -223,20 +198,20 @@ class PqBotTests(unittest.TestCase):
                     "max-prs": 5,
                 }
             }
-            proposals = pq_bot.plan_upgrades(self.index, repo, config)
-            self.assertEqual(len(proposals), 1)
-            proposal = proposals[0]
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(len(plan.proposals), 1)
+            proposal = plan.proposals[0]
             self.assertEqual(proposal.product_id, "nginx")
             self.assertEqual(proposal.old_version, "1.27")
-            self.assertEqual(proposal.new_version, "1.31")
-            self.assertEqual(proposal.new_tag, "1.31-alpine")
+            self.assertEqual(proposal.new_version, "1.30")
+            self.assertEqual(proposal.new_tag, "1.30-alpine")
             self.assertEqual(len(proposal.files), 1)
             self.assertEqual(proposal.files[0].line_no, 1)
             self.assertTrue(pq_bot.apply_upgrade(repo, proposal))
-            self.assertIn("FROM nginx:1.31-alpine", (repo / "Dockerfile").read_text())
+            self.assertIn("FROM nginx:1.30-alpine", (repo / "Dockerfile").read_text())
             self.assertIn("FROM postgres:17", (repo / "Dockerfile").read_text())
             body = pq_bot.render_pr_body(proposal, self.index)
-            self.assertIn("1.31-alpine", body)
+            self.assertIn("1.30-alpine", body)
             self.assertIn("Not PQ ready", body)
             self.assertIn("X25519MLKEM768", body)
         finally:
@@ -245,7 +220,7 @@ class PqBotTests(unittest.TestCase):
     def test_upgrade_manifest_and_cargo_lock_skip(self):
         tmp, repo = make_repo(
             {
-                "package.json": '{\n  "engines": {\n    "node": ">=23.1.0"\n  }\n}\n',
+                "pyproject.toml": 'requires-python = ">=3.8"\n',
                 "Cargo.lock": '[[package]]\nname = "rustls"\nversion = "0.22.1"\n',
             }
         )
@@ -255,18 +230,146 @@ class PqBotTests(unittest.TestCase):
                     "enabled": True,
                     "labels": [],
                     "ignore": [],
-                    "paths": ["package.json", "Cargo.lock"],
-                    "max-prs": 5,
+                    "paths": ["pyproject.toml", "Cargo.lock"],
+                    "max-prs": 3,
                 }
             }
-            proposals = pq_bot.plan_upgrades(self.index, repo, config)
-            self.assertEqual([p.product_id for p in proposals], ["node"])
-            proposal = proposals[0]
-            self.assertEqual(proposal.old_version, "23")
-            self.assertEqual(proposal.new_version, "24")
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual([p.product_id for p in plan.proposals], ["python"])
+            proposal = plan.proposals[0]
+            self.assertEqual(proposal.old_version, "3.8")
+            self.assertEqual(proposal.new_version, "3.11")
             self.assertTrue(pq_bot.apply_upgrade(repo, proposal))
-            self.assertIn('"node": ">=24"', (repo / "package.json").read_text())
-            self.assertIn("node", pq_bot.render_pr_body(proposal, self.index))
+            self.assertIn('>=3.11', (repo / "pyproject.toml").read_text())
+            self.assertIn("python", pq_bot.render_pr_body(proposal, self.index))
+        finally:
+            tmp.cleanup()
+
+    def test_mysql_major_bump_opens_issue_not_pr(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM mysql:8.4\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(plan.proposals, [])
+            self.assertEqual([i.product_id for i in plan.issues], ["mysql"])
+            issue = plan.issues[0]
+            self.assertEqual(issue.major, 8)
+            self.assertEqual("No PQ ready release in the 8.x line", pq_bot.issue_title(issue))
+            body = pq_bot.render_issue_body(issue, self.index)
+            self.assertIn("No PQ ready release in the 8.x line", body)
+            self.assertIn(pq_bot.issue_marker(issue), body)
+            self.assertIn("evidence", body.lower())
+        finally:
+            tmp.cleanup()
+
+    def test_untagged_image_picks_lowest_ready_version(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(len(plan.proposals), 1)
+            self.assertEqual(plan.proposals[0].new_version, "1.30")
+        finally:
+            tmp.cleanup()
+
+    def test_ambiguous_untagged_variant_is_skipped(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM python:3.8\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(plan.proposals, [])
+        finally:
+            tmp.cleanup()
+
+    def test_python_slim_picks_nearest_supported_ready_line(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM python:3.8-slim\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(len(plan.proposals), 1)
+            proposal = plan.proposals[0]
+            self.assertEqual(proposal.product_id, "python")
+            self.assertEqual(proposal.new_version, "3.11")
+            self.assertEqual(proposal.new_tag, "3.11-slim")
+        finally:
+            tmp.cleanup()
+
+    def test_variant_mismatch_is_skipped(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM python:3.8-slim-bookworm\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(plan.proposals, [])
+        finally:
+            tmp.cleanup()
+
+    def test_digest_pinned_line_is_left_untouched(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27@sha256:abc\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(plan.proposals, [])
+            self.assertEqual(plan.issues, [])
+            self.assertIn("FROM nginx:1.27@sha256:abc", (repo / "Dockerfile").read_text())
+            artifact = pq_bot.parse_file(self.index, "Dockerfile", "FROM nginx:1.27@sha256:abc\n")[0]
+            fake = pq_bot.UpgradeProposal(
+                "nginx", "nginx", "1.27", "1.30", "1.27", "1.30",
+                artifact.match, self.index.products["nginx"].versions[1], [artifact],
+            )
+            self.assertFalse(pq_bot.apply_upgrade(repo, fake))
+            self.assertIn("@sha256:abc", (repo / "Dockerfile").read_text())
+        finally:
+            tmp.cleanup()
+
+    def test_no_config_upgrade_mode_does_nothing(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27\n"})
+        try:
+            import io
+            from contextlib import redirect_stdout
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = pq_bot.main([
+                    "--mode", "upgrade",
+                    "--repo-dir", str(repo),
+                    "--config", ".github/pq.yml",
+                    "--index-source", str(self.index_path),
+                    "--dry-run",
+                ])
+            self.assertEqual(code, 0)
+            self.assertIn("disabled", out.getvalue())
+            self.assertNotIn("--- PR", out.getvalue())
+        finally:
+            tmp.cleanup()
+
+    def test_eol_target_is_never_proposed(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27\n"})
+        try:
+            eol = {"products": {"nginx": {"cycles": {"1.30": {"eol": "2026-01-01"}}}}}
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, eol)
+            self.assertEqual(len(plan.proposals), 1)
+            self.assertEqual(plan.proposals[0].new_version, "1.31")
+            eol_all = {"products": {"nginx": {"cycles": {
+                "1.30": {"eol": "2026-01-01"},
+                "1.31": {"eol": "2026-01-01"},
+            }}}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, eol_all)
+            self.assertEqual(plan.proposals, [])
+        finally:
+            tmp.cleanup()
+
+    def test_pr_body_contains_change_type_deciding_component_and_warning(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            body = pq_bot.render_pr_body(plan.proposals[0], self.index)
+            self.assertIn("Change type: **minor**", body)
+            self.assertIn("Deciding component:", body)
+            self.assertIn("base image OpenSSL build decides", body)
+            self.assertIn("Read the upstream release notes before merging.", body)
+            self.assertNotIn("This PR only updates the version tag.", body)
         finally:
             tmp.cleanup()
 

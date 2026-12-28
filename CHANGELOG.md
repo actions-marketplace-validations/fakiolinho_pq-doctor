@@ -4,6 +4,13 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.63.0 - 2026-12-28
+
+### Added
+
+- **Independent TLS group enumeration.** `pq-doctor probe --enumerate-groups` runs one independent TLS 1.3 handshake per named group (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM768`, `MLKEM1024`) plus an independent TLS 1.2 handshake, with no gating between probes. Evidence records `group_probes` as accepted, refused (TLS alert) or unknown (timeout/reset/closed). Adds pure ML-KEM-768 and TLS 1.2 evidence fields and bumps the report schema to 1.13. The public lab self-check reaches 144 correct, 0 wrong and 0 abstained across the 144 accuracy cells.
+- **pq-doctor GitHub bot.** Adds the `pq-bot` composite action with comment mode (sticky PR comments with measured verdicts and evidence), upgrade mode (Dependabot-style PRs for Dockerfile, Compose and supported manifest constraints, with major-bump issues, EOL filtering, variant matching, digest refusal, signed snapshot verification and a default cap of 3 PRs), configuration example, tests and docs.
+
 ### Fixed
 
 - **FIPS 203 profile on host rows.** A host-scan row whose detail says the TLS library lacks ML-KEM, or that the default crypto policy does not offer it, no longer passes the FIPS 203 profile; only final ML-KEM evidence counts. Adds regression tests in both directions (ready and not ready), including an IKE detail saying the responder chose a proposal without ML-KEM. The Post-Quantum Index also corrects the previously published host rows and IKE profile results.

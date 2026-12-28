@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,12 @@ STATE_LABELS = {
     "missing": "Not in index",
 }
 STATE_RANK = {"ready": 0, "after_config": 1, "not_ready": 2, "unknown": 3, "missing": 4}
+DATABASE_OR_BROKER_IDS = {
+    "mysql", "mariadb", "postgresql", "mongodb", "redis", "valkey",
+    "cassandra", "clickhouse", "kafka", "rabbitmq", "etcd", "consul", "vault",
+    "elasticsearch", "sqlserver",
+}
+VARIANT_ALIASES = {"slim": "debian-slim", "jdk": "temurin-jdk", "cli": "debian-cli", "cli-alpine": "alpine"}
 
 IMAGE_ALIASES = {
     "nginx": "nginx",
@@ -137,12 +145,15 @@ class IndexVersion:
     key_exchange: str
     url: str
     variants: list[dict[str, Any]]
+    lts: bool = False
 
 
 @dataclasses.dataclass
 class IndexProduct:
     id: str
     name: str
+    category: str
+    deciding_component: str
     versions: list[IndexVersion]
     cases: list[dict[str, Any]]
 
@@ -216,6 +227,26 @@ class UpgradeProposal:
     match: IndexVersion
     target: IndexVersion
     files: list[Artifact]
+    deciding_component: str = ""
+
+
+@dataclasses.dataclass
+class UpgradeIssue:
+    product_id: str
+    product_name: str
+    current_version: str
+    major: int
+    target_version: str
+    match: IndexVersion
+    target: IndexVersion
+    files: list[Artifact]
+    deciding_component: str = ""
+
+
+@dataclasses.dataclass
+class UpgradePlan:
+    proposals: list[UpgradeProposal]
+    issues: list[UpgradeIssue]
 
 
 def parse_simple_yaml(text: str) -> Any:
@@ -324,12 +355,12 @@ def load_config(path: Path) -> dict[str, Any]:
             "update-sticky": True,
         },
         "upgrade": {
-            "enabled": True,
+            "enabled": False,
             "labels": ["pq-upgrade"],
             "one-pr-per": "product",
             "ignore": [],
             "paths": [],
-            "max-prs": 5,
+            "max-prs": 3,
         },
     }
     if not path.exists():
@@ -381,11 +412,14 @@ def load_index(source: str) -> Index:
                     key_exchange=str(item.get("key_exchange") or ""),
                     url=str(item.get("url") or ""),
                     variants=[v for v in (item.get("variants") or []) if isinstance(v, dict)],
+                    lts=bool(item.get("lts")),
                 )
             )
         product = IndexProduct(
             id=str(raw["id"]),
             name=str(raw.get("name") or raw["id"]),
+            category=str(raw.get("category") or ""),
+            deciding_component=str(raw.get("deciding_component") or ""),
             versions=versions,
             cases=[c for c in (raw.get("cases") or []) if isinstance(c, dict)],
         )
@@ -400,6 +434,66 @@ def load_index(source: str) -> Index:
         products=products,
         aliases=aliases,
     )
+
+
+def load_eol(source: str) -> dict[str, Any]:
+    if not source:
+        return {"products": {}}
+    try:
+        data = json.loads(fetch_text(source))
+    except Exception as exc:
+        raise RuntimeError(f"could not load EOL data from {source}: {exc}") from exc
+    return data if isinstance(data, dict) else {"products": {}}
+
+
+def is_eol(eol_data: dict[str, Any], product_id: str, version: str) -> bool:
+    cycles = (
+        ((eol_data.get("products") or {}).get(product_id) or {}).get("cycles") or {}
+    )
+    cycle = cycles.get(version)
+    if not isinstance(cycle, dict):
+        return False
+    eol = cycle.get("eol")
+    if eol is True:
+        return True
+    if isinstance(eol, str) and eol:
+        return eol <= datetime.date.today().isoformat()
+    return False
+
+
+def default_eol_source(index_source: str) -> str:
+    if index_source == DEFAULT_INDEX_URL:
+        return "https://postquantumindex.org/data/eol.json"
+    path = Path(index_source)
+    candidate = path.with_name("eol.json")
+    return str(candidate) if candidate.exists() else ""
+
+
+def verify_default_index(index_source: str) -> None:
+    if index_source != DEFAULT_INDEX_URL:
+        return
+    script = Path(__file__).resolve().parent.parent / "scripts" / "verify_index_snapshot.py"
+    if not script.is_file():
+        raise RuntimeError("signed-snapshot verifier script is missing")
+    openssl = os.environ.get("PQ_BOT_OPENSSL") or shutil.which("openssl")
+    if not openssl:
+        raise RuntimeError("openssl is required to verify the signed index snapshot")
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--url",
+            "https://postquantumindex.org/data/",
+            "--openssl",
+            openssl,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        raise RuntimeError(f"signed index snapshot verification failed: {detail}")
 
 
 def version_key(value: str) -> tuple[int, ...]:
@@ -888,22 +982,13 @@ def evidence_for(index: Index, artifact: Artifact) -> tuple[str, str]:
     version = artifact.match
     evidence_url = version.url
     receipt_url = ""
-    variant = ""
-    if artifact.tag:
-        suffix = artifact.tag[len(version.version) :] if artifact.tag.startswith(version.version) else ""
-        variant = suffix.lstrip("-._")
-    selected_variant = None
-    for item in version.variants:
-        name = str(item.get("variant") or "")
-        if variant and (variant in name or name in variant):
-            selected_variant = item
-            break
-    if selected_variant is None and version.variants:
+    chosen = selected_variant(version, artifact)
+    if chosen is None and version.variants:
         ready = [v for v in version.variants if v.get("state") == "ready"]
-        selected_variant = ready[0] if ready else version.variants[0]
-    if selected_variant:
-        evidence_url = str(selected_variant.get("evidence_url") or evidence_url)
-        case_key = str(selected_variant.get("case_key") or "")
+        chosen = ready[0] if ready else version.variants[0]
+    if chosen:
+        evidence_url = str(chosen.get("evidence_url") or evidence_url)
+        case_key = str(chosen.get("case_key") or "")
         if case_key:
             for case in artifact.product.cases:
                 if case.get("key") == case_key and case.get("receipt_url"):
@@ -1065,6 +1150,41 @@ class GitHubAPI:
         )
         return "created"
 
+    def upsert_issue(self, repo: str, title: str, body: str, marker: str = "") -> str:
+        page = 1
+        existing_number = None
+        while True:
+            issues = self.request(
+                "GET", f"/repos/{repo}/issues?state=open&per_page=100&page={page}"
+            )
+            if not isinstance(issues, list):
+                break
+            for issue in issues:
+                if (
+                    isinstance(issue, dict)
+                    and not issue.get("pull_request")
+                    and str(issue.get("title") or "") == title
+                    and (not marker or marker in str(issue.get("body") or ""))
+                ):
+                    existing_number = issue.get("number")
+                    break
+            if existing_number or len(issues) < 100:
+                break
+            page += 1
+        if existing_number:
+            self.request(
+                "PATCH",
+                f"/repos/{repo}/issues/{existing_number}",
+                {"body": body},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/repos/{repo}/issues",
+            {"title": title, "body": body},
+        )
+        return "created"
+
 
 def github_context(event_path: Optional[str], repo_dir: Path) -> dict[str, Any]:
     event: dict[str, Any] = {}
@@ -1119,41 +1239,131 @@ def gate_failed(rows: list[dict[str, Any]], fail_on: str) -> bool:
     raise ValueError(f"unknown comment.fail-on: {fail_on}")
 
 
-def find_upgrade(index: Index, artifact: Artifact) -> Optional[tuple[IndexVersion, IndexVersion]]:
+def change_kind(old_version: str, new_version: str) -> str:
+    old = version_key(old_version)
+    new = version_key(new_version)
+    old_parts = list(old) + [0] * (3 - len(old))
+    new_parts = list(new) + [0] * (3 - len(new))
+    if new_parts[0] != old_parts[0]:
+        return "major"
+    if new_parts[1] != old_parts[1]:
+        return "minor"
+    if new_parts[2] != old_parts[2]:
+        return "patch"
+    return "same"
+
+
+def major_of(version: str) -> int:
+    key = version_key(version)
+    return key[0] if key else 0
+
+
+def tag_variant(artifact: Artifact) -> str:
+    tag = artifact.tag.lower()
+    match = re.match(r"v?\d+(?:\.\d+)*", tag)
+    if not match:
+        return ""
+    return tag[match.end() :].lstrip("-._")
+
+
+def selected_variant(version: IndexVersion, artifact: Artifact) -> Optional[dict[str, Any]]:
+    variant = tag_variant(artifact)
+    names = [str(v.get("variant") or "").lower() for v in version.variants]
+    if variant:
+        normalized = VARIANT_ALIASES.get(variant, variant)
+        if normalized not in names:
+            return None
+        return next(
+            v
+            for v in version.variants
+            if str(v.get("variant") or "").lower() == normalized
+        )
+    if not version.variants:
+        return {"variant": "", "state": version.state}
+    # An untagged image such as nginx:1.30 is the default variant. Match a
+    # variant explicitly named debian/default; otherwise accept only a single
+    # measured variant, and skip when the tag is ambiguous.
+    for preferred in ("debian", "default"):
+        if preferred in names:
+            return next(
+                v
+                for v in version.variants
+                if str(v.get("variant") or "").lower() == preferred
+            )
+    if len(version.variants) == 1:
+        return version.variants[0]
+    return None
+
+
+def variant_matches(version: IndexVersion, artifact: Artifact) -> bool:
+    matched = selected_variant(version, artifact)
+    if matched is None:
+        return False
+    return matched.get("state") == "ready"
+
+
+def supported_targets(
+    index: Index, artifact: Artifact, eol_data: dict[str, Any]
+) -> list[IndexVersion]:
     if not artifact.product or not artifact.match or artifact.state != "not_ready":
-        return None
+        return []
     current = artifact.match
     current_key = version_key(current.version)
-    candidate: Optional[IndexVersion] = None
+    if not current_key or current_key == (0,):
+        return []
+    candidates = []
     for version in artifact.product.versions:
         if version.state != "ready":
             continue
-        if not version_key(version.version) or version_key(version.version) <= current_key:
+        key = version_key(version.version)
+        if not key or key == (0,) or key <= current_key:
             continue
-        suffix = artifact.tag[len(current.version) :] if artifact.tag.startswith(current.version) else ""
-        variant = suffix.lstrip("-._").lower()
-        if version.variants and variant:
-            matched = next(
-                (
-                    v
-                    for v in version.variants
-                    if variant in str(v.get("variant") or "").lower()
-                    or str(v.get("variant") or "").lower() in variant
-                ),
-                None,
-            )
-            if matched is not None and matched.get("state") != "ready":
-                continue
-        if candidate is None or version_key(version.version) > version_key(candidate.version):
-            candidate = version
-    if candidate is None:
+        if is_eol(eol_data, artifact.product.id, version.version):
+            continue
+        if artifact.kind in IMAGE_KINDS and not variant_matches(version, artifact):
+            continue
+        candidates.append(version)
+    candidates.sort(key=lambda v: version_key(v.version))
+    return candidates
+
+
+def find_upgrade(
+    index: Index, artifact: Artifact, eol_data: Optional[dict[str, Any]] = None
+) -> Optional[tuple[IndexVersion, IndexVersion]]:
+    if not artifact.product or not artifact.match:
         return None
-    return current, candidate
+    current = artifact.match
+    candidates = supported_targets(index, artifact, eol_data or {"products": {}})
+    same_major = [v for v in candidates if major_of(v.version) == major_of(current.version)]
+    if not same_major:
+        return None
+    return current, same_major[0]
+
+
+def find_major_target(
+    index: Index, artifact: Artifact, eol_data: Optional[dict[str, Any]] = None
+) -> Optional[tuple[IndexVersion, IndexVersion]]:
+    if not artifact.product or not artifact.match:
+        return None
+    current = artifact.match
+    candidates = supported_targets(index, artifact, eol_data or {"products": {}})
+    higher = [v for v in candidates if major_of(v.version) != major_of(current.version)]
+    if not higher:
+        return None
+    return current, higher[0]
+
+
+def deciding_component(product: IndexProduct) -> str:
+    return product.deciding_component or f"{product.name} TLS stack decides"
 
 
 def plan_upgrades(
-    index: Index, repo_dir: Path, config: dict[str, Any]
-) -> list[UpgradeProposal]:
+    index: Index,
+    repo_dir: Path,
+    config: dict[str, Any],
+    eol_data: Optional[dict[str, Any]] = None,
+) -> UpgradePlan:
+    eol_data = eol_data or {"products": {}}
     upgrade_cfg = config.get("upgrade") or {}
     ignore = {str(x) for x in (upgrade_cfg.get("ignore") or [])}
     paths = [str(x) for x in (upgrade_cfg.get("paths") or [])]
@@ -1173,6 +1383,7 @@ def plan_upgrades(
                     all_paths.append(path.relative_to(repo_dir).as_posix())
         candidate_paths = [p for p in all_paths if supported_kind(p)]
     proposals: dict[str, UpgradeProposal] = {}
+    issues: dict[str, UpgradeIssue] = {}
     for rel in candidate_paths:
         if supported_kind(rel) not in (IMAGE_KINDS | MANIFEST_KINDS):
             continue
@@ -1183,41 +1394,62 @@ def plan_upgrades(
         for artifact in parse_file(index, rel, text):
             if not artifact.product or artifact.product_id in ignore:
                 continue
-            if artifact.digest:
+            if artifact.digest or "@" in artifact.ref:
                 continue
-            found = find_upgrade(index, artifact)
-            if not found:
+            found = find_upgrade(index, artifact, eol_data)
+            if found:
+                current, target = found
+                if artifact.kind in MANIFEST_KINDS and not can_upgrade_manifest(
+                    artifact, target.version
+                ):
+                    continue
+                new_tag = new_tag_for(artifact, target.version)
+                if new_tag == artifact.tag:
+                    continue
+                proposal = proposals.get(artifact.product_id)
+                if proposal is None:
+                    proposal = UpgradeProposal(
+                        product_id=artifact.product_id,
+                        product_name=artifact.product.name,
+                        old_version=current.version,
+                        new_version=target.version,
+                        old_tag=artifact.tag,
+                        new_tag=new_tag,
+                        match=current,
+                        target=target,
+                        files=[],
+                        deciding_component=deciding_component(artifact.product),
+                    )
+                    proposals[artifact.product_id] = proposal
+                proposal.files.append(artifact)
                 continue
-            current, target = found
-            if artifact.kind in MANIFEST_KINDS and not can_upgrade_manifest(artifact, target.version):
+            major_found = find_major_target(index, artifact, eol_data)
+            if not major_found:
                 continue
-            new_tag = new_tag_for(artifact, target.version)
-            if new_tag == artifact.tag:
+            current, target = major_found
+            kind = change_kind(current.version, target.version)
+            if kind != "major":
                 continue
-            new_ref = artifact.ref.split("@", 1)[0]
-            if ":" in new_ref:
-                repo_part = new_ref.rsplit(":", 1)[0]
-                new_ref = f"{repo_part}:{new_tag}"
-            else:
-                new_ref = f"{new_ref}:{new_tag}"
-            proposal = proposals.get(artifact.product_id)
-            if proposal is None:
-                proposal = UpgradeProposal(
+            issue = issues.get(artifact.product_id)
+            if issue is None:
+                issue = UpgradeIssue(
                     product_id=artifact.product_id,
                     product_name=artifact.product.name,
-                    old_version=current.version,
-                    new_version=target.version,
-                    old_tag=artifact.tag,
-                    new_tag=new_tag,
+                    current_version=current.version,
+                    major=major_of(current.version),
+                    target_version=target.version,
                     match=current,
                     target=target,
                     files=[],
+                    deciding_component=deciding_component(artifact.product),
                 )
-                proposals[artifact.product_id] = proposal
-            proposal.files.append(artifact)
-    result = sorted(proposals.values(), key=lambda p: p.product_id)
-    max_prs = int(upgrade_cfg.get("max-prs") or 5)
-    return result[:max_prs]
+                issues[artifact.product_id] = issue
+            issue.files.append(artifact)
+    max_prs = int(upgrade_cfg.get("max-prs") or 3)
+    return UpgradePlan(
+        proposals=sorted(proposals.values(), key=lambda p: p.product_id)[:max_prs],
+        issues=sorted(issues.values(), key=lambda i: i.product_id),
+    )
 
 
 IMAGE_KINDS = {"dockerfile", "compose", "image-list"}
@@ -1282,12 +1514,18 @@ def can_upgrade_manifest(artifact: Artifact, target_version: str) -> bool:
 
 
 def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
+    kind = change_kind(proposal.old_version, proposal.new_version)
     lines = [
         COMMENT_MARKER,
         f"## PQ Doctor Bot: upgrade {proposal.product_name} {proposal.old_version} to {proposal.new_version}",
         "",
         f"The Post-Quantum Index measures `{proposal.product_name}` {proposal.old_version} as **Not PQ ready** "
         f"and {proposal.new_version} as **PQ ready by default**.",
+        "",
+        f"- Change type: **{kind}** ({proposal.old_version} to {proposal.new_version}).",
+        f"- Deciding component: **{proposal.deciding_component or proposal.product_name + ' TLS stack decides'}**.",
+        "",
+        "Read the upstream release notes before merging. The index measures key exchange only and has not tested your application against this version.",
         "",
         "| File | Current | Proposed | Before | After | Key exchange | Evidence |",
         "|---|---|---|---|---|---|---|",
@@ -1308,8 +1546,6 @@ def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
     lines.extend(
         [
             "",
-            "This PR only updates the version tag. It does not merge, rewrite digests, or change configuration.",
-            "",
             "Verify after merging: `pq-doctor probe` against the deployed service, or `pq-doctor image` / `pq-doctor scan` on the built artifact.",
             f"Index data generated at `{index.generated_at or 'unknown'}`.",
         ]
@@ -1317,8 +1553,62 @@ def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
     return "\n".join(lines)
 
 
+def issue_title(issue: UpgradeIssue) -> str:
+    return f"No PQ ready release in the {issue.major}.x line"
+
+
+def issue_marker(issue: UpgradeIssue) -> str:
+    return f"<!-- pq-doctor-bot:issue:{issue.product_id} -->"
+
+
+def render_issue_body(issue: UpgradeIssue, index: Index) -> str:
+    lines = [
+        COMMENT_MARKER,
+        issue_marker(issue),
+        f"## No PQ ready release in the {issue.major}.x line",
+        "",
+        f"`{issue.product_name}` {issue.current_version} is measured **Not PQ ready** in the Post-Quantum Index. "
+        f"No measured **PQ ready by default** release exists in the {issue.major}.x line.",
+        "",
+        f"The nearest measured ready release is {issue.target_version}, which is a major bump, so pq-doctor bot did not open an upgrade PR.",
+        "",
+        *(
+            ["Databases and brokers never receive automatic major upgrade PRs; review the upgrade manually.", ""]
+            if issue.product_id in DATABASE_OR_BROKER_IDS
+            else []
+        ),
+        f"- Change type: **major** ({issue.current_version} to {issue.target_version}).",
+        f"- Deciding component: **{issue.deciding_component or issue.product_name + ' TLS stack decides'}**.",
+        "",
+        "| File | Artifact | Current verdict | Key exchange | Evidence |",
+        "|---|---|---|---|---|",
+    ]
+    for artifact in issue.files:
+        evidence_url, receipt_url = evidence_for(index, artifact)
+        links = []
+        if evidence_url:
+            links.append(f"[Index]({evidence_url})")
+        if receipt_url:
+            links.append(f"[Receipt]({receipt_url})")
+        lines.append(
+            f"| `{artifact.file}:{artifact.line_no}` | `{artifact.ref}` | Not PQ ready | "
+            f"`{issue.match.key_exchange or 'n/a'}` | "
+            + (" · ".join(links) if links else "n/a")
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
+            "Read the upstream release notes before deciding whether a major upgrade is safe for your application.",
+            f"Index data generated at `{index.generated_at or 'unknown'}`.",
+        ]
+    )
+    return "\n".join(lines)
+
 def apply_upgrade(repo_dir: Path, proposal: UpgradeProposal) -> bool:
     for artifact in proposal.files:
+        if artifact.digest or "@" in artifact.ref:
+            return False
         path = repo_dir / artifact.file
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         if artifact.line_no < 1 or artifact.line_no > len(lines):
@@ -1345,27 +1635,43 @@ def run_upgrade(
     config: dict[str, Any],
     ctx: dict[str, Any],
     dry_run: bool,
+    eol_data: Optional[dict[str, Any]] = None,
 ) -> int:
     upgrade_cfg = config.get("upgrade") or {}
-    if not upgrade_cfg.get("enabled", True):
+    if not upgrade_cfg.get("enabled", False):
         print("pq-bot: upgrade mode is disabled in config")
         return 0
-    proposals = plan_upgrades(index, repo_dir, config)
-    if not proposals:
+    plan = plan_upgrades(index, repo_dir, config, eol_data or {"products": {}})
+    if not plan.proposals and not plan.issues:
         print("pq-bot: no measured upgrades found")
         return 0
     if dry_run:
-        for proposal in proposals:
-            print(f"--- {proposal.product_id}: {proposal.old_tag} -> {proposal.new_tag}")
+        for proposal in plan.proposals:
+            print(f"--- PR {proposal.product_id}: {proposal.old_tag} -> {proposal.new_tag}")
             print(render_pr_body(proposal, index))
+        for issue in plan.issues:
+            print(f"--- ISSUE {issue.product_id}: No PQ ready release in the {issue.major}.x line")
+            print(render_issue_body(issue, index))
         return 0
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not token:
         print("pq-bot: GH_TOKEN or GITHUB_TOKEN is required for upgrade mode", file=sys.stderr)
         return 1
     default_branch = ctx.get("default_branch") or "main"
+    repo = ctx.get("repo") or ""
     labels = [str(x) for x in (upgrade_cfg.get("labels") or [])]
-    for proposal in proposals:
+    for issue in plan.issues:
+        title = issue_title(issue)
+        body = render_issue_body(issue, index)
+        if not repo:
+            print("pq-bot: repository is required to open issues", file=sys.stderr)
+            continue
+        try:
+            action = GitHubAPI(token).upsert_issue(repo, title, body, issue_marker(issue))
+            print(f"pq-bot: issue {action} on {repo}: {title}")
+        except urllib.error.HTTPError as exc:
+            print(f"pq-bot: issue write failed (HTTP {exc.code}): {exc}", file=sys.stderr)
+    for proposal in plan.proposals:
         branch = f"pq-bot/{proposal.product_id}"
         branch = re.sub(r"[^A-Za-z0-9._/-]+", "-", branch)
         existing = subprocess.run(
@@ -1399,6 +1705,7 @@ def run_upgrade(
         if not apply_upgrade(repo_dir, proposal):
             print(f"pq-bot: could not apply {proposal.product_id}; skipping", file=sys.stderr)
             git(repo_dir, "checkout", "--", ".")
+            git(repo_dir, "checkout", default_branch)
             continue
         git(repo_dir, "config", "user.name", "pq-doctor bot")
         git(repo_dir, "config", "user.email", "pq-doctor-bot@users.noreply.github.com")
@@ -1542,6 +1849,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--mode", choices=("comment", "upgrade"), default="comment")
     parser.add_argument("--config", default=".github/pq.yml")
     parser.add_argument("--index-source", default=DEFAULT_INDEX_URL)
+    parser.add_argument("--eol-source", default="")
     parser.add_argument("--repo-dir", default=".")
     parser.add_argument("--event-path", default=os.environ.get("GITHUB_EVENT_PATH", ""))
     parser.add_argument("--dry-run", action="store_true")
@@ -1551,7 +1859,20 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     repo_dir = Path(args.repo_dir).resolve()
     config = load_config(repo_dir / args.config)
+    try:
+        verify_default_index(args.index_source)
+    except RuntimeError as exc:
+        print(f"pq-bot: {exc}", file=sys.stderr)
+        return 1
     index = load_index(args.index_source)
+    eol_source = args.eol_source or default_eol_source(args.index_source)
+    eol_data = {"products": {}}
+    if args.mode == "upgrade":
+        try:
+            eol_data = load_eol(eol_source)
+        except RuntimeError as exc:
+            print(f"pq-bot: {exc}", file=sys.stderr)
+            return 1
     ctx = github_context(args.event_path, repo_dir)
     changed = (
         [item.strip() for item in args.changed_files.split(",") if item.strip()]
@@ -1569,7 +1890,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             args.base_ref,
             args.head_ref,
         )
-    return run_upgrade(index, repo_dir, config, ctx, args.dry_run)
+    return run_upgrade(index, repo_dir, config, ctx, args.dry_run, eol_data)
 
 
 if __name__ == "__main__":

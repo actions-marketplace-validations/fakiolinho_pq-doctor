@@ -894,6 +894,62 @@ def variant_state(product: dict[str, Any], version: str, variant: str, results: 
     return "not_ready" if any(r.get("verdict") == "not_ready" for _, r in named) else "unknown"
 
 
+def deciding_component_for(product: dict[str, Any]) -> str:
+    explicit = product.get("deciding_component")
+    if explicit:
+        return str(explicit)
+    pid = str(product.get("id") or "")
+    lib = str(product.get("tls_library") or "")
+    kind = str(product.get("tls_stack_kind") or "")
+    cause = str(product.get("cause") or "").lower()
+    category = str(product.get("category") or "")
+    if pid == "postgresql":
+        return "PostgreSQL ssl_groups and OpenSSL decide"
+    if pid == "mysql":
+        return "MySQL TLS defaults decide"
+    if pid == "clickhouse":
+        return "ClickHouse Poco TLS layer and bundled OpenSSL decide"
+    if lib == "SunJSSE":
+        return "bundled JDK SunJSSE decides"
+    if lib == "Go crypto/tls":
+        return "Go toolchain used to build it decides"
+    if lib == "OpenSSL":
+        if "bundles its own openssl" in kind.lower() or "bundles its own openssl" in cause:
+            return "bundled OpenSSL decides"
+        if "crypto policy" in cause:
+            return "system OpenSSL build and crypto policy decide"
+        if category == "linux":
+            return "system OpenSSL build and crypto policy decide"
+        return "base image OpenSSL build decides"
+    if "rustls" in lib.lower():
+        return "bundled rustls and crypto provider decide"
+    if "boringssl" in lib.lower():
+        return "bundled BoringSSL decides"
+    if "libressl" in lib.lower():
+        return "bundled LibreSSL decides"
+    if "gnutls" in lib.lower():
+        return "GnuTLS library decides"
+    if "wolfssl" in lib.lower():
+        return "bundled wolfSSL decides"
+    if "aws-lc" in lib.lower():
+        return "bundled AWS-LC decides"
+    if "openssh" in lib.lower():
+        return "OpenSSH build and sshd_config decide"
+    if "strongswan" in lib.lower():
+        return "strongSwan proposal and plugins decide"
+    if "wireguard" in lib.lower():
+        return "WireGuard handshake decides"
+    if "dart" in lib.lower():
+        return "bundled Dart SDK TLS stack decides"
+    if "deno" in lib.lower():
+        return "bundled Deno/rustls TLS stack decides"
+    if "bun" in lib.lower():
+        return "bundled Bun/BoringSSL TLS stack decides"
+    if "erlang" in lib.lower():
+        return "Erlang/OTP ssl and base image OpenSSL decide"
+    return f"{product.get('name', pid or 'Product')} TLS stack decides"
+
+
 def build_data_v1(
     products: list[dict[str, Any]],
     latest: dict[str, Any],
@@ -963,6 +1019,7 @@ def build_data_v1(
             "id": product["id"],
             "name": product.get("name", product["id"]),
             "category": product.get("category", ""),
+            "deciding_component": deciding_component_for(product),
             "url": f"{base}{product['id']}/",
             "usage": usage_info,
             "versions": version_rows,

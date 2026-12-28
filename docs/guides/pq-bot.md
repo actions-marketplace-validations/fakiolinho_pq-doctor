@@ -6,7 +6,7 @@ It reads the same [Post-Quantum Index](https://postquantumindex.org/) data as th
 
 ## Comment mode
 
-Add a workflow that runs on pull requests and grants `pull-requests: write`:
+Comment mode only needs `contents: read` and `pull-requests: write`; it never needs `contents: write`. Add a workflow that runs on pull requests:
 
 ```yaml
 name: PQ Doctor Bot
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: fakiolinho/pq-doctor/pq-bot@main
+      - uses: fakiolinho/pq-doctor/pq-bot@v0.63.0
         with:
           mode: comment
 ```
@@ -57,7 +57,7 @@ A second run updates the same comment instead of adding another. Fork pull reque
 
 ## Upgrade mode
 
-Upgrade mode runs on a schedule or manually from the default branch and opens one PR per product when the current line is measured **Not PQ ready** and a newer line is measured **PQ ready by default**.
+Upgrade mode runs on a schedule or manually from the default branch and opens one PR per product when the current line is measured **Not PQ ready** and a newer line is measured **PQ ready by default**. It needs `contents: write` because it pushes `pq-bot/<product>` branches, `pull-requests: write` to open or update PRs, and `issues: write` to open or update the no-same-line-ready issues.
 
 ```yaml
 name: PQ Doctor Bot upgrades
@@ -69,6 +69,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pull-requests: write
 
 jobs:
@@ -78,14 +79,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: fakiolinho/pq-doctor/pq-bot@main
+      - uses: fakiolinho/pq-doctor/pq-bot@v0.63.0
         with:
           mode: upgrade
 ```
 
-The bot updates Dockerfile and Compose image tags plus supported manifest constraints (`package.json`, `package-lock.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `composer.json`, `composer.lock` and `Gemfile` where the version constraint is safe to change). It skips digest-pinned lines, unmeasured versions, “PQ ready after configuration” lines, products with no measured ready line, and exact lockfile versions that need a registry patch lookup.
+The bot updates Dockerfile and Compose image tags plus supported manifest constraints (`package.json`, `package-lock.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `composer.json`, `composer.lock` and `Gemfile` where the version constraint is safe to change). It skips digest-pinned lines, unmeasured versions, “PQ ready after configuration” lines, products with no measured ready line, end-of-life targets from `eol.json`, and exact lockfile versions that need a registry patch lookup.
 
-Each PR includes the before and after index evidence and the verification command. A rerun updates the same open PR for that product. It is never auto-merged.
+It chooses the lowest ready supported target above the current version and prefers an LTS target in the same major line. If the only measured ready release is in a different major line, it opens an issue titled `No PQ ready release in the N.x line` with the evidence links instead of a PR. Databases and brokers never receive automatic major upgrade PRs.
+
+Each PR includes the before and after index evidence, the change type (patch/minor/major), the deciding component from the index, the upstream release-notes warning, and the verification command. A rerun updates the same open PR for that product. It is never auto-merged.
 
 ## Configuration
 
@@ -100,10 +103,11 @@ comment:
   update-sticky: true
 
 upgrade:
-  enabled: true
+  enabled: false
   labels: [pq-upgrade]
   one-pr-per: product
   ignore: []
+  max-prs: 3
   paths:
     - Dockerfile
     - compose.yaml
@@ -113,10 +117,10 @@ upgrade:
 ```
 
 - `comment.fail-on: never` reports only. `not-ready` fails when a changed artifact is measured Not PQ ready. `regression` fails when a change moves an artifact to a worse measured state.
-- `upgrade.enabled` defaults to `true`; set it to `false` to disable upgrade PRs.
+- `upgrade.enabled` defaults to `false`; set it to `true` for upgrade mode to open PRs or issues.
 - `upgrade.paths` limits which files upgrade mode reads. When empty, tracked supported files are scanned.
 - `upgrade.ignore` lists product ids to skip.
-- `upgrade.max-prs` caps proposals per run; default 5.
+- `upgrade.max-prs` caps upgrade PRs per run; default 3.
 
 ## Run locally
 
@@ -146,9 +150,11 @@ python3 pq-bot/pq_bot.py \
 
 ## Safety and limits
 
+- When `index-source` is the default public URL, the bot verifies the signed snapshot with `scripts/verify_index_snapshot.py` before acting and refuses to run if verification fails. The verifier needs OpenSSL 3.5 or newer.
 - Comment mode is read-only apart from one PR comment.
 - Upgrade mode opens pull requests; it never pushes to the default branch and never merges.
 - Only measured verdicts are used. Unmeasured versions are reported as “Not in index”.
 - Third-party image rebuilds such as `bitnami/nginx` are not matched to official measured images.
 - Digest-pinned images are skipped by upgrade mode until digest resolution is implemented.
+- Image tags must match a measured variant exactly (with `slim` mapped to `debian-slim` and `jdk` to `temurin-jdk`). Untagged images match a `debian` or `default` variant, or the only measured variant; ambiguous tags are skipped.
 - Exact lockfile versions that require a registry patch lookup (for example `Cargo.lock`) are reported in comments but skipped for automatic PRs.

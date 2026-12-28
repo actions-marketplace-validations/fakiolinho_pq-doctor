@@ -59,7 +59,8 @@ The enumeration mode is covered by local TLS test cases in the repository:
 ## Limitations
 
 - This is the dataset's self-check against the 144 accuracy cells, not part of the authors' scored results and not a certification.
-- The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are outside this self-check and are not answered by `--enumerate-groups`.
+- The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are not answered yet and are outside this self-check; `--enumerate-groups` does not cover them.
+- The tool was revised between the three runs against the same 16 endpoints; no held-out endpoints were available.
 - The tool version is a local development build at commit `b7094e6` based on Cargo version 0.62.1; it is not a tagged release.
 - The dataset is v2.0.0 with sixteen scored endpoints; the paper's primary experiment used twelve v1 endpoints.
 - Endpoint history is still one day deep; no trend claims are made.
