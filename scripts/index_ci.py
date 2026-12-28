@@ -148,9 +148,22 @@ def cmd_plan(args: argparse.Namespace) -> int:
         if missing_keys:
             raise SystemExit("unknown case key(s): " + ", ".join(missing_keys))
     count = len(include)
+    chunk_size = max(1, int(getattr(args, "chunk_size", 8) or 8))
     if count == 0:
-        include = [{"product": "_none", "case": 0, "key": "none"}]
-    matrix = {"include": include}
+        chunks = [{"chunk": 0, "key": "none", "cases": json.dumps([{"product": "_none", "case": 0, "key": "none"}], separators=(",", ":"))}]
+    else:
+        chunks = []
+        for start in range(0, len(include), chunk_size):
+            part = include[start : start + chunk_size]
+            number = len(chunks) + 1
+            chunks.append(
+                {
+                    "chunk": number,
+                    "key": f"chunk-{number}-{len(part)}",
+                    "cases": json.dumps(part, separators=(",", ":")),
+                }
+            )
+    matrix = {"include": chunks}
     if args.github_output:
         with Path(args.github_output).open("a", encoding="utf-8") as fh:
             fh.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
@@ -572,6 +585,7 @@ def main() -> int:
     p.add_argument("--changed-files", default="")
     p.add_argument("--changed-products", default="")
     p.add_argument("--cases", default="")
+    p.add_argument("--chunk-size", type=int, default=8)
     p.add_argument("--products-dir", default=str(lib.PRODUCTS_DIR))
     p.add_argument("--schema", default=str(lib.INDEX_DIR / "schema" / "product.schema.json"))
     p.add_argument("--github-output", default="")
