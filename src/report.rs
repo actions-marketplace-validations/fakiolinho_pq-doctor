@@ -125,6 +125,19 @@ pub struct Evidence {
     /// ML-KEM-1024 first among other groups (it must be MLKEM1024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mlkem1024_preferred: Option<String>,
+    /// Pure ML-KEM-768 handshake (TLS 1.3, group MLKEM768 only): the group
+    /// accepted when it completed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mlkem768_key_exchange: Option<String>,
+    /// Why the pure ML-KEM-768 handshake failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mlkem768_refused: Option<String>,
+    /// TLS 1.2-only handshake: the negotiated group when it completed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tls12_key_exchange: Option<String>,
+    /// Why the TLS 1.2-only handshake failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tls12_refused: Option<String>,
     /// Handshake signature scheme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<String>,
@@ -724,7 +737,7 @@ impl Coverage {
 
 /// The version of the report's JSON shape (`docs/reference/report.schema.json`).
 /// Additive changes bump the minor, breaking ones the major.
-pub const SCHEMA_VERSION: &str = "1.11";
+pub const SCHEMA_VERSION: &str = "1.12";
 
 /// Rows by status: every row, info included.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1088,7 +1101,7 @@ mod id_tests {
             }
         );
         assert!(r.findings.iter().all(|f| !f.id.is_empty()));
-        assert_eq!(r.schema_version, "1.11");
+        assert_eq!(r.schema_version, "1.12");
     }
 }
 

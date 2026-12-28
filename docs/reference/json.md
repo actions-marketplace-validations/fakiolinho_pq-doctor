@@ -4,7 +4,7 @@ Every audit command prints the same shape with `--json` (or `--format json`, the
 
 ```json
 {
-  "schema_version": "1.11",
+  "schema_version": "1.12",
   "tool": "pq-doctor",
   "version": "0.62.1",
   "generated_at_unix": 1796489003,
@@ -41,7 +41,7 @@ Every audit command prints the same shape with `--json` (or `--format json`, the
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | string | The version of this shape, `"1.11"`. Fields are only added within a major version, and each addition bumps the minor; a breaking change would bump the major. 1.11 added the optional `crl` evidence object for X.509 CRL inventory rows; 1.10 added the optional certificate `policies`, `crl_urls`, `ocsp_urls` and `ca_issuer_urls` evidence fields; 1.9 added the optional certificate `is_ca`, `path_len`, `ski` and `aki` (Basic Constraints, Subject/Authority Key Identifier) evidence fields; 1.8 added the optional certificate `sans` (Subject Alternative Names) and `key_usage` (Key Usage purposes) evidence fields; 1.7 added the optional `public_key` field on PEM public-key evidence; 1.6 added the optional `jwk` public-key metadata field on evidence; 1.5 added the optional client-certificate request fields (`client_auth_requested`, `client_auth_signatures`); 1.4 added the optional `eku` field on certificate evidence; 1.3 added the presented TLS certificate-chain evidence fields (`chain`, `chain_valid`, `chain_issues`, `hostname_matches`); 1.2 added the optional `signature` field and the fleet `assets[].signature`; 1.1 added `profile`, `exposure`, the `mlkem1024_*` evidence fields and the fleet `assets[].profile`. |
+| `schema_version` | string | The version of this shape, `"1.12"`. Fields are only added within a major version, and each addition bumps the minor; a breaking change would bump the major. 1.12 added the optional `mlkem768_key_exchange`, `mlkem768_refused`, `tls12_key_exchange` and `tls12_refused` TLS evidence fields; 1.11 added the optional `crl` evidence object for X.509 CRL inventory rows; 1.10 added the optional certificate `policies`, `crl_urls`, `ocsp_urls` and `ca_issuer_urls` evidence fields; 1.9 added the optional certificate `is_ca`, `path_len`, `ski` and `aki` (Basic Constraints, Subject/Authority Key Identifier) evidence fields; 1.8 added the optional certificate `sans` (Subject Alternative Names) and `key_usage` (Key Usage purposes) evidence fields; 1.7 added the optional `public_key` field on PEM public-key evidence; 1.6 added the optional `jwk` public-key metadata field on evidence; 1.5 added the optional client-certificate request fields (`client_auth_requested`, `client_auth_signatures`); 1.4 added the optional `eku` field on certificate evidence; 1.3 added the presented TLS certificate-chain evidence fields (`chain`, `chain_valid`, `chain_issues`, `hostname_matches`); 1.2 added the optional `signature` field and the fleet `assets[].signature`; 1.1 added `profile`, `exposure`, the `mlkem1024_*` evidence fields and the fleet `assets[].profile`. |
 | `tool` | string | Always `pq-doctor` |
 | `version` | string | pq-doctor version |
 | `generated_at_unix` | integer | When the report was made (Unix seconds) |
@@ -117,7 +117,7 @@ Inside a container (`/.dockerenv`, `/run/.containerenv` or a Kubernetes pod) the
 | `findings[].asset` | string, optional | Fleet reports (`merge`) only: the asset the row is about ([below](#fleet-reports-merge)) |
 | `findings[].fix` | object, optional | Present when the row needs fixing |
 | `findings[].items` | array, optional | What a summary row is made of (each installed version, each container, each listening process, each captured connection): `name`, `status` (optional), `detail`. `-v` shows them in the table. |
-| `findings[].evidence` | object, optional | What the handshake showed: `protocol` (`tls`/`ssh`/`ike`; `x509` for `cloud` certificate rows), `endpoint`, `version`, `key_exchange`, `pq_key_exchange`, `mlkem1024_key_exchange`, `mlkem1024_refused` and `mlkem1024_preferred` (`--profile cnsa2` only: the group the server took when offered only pure MLKEM1024, or why that handshake failed; and the group it selected when offered MLKEM1024 first among others), `signature`, `cert`, `chain`, `chain_valid`, `chain_issues`, `hostname_matches`, `client_auth_requested`, `client_auth_signatures`, `ssh_kex`, `ssh_host_keys`, `cloud_cert`, `jwk`, `public_key` |
+| `findings[].evidence` | object, optional | What the handshake showed: `protocol` (`tls`/`ssh`/`ike`; `x509` for `cloud` certificate rows), `endpoint`, `version`, `key_exchange`, `pq_key_exchange`, `mlkem768_key_exchange`/`mlkem768_refused` (pure ML-KEM-768 handshake), `tls12_key_exchange`/`tls12_refused` (TLS 1.2-only handshake), `mlkem1024_key_exchange`, `mlkem1024_refused` and `mlkem1024_preferred` (`--profile cnsa2` only: the group the server took when offered only pure MLKEM1024, or why that handshake failed; and the group it selected when offered MLKEM1024 first among others), `signature`, `cert`, `chain`, `chain_valid`, `chain_issues`, `hostname_matches`, `client_auth_requested`, `client_auth_signatures`, `ssh_kex`, `ssh_host_keys`, `cloud_cert`, `jwk`, `public_key` |
 | `evidence.cert` | object, optional | `subject`, `issuer`, `key_algorithm`, `key_size`, `curve`, `signature_algorithm`, `eku` (Extended Key Usage purposes when present, e.g. `codeSigning`, `serverAuth`), `not_before_unix`, `not_after_unix`, `sha256`, `pq` |
 | `evidence.chain` | array, optional | TLS: the presented certificate chain, leaf first; also linked multi-certificate PEM bundles and JKS private-key chains from `keys`. Each entry has all `cert` fields plus `ca` (BasicConstraints), `self_signed`, `issuer_name_matches` and `signature_verified` (whether the next presented certificate's subject/key matches; absent for a last certificate whose issuer was not sent), `expired` and `not_yet_valid`. Checked without a trust-anchor lookup or revocation check |
 | `evidence.chain_valid` | boolean, optional | Whether every chain certificate's validity period, issuer link, signature and CA constraint checked out (TLS presented chains and local `keys` bundles/JKS chains). `null`/absent when no chain was presented |
@@ -261,7 +261,7 @@ The signature covers the canonical JSON of the report with the top-level `signat
 
 ```json
 {
-  "schema_version": "1.11",
+  "schema_version": "1.12",
   "scope": "logs",
   "counts": { "pq": 1, "partial": 1, "not_pq": 2, "unknown": 0, "info": 0, "total": 4 },
   "coverage": { "pq": 166656, "partial": 0, "not_pq": 15674, "unknown": 0, "total": 182330, "percent": 91 },

@@ -83,6 +83,12 @@ pub struct TlsProbe {
     /// The CNSA 2.0 TLS profile says it MUST be ML-KEM-1024. `None` when
     /// not tried or the handshake failed.
     pub mlkem1024_preferred: Option<String>,
+    /// Pure ML-KEM-768 handshake (TLS 1.3, group MLKEM768 only): the group
+    /// accepted, or why it failed. `None` when the endpoint was unreachable.
+    pub mlkem768: Option<Result<String, String>>,
+    /// TLS 1.2-only handshake result: the negotiated group, or why it failed.
+    /// `None` when the endpoint was unreachable.
+    pub tls12: Option<Result<String, String>>,
     /// HTTPS on 443: the response headers from a `HEAD /` after the mixed
     /// handshake, lower-cased names. Never serialized: they identify an
     /// appliance in front (F5, Citrix), not the service's crypto.
@@ -323,9 +329,36 @@ impl ServerCertVerifier for RecordingVerifier {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TlsVersions {
+    Tls13Only,
+    Tls13And12,
+    Tls12Only,
+}
+
 fn config(
     groups: Vec<&'static dyn SupportedKxGroup>,
     tls13_only: bool,
+    alpn: Option<&[u8]>,
+) -> Result<(
+    Arc<ClientConfig>,
+    Arc<RecordingVerifier>,
+    Arc<RecordingClientAuth>,
+)> {
+    config_versions(
+        groups,
+        if tls13_only {
+            TlsVersions::Tls13Only
+        } else {
+            TlsVersions::Tls13And12
+        },
+        alpn,
+    )
+}
+
+fn config_versions(
+    groups: Vec<&'static dyn SupportedKxGroup>,
+    tls_versions: TlsVersions,
     alpn: Option<&[u8]>,
 ) -> Result<(
     Arc<ClientConfig>,
@@ -342,10 +375,10 @@ fn config(
         intermediates: Mutex::new(Vec::new()),
     });
     let client_auth = Arc::new(RecordingClientAuth::default());
-    let versions: &[&'static rustls::SupportedProtocolVersion] = if tls13_only {
-        &[&rustls::version::TLS13]
-    } else {
-        &[&rustls::version::TLS13, &rustls::version::TLS12]
+    let versions: &[&'static rustls::SupportedProtocolVersion] = match tls_versions {
+        TlsVersions::Tls13Only => &[&rustls::version::TLS13],
+        TlsVersions::Tls13And12 => &[&rustls::version::TLS13, &rustls::version::TLS12],
+        TlsVersions::Tls12Only => &[&rustls::version::TLS12],
     };
     let mut cfg = ClientConfig::builder_with_provider(provider)
         .with_protocol_versions(versions)
@@ -1049,6 +1082,18 @@ fn handshake(
     handshake_capture(host, port, sni, path, groups, tls13_only, timeout, false)
 }
 
+fn handshake_versions(
+    host: &str,
+    port: u16,
+    sni: Option<&str>,
+    path: Path,
+    groups: Vec<&'static dyn SupportedKxGroup>,
+    tls_versions: TlsVersions,
+    timeout: Duration,
+) -> Result<Handshake> {
+    handshake_capture_versions(host, port, sni, path, groups, tls_versions, timeout, false)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn handshake_capture(
     host: &str,
@@ -1060,8 +1105,35 @@ fn handshake_capture(
     timeout: Duration,
     capture_http: bool,
 ) -> Result<Handshake> {
+    handshake_capture_versions(
+        host,
+        port,
+        sni,
+        path,
+        groups,
+        if tls13_only {
+            TlsVersions::Tls13Only
+        } else {
+            TlsVersions::Tls13And12
+        },
+        timeout,
+        capture_http,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handshake_capture_versions(
+    host: &str,
+    port: u16,
+    sni: Option<&str>,
+    path: Path,
+    groups: Vec<&'static dyn SupportedKxGroup>,
+    tls_versions: TlsVersions,
+    timeout: Duration,
+    capture_http: bool,
+) -> Result<Handshake> {
     let alpn = (path == Path::TdsStrict).then_some(TDS8_ALPN);
-    let (cfg, verifier, client_auth) = config(groups, tls13_only, alpn)?;
+    let (cfg, verifier, client_auth) = config_versions(groups, tls_versions, alpn)?;
     let name = ServerName::try_from(sni.unwrap_or(host).to_string())
         .map_err(|e| anyhow!("invalid server name: {e}"))?;
     let mut sock = connect(host, port, timeout)?;
@@ -1334,6 +1406,14 @@ fn hybrid1024_groups() -> Vec<&'static dyn SupportedKxGroup> {
     vec![SECP384R1MLKEM1024]
 }
 
+fn mlkem768_groups() -> Vec<&'static dyn SupportedKxGroup> {
+    vec![kx_group::MLKEM768]
+}
+
+fn tls12_groups() -> Vec<&'static dyn SupportedKxGroup> {
+    vec![kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1]
+}
+
 /// The first handshake's groups: post-quantum hybrids only (TLS 1.3).
 fn pq_only_groups() -> Vec<&'static dyn SupportedKxGroup> {
     vec![kx_group::X25519MLKEM768, kx_group::SECP256R1MLKEM768]
@@ -1505,6 +1585,57 @@ fn probe_impl(
             None => s,
         }
     };
+    let no_answer =
+        matches!(&pq_only, Err(e) if timed_out(e)) || matches!(&mixed, Err(e) if timed_out(e));
+    let mlkem768 = if unreachable || no_answer {
+        None
+    } else {
+        match tls13_path {
+            None => Some(Err(
+                "TDS 7.x encryption stops at TLS 1.2; ML-KEM needs TDS 8.0 strict".to_string(),
+            )),
+            Some(path) => Some(
+                match handshake_versions(
+                    host,
+                    port,
+                    sni,
+                    path,
+                    mlkem768_groups(),
+                    TlsVersions::Tls13Only,
+                    timeout,
+                ) {
+                    Ok(h) => Ok(h.group.unwrap_or_else(|| "unknown".into())),
+                    Err(e) => Err(short_mlkem768_error(&e)),
+                },
+            ),
+        }
+    };
+    let tls12 = if unreachable || no_answer {
+        None
+    } else if protocol.as_deref() == Some("TLSv1_2") && default_group.is_some() {
+        Some(Ok(default_group
+            .clone()
+            .unwrap_or_else(|| "unknown".into())))
+    } else {
+        let tls12_path = match mode {
+            StartTls::Mssql => Path::TdsPrelogin,
+            _ => Path::Direct(mode),
+        };
+        Some(
+            match handshake_versions(
+                host,
+                port,
+                sni,
+                tls12_path,
+                tls12_groups(),
+                TlsVersions::Tls12Only,
+                timeout,
+            ) {
+                Ok(h) => Ok(h.group.unwrap_or_else(|| "unknown".into())),
+                Err(e) => Err(short_tls12_error(&e)),
+            },
+        )
+    };
     let mlkem1024 = match (cnsa2, tls13_path) {
         (false, _) => None,
         _ if unreachable => None,
@@ -1584,7 +1715,11 @@ fn probe_impl(
     };
     // Neither default handshake worked: an error, unless pure ML-KEM-1024
     // did (a CNSA 2.0 server refuses every other group, as it should).
-    if pq_only.is_err() && mixed.is_err() && !matches!(mlkem1024, Some(Ok(_))) {
+    if pq_only.is_err()
+        && mixed.is_err()
+        && !matches!(mlkem1024, Some(Ok(_)))
+        && !matches!(mlkem768, Some(Ok(_)))
+    {
         if let Err(e) = mixed {
             return Err(anyhow!("TLS handshake failed: {}", short_error(&e)));
         }
@@ -1601,6 +1736,8 @@ fn probe_impl(
         server,
         mlkem1024,
         mlkem1024_preferred,
+        mlkem768,
+        tls12,
         headers: mixed
             .as_ref()
             .map(|h| h.headers.clone())
@@ -1642,6 +1779,44 @@ fn short_error(e: &anyhow::Error) -> String {
         "server refused every PQ group (closed the connection)".into()
     } else if s.contains("ProtocolVersion") || s.contains("protocol_version") {
         "server does not speak TLS 1.3".into()
+    } else {
+        s
+    }
+}
+
+fn short_mlkem768_error(e: &anyhow::Error) -> String {
+    let s = format!("{e:#}");
+    if timed_out(e) {
+        "timed out: no answer within the timeout".into()
+    } else if s.contains("ProtocolVersion") || s.contains("protocol_version") {
+        "server does not speak TLS 1.3".into()
+    } else if s.contains("HandshakeFailure") || s.contains("handshake_failure") {
+        "server refused pure MLKEM768 (handshake_failure)".into()
+    } else if s.contains("unexpected end of file")
+        || s.contains("Connection reset")
+        || s.contains("connection reset")
+        || s.contains("IllegalParameter")
+    {
+        "server refused pure MLKEM768 (closed the connection)".into()
+    } else {
+        s
+    }
+}
+
+fn short_tls12_error(e: &anyhow::Error) -> String {
+    let s = format!("{e:#}");
+    if timed_out(e) {
+        "timed out: no answer within the timeout".into()
+    } else if s.contains("ProtocolVersion") || s.contains("protocol_version") {
+        "server does not speak TLS 1.2".into()
+    } else if s.contains("HandshakeFailure") || s.contains("handshake_failure") {
+        "server refused TLS 1.2 (handshake_failure)".into()
+    } else if s.contains("unexpected end of file")
+        || s.contains("Connection reset")
+        || s.contains("connection reset")
+        || s.contains("IllegalParameter")
+    {
+        "server refused TLS 1.2 (closed the connection)".into()
     } else {
         s
     }
@@ -1754,6 +1929,38 @@ mod tests {
         let cfg = Arc::new(
             ServerConfig::builder_with_provider(Arc::new(provider))
                 .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(vec![der], key)
+                .unwrap(),
+        );
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().take(connections) {
+                let mut sock = stream.unwrap();
+                let mut conn = ServerConnection::new(cfg.clone()).unwrap();
+                while conn.is_handshaking() {
+                    if conn.complete_io(&mut NoIntr(&mut sock)).is_err() {
+                        break;
+                    }
+                }
+                let _ = conn.complete_io(&mut NoIntr(&mut sock));
+            }
+        });
+        port
+    }
+
+    /// A TLS 1.3-only server for testing the TLS 1.2 probe.
+    fn server_tls13_only(groups: Vec<&'static dyn SupportedKxGroup>, connections: usize) -> u16 {
+        let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let der = CertificateDer::from(cert.cert.der().to_vec());
+        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der()));
+        let mut provider = aws_lc_rs::default_provider();
+        provider.kx_groups = groups;
+        let cfg = Arc::new(
+            ServerConfig::builder_with_provider(Arc::new(provider))
+                .with_protocol_versions(&[&rustls::version::TLS13])
                 .unwrap()
                 .with_no_client_auth()
                 .with_single_cert(vec![der], key)
@@ -1915,6 +2122,56 @@ mod tests {
         .unwrap();
         assert!(p.pq_only.is_err());
         assert_eq!(p.default_group.as_deref(), Some("X25519"));
+    }
+
+    #[test]
+    fn pure_mlkem768_and_tls12_are_probed() {
+        let port = server(
+            vec![
+                kx_group::MLKEM768,
+                kx_group::X25519MLKEM768,
+                kx_group::X25519,
+                kx_group::SECP256R1,
+            ],
+            8,
+        );
+        let p = probe(
+            "127.0.0.1",
+            port,
+            Some("localhost"),
+            StartTls::None,
+            Duration::from_secs(5),
+        )
+        .unwrap();
+        assert!(p.pq_only.is_ok());
+        assert_eq!(
+            p.mlkem768.as_ref().unwrap().as_deref(),
+            Ok("MLKEM768"),
+            "{:?}",
+            p.mlkem768
+        );
+        assert_eq!(
+            p.tls12.as_ref().unwrap().as_deref(),
+            Ok("X25519"),
+            "{:?}",
+            p.tls12
+        );
+    }
+
+    #[test]
+    fn tls13_only_server_refuses_tls12_probe() {
+        let port = server_tls13_only(vec![kx_group::X25519MLKEM768, kx_group::X25519], 8);
+        let p = probe(
+            "127.0.0.1",
+            port,
+            Some("localhost"),
+            StartTls::None,
+            Duration::from_secs(5),
+        )
+        .unwrap();
+        assert!(p.mlkem768.as_ref().unwrap().is_err());
+        let err = p.tls12.as_ref().unwrap().as_ref().unwrap_err();
+        assert!(err.contains("does not speak TLS 1.2"), "{err}");
     }
 
     #[test]

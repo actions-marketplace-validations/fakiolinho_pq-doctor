@@ -92,7 +92,7 @@ A probe shows what *pq-doctor's* client negotiated, offering a PQ hybrid first l
 
 ## Probing etiquette
 
-Probes are ordinary, complete handshakes with no data after them: usually two per TLS target (up to four for SQL Server, which falls back from TDS 8.0 to TDS 7.x). To keep them gentle on shared or production services, and easy for a security team to recognise:
+Probes are ordinary, complete handshakes with no data after them: up to four per TLS target (PQ-only, mixed, pure ML-KEM-768, and TLS 1.2-only; the TLS 1.2 probe is skipped when the mixed handshake already negotiated TLS 1.2, and no further probes run after no answer; SQL Server can take up to four more while falling back from TDS 8.0 to TDS 7.x; `--profile cnsa2` adds up to two more). To keep them gentle on shared or production services, and easy for a security team to recognise:
 
 - **Limit the pace.** `--rate <n>` allows at most n new TCP connections per second, across all probes, evenly spaced (no bursts after an idle moment). `--parallel <n>` caps how many targets are in flight at once (default 16). `k8s` takes both too.
 
@@ -100,7 +100,7 @@ Probes are ordinary, complete handshakes with no data after them: usually two pe
     pq-doctor probe --file endpoints.txt --rate 5 --parallel 4
     ```
 
-- **Count the connections.** A TLS target takes two handshakes: one offering only post-quantum groups, one offering the usual mix with ML-KEM first (only one if the first gets no answer at all). An SSH target takes one connection, and STARTTLS protocols one or two. `--plan` lists every target, port and protocol before anything is sent.
+- **Count the connections.** A TLS target takes up to four handshakes: one offering only post-quantum hybrids, one offering the usual mix with ML-KEM first, one offering only pure ML-KEM-768, and one offering TLS 1.2 only (skipped when the mixed handshake already used TLS 1.2; only one if the first gets no answer at all). An SSH target takes one connection, and STARTTLS protocols one or more. `--plan` lists every target, port and protocol before anything is sent.
 
 ### Recognising pq-doctor's probes
 
@@ -127,6 +127,8 @@ rustls sends the extensions in a random order on every connection, so a JA3 fing
 | Mixed, to an IP address (no SNI) | `t13i100900_61a7ad8aa9b6_0d308c48d2a3` |
 | SQL Server TDS 8.0, PQ-only | `t13d0910t0_f91f431d341e_76ad8fd2bde2` |
 | SQL Server TDS 8.0, mixed | `t13d1011t0_61a7ad8aa9b6_0d308c48d2a3` |
+
+The pure ML-KEM-768 probe offers only `MLKEM768` on TLS 1.3; the TLS 1.2 probe offers `x25519`, `secp256r1` and `secp384r1` on TLS 1.2 only. Their results are recorded in `mlkem768_key_exchange`/`mlkem768_refused` and `tls12_key_exchange`/`tls12_refused`.
 
 Other rustls-based clients with the same settings share these fingerprints: a JA4 match says "rustls with pq-doctor's groups", not "certainly pq-doctor". Two more things are pq-doctor's own: SSH probes send the identification string `SSH-2.0-pq-doctor_<version>`, and SMTP probes say `EHLO pq-doctor.invalid`.
 
