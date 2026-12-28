@@ -1,0 +1,24 @@
+To: research@securagen.ai
+Cc: Georgios Feretzakis, Alexandros Papaspyridis
+Subject: pq-doctor self-check on the v2.0.0 lab dataset (144/144) and a question about held-out endpoints
+
+Hello Georgios and Alexandros,
+
+We ran pq-doctor against the public PQC TLS key-exchange lab dataset v2.0.0 using the dataset's own selfcheck_v2.py. Release 0.63.0 scored 144 correct, 0 wrong and 0 abstained across the sixteen scored endpoints and 144 accuracy cells, with every raw probe report, the answers file and the official self-check output published here:
+
+https://postquantumindex.org/reports/pqc-tls-lab-selfcheck/
+
+We describe this as a self-check against your ground truth, not as part of your scored results or a certification. The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are not answered yet. The tool was revised between three runs against the same 16 endpoints, and we had no held-out endpoints available.
+
+Two questions:
+
+1. Is there a held-out endpoint set or a planned v2 extension we could run against, so the result is not only against the public scored endpoints?
+2. Would you like the self-check transcript or any corrections to the report before we cite it in our release notes or a post?
+
+We are not asking you to endorse the tool; we would value your check on the method and the wording.
+
+Thank you,
+Marios Fakiolas
+HelloWorld PC
+Post-Quantum Index
+https://postquantumindex.org/

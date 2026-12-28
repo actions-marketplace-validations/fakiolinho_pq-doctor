@@ -3368,7 +3368,7 @@ def render_notices(products: list[dict[str, Any]], base: str) -> str:
     parts = [
         '<div class="eyebrow">Notices</div>',
         '<h1>Prepared notices for verified findings</h1>',
-        '<p class="lede">Five plain-language notices for products with a verified finding. Records stay marked '
+        f'<p class="lede">{len(drafts)} plain-language notices for products with a verified finding. Records stay marked '
         '<strong>prepared</strong> until the maintainer sends them; nothing on this page claims a notice was sent.</p>',
     ]
     if not drafts:

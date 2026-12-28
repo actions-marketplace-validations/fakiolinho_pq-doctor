@@ -1,5 +1,23 @@
 # Prepared notices for products with a verified finding.
 # Records stay "prepared" until a maintainer sends the notice and sets notified_at.
+amazon-linux:
+  contact: https://aws.amazon.com/security/vulnerability-reporting/
+  draft: index/notices/amazon-linux.md
+  method: security-contact-page
+  report: default-crypto-policy-blocks-mlkem
+  status: prepared
+centos-stream:
+  contact: https://www.centos.org/security/
+  draft: index/notices/centos-stream.md
+  method: security-contact-page
+  report: default-crypto-policy-blocks-mlkem
+  status: prepared
+rocky-linux:
+  contact: https://rockylinux.org/security
+  draft: index/notices/rocky-linux.md
+  method: security-contact-page
+  report: default-crypto-policy-blocks-mlkem
+  status: prepared
 gnutls:
   contact: https://gitlab.com/gnutls/gnutls/-/issues
   draft: index/notices/gnutls.md
