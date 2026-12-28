@@ -29,12 +29,16 @@ jobs:
           version: "0.13.1"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: https://registry.npmjs.org
       - name: Verify package data matches the current index
         run: |
           uvx --with-requirements docs/requirements.txt python -m unittest scripts/test_index.py
-      - name: Publish npm package
+      # Bootstrap only: npm trusted publishing is configured in an existing
+      # package's settings, so the first publish needs a short-lived token.
+      # After the first publish, add the Trusted Publisher on npmjs.com,
+      # disallow tokens and remove the NPM_TOKEN secret.
+      - name: Publish npm package (bootstrap token)
         if: inputs.npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -46,16 +50,10 @@ jobs:
           fi
           cd packages/npm
           npm publish --access public
-      - name: Build and publish PyPI package
+      - name: Build and publish PyPI package (Trusted Publishing)
         if: inputs.pypi
-        env:
-          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${UV_PUBLISH_TOKEN:-}" ]; then
-            echo "::error::PYPI_TOKEN secret is not set"
-            exit 1
-          fi
           rm -rf dist
           uv build packages/pypi --out-dir dist
-          uv publish --no-attestations --token "$UV_PUBLISH_TOKEN" dist/*
+          uv publish --trusted-publishing always dist/*
