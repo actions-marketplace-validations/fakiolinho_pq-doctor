@@ -91,7 +91,79 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(result["verdict"], "ready")
         self.assertEqual(result["key_exchange"], "X25519MLKEM768")
         self.assertEqual(result["signature"], "RSA_PSS_SHA256")
+        self.assertEqual(result["signature_verdict"], "not_ready")
         self.assertEqual(result["evidence_level"], "negotiated")
+
+    def test_signature_measurement_tls_and_ssh(self):
+        p = product([case()])
+        base = dict(
+            version_exact="1.0.1",
+            platform_digest="sha256:abc",
+            tested_at="2027-01-04T05:00:00Z",
+            run_url="https://example.invalid/run",
+            raw_report="index/results/raw/2027-01-04/demo.json",
+            pq_doctor_version="0.63.0",
+        )
+        classical = lib.build_result(
+            p,
+            p["cases"][0],
+            {
+                "findings": [{
+                    "id": "tls:subject-443", "check": "tls", "status": "pq",
+                    "detail": "TLS 1.3, X25519MLKEM768",
+                    "evidence": {
+                        "key_exchange": "X25519MLKEM768",
+                        "signature": "RSA_PSS_SHA256",
+                        "cert": {
+                            "key_algorithm": "RSA", "key_size": 2048,
+                            "signature_algorithm": "sha256WithRSAEncryption",
+                        },
+                        "chain": [{
+                            "key_algorithm": "RSA", "signature_algorithm": "sha256WithRSAEncryption",
+                        }],
+                    },
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(classical["signature_verdict"], "not_ready")
+        self.assertEqual(classical["certificate_key"], "RSA-2048")
+        self.assertEqual(classical["certificate_signature"], "sha256WithRSAEncryption")
+        pq = lib.build_result(
+            p,
+            p["cases"][0],
+            {
+                "findings": [{
+                    "id": "tls:subject-443", "check": "tls", "status": "pq",
+                    "detail": "TLS 1.3, X25519MLKEM768",
+                    "evidence": {
+                        "key_exchange": "X25519MLKEM768",
+                        "signature": "ML_DSA_65",
+                        "cert": {
+                            "key_algorithm": "ML-DSA-65",
+                            "signature_algorithm": "ML-DSA-65",
+                        },
+                    },
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(pq["signature_verdict"], "ready")
+        ssh_product = product([case(check="ssh-host-key")])
+        ssh = lib.build_result(
+            ssh_product,
+            ssh_product["cases"][0],
+            {
+                "findings": [{
+                    "id": "ssh:subject:22", "check": "ssh-host-key", "status": "not_pq",
+                    "detail": "SSH",
+                    "evidence": {"ssh_host_keys": ["ssh-ed25519", "rsa-sha2-512"]},
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(ssh["signature_verdict"], "not_ready")
+        self.assertEqual(ssh["ssh_host_keys"], ["ssh-ed25519", "rsa-sha2-512"])
 
     def test_headlines_and_first_ready_versions(self):
         p = product(
@@ -474,7 +546,7 @@ class IndexTests(unittest.TestCase):
             body="<p>Body</p>",
             site_base="https://postquantumindex.org/",
         )
-        self.assertIn("Signatures are not measured yet; verdicts cover transport key exchange only.", page)
+        self.assertIn("Key-exchange verdicts; presented certificate and handshake signatures are measured separately per case.", page)
 
     def test_collect_preserves_last_confirmed_verdict_and_drafts_changelog(self):
         with tempfile.TemporaryDirectory() as tmp_name:

@@ -84,12 +84,25 @@
                 },
                 "variants": {
                   "type": "array"
+                },
+                "signature_verdict": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "partial",
+                    "not_ready",
+                    "unknown",
+                    "not_measured"
+                  ]
                 }
               }
             }
           },
           "cases": {
-            "type": "array"
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           },
           "line_depth": {
             "type": "integer",

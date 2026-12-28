@@ -179,6 +179,7 @@ def status_class(verdict: str | None) -> str:
         "partial": "status-partial",
         "not_ready": "status-not-ready",
         "unknown": "status-unknown",
+        "not_measured": "status-untested",
     }.get(verdict or "", "status-untested")
 
 
@@ -783,7 +784,7 @@ def shell(
         '<footer class="site-footer">'
         '<span>Built and maintained by <a href="https://helloworldpc.com/" target="_blank" rel="noopener">HelloWorld PC</a>.</span>'
         '<span>Code MIT · Data <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>'
-        '<span>Signatures are not measured yet; verdicts cover transport key exchange only.</span>'
+        '<span>Key-exchange verdicts; presented certificate and handshake signatures are measured separately per case.</span>'
         '<span>Post-Quantum Index · pq-doctor</span>'
         "</footer>\n"
         "</div>\n</div>\n"
@@ -832,9 +833,9 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
         'not pinned artifacts, so a result can change when the operator changes its TLS configuration.</p>',
         f'<div class="callout"><strong>Vantage point:</strong> {esc(vantage)}. '
         'A different network path, edge, load balancer or region can negotiate a different group.</div>',
-        '<div class="callout"><strong>Scope:</strong> transport key exchange only. Signatures and '
-        'certificates are not measured yet. Results describe the endpoint as reached on the test date, '
-        'not every edge or region of the service.</div>',
+        '<div class="callout"><strong>Scope:</strong> transport key exchange only for this endpoint dataset. '
+        'Certificate and handshake signatures are measured separately on product index cases where the probe presents them. '
+        'Results describe the endpoint as reached on the test date, not every edge or region of the service.</div>',
     ]
     second_path = ROOT / "index" / "results" / "evidence" / "endpoints-second-tool.json"
     if second_path.exists():
@@ -1266,6 +1267,10 @@ def render_case_evidence(
     protocol_version = evidence.get("version") or ("1.3" if cnsa_override else "")
     key_exchange = (result.get("key_exchange") if cnsa_override else evidence.get("key_exchange")) or result.get("key_exchange") or ""
     signature = evidence.get("signature") or result.get("signature") or ""
+    signature_verdict = result.get("signature_verdict") or "not_measured"
+    signature_detail = result.get("signature_detail") or ""
+    certificate_key = result.get("certificate_key") or ""
+    certificate_signature = result.get("certificate_signature") or ""
     command = str(result.get("command") or "").strip() or str(
         product.get("check_command")
         or (f"pq-doctor probe {case.get('target')}" if case.get("target") else "pq-doctor scan")
@@ -1296,7 +1301,7 @@ def render_case_evidence(
         f"[{verdict_label(verdict)}] {layer}",
         detail,
         f"protocol={protocol or 'n/a'} version={protocol_version or 'n/a'}",
-        f"key_exchange={key_exchange or 'n/a'} signature={signature or 'n/a'}",
+        f"key_exchange={key_exchange or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
         f"base_os={base_os or 'n/a'}",
         f"tls_library={tls_display}",
         f"platform={platform}",
@@ -1332,7 +1337,11 @@ def render_case_evidence(
         ),
         ("Key exchange", key_exchange or "n/a"),
         ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
-        ("Handshake signature", f"{signature or 'n/a'} (not part of verdict)"),
+        ("Signature verdict", verdict_label(signature_verdict)),
+        ("Handshake signature", signature or "n/a"),
+        ("Certificate key", certificate_key or "n/a"),
+        ("Certificate signature", certificate_signature or "n/a"),
+        *(([("Signature detail", signature_detail)]) if signature_detail else []),
         (
             "CNSA 2.0 key exchange",
             f"{cnsa2_result_summary(result)['label']}: {cnsa2_result_summary(result)['reason']}",
@@ -2247,13 +2256,13 @@ def render_version(
     wireguard_product = vpn_product and str(product.get("tls_library") or "").lower() == "wireguard"
     stack_label = "SSH implementation" if ssh_product else ("VPN implementation" if vpn_product else "TLS library")
     if ssh_product:
-        scope_text = "SSH key exchange only. Host-key signatures remain classical and are not counted."
+        scope_text = "SSH key exchange verdict; offered host-key signature algorithms are measured separately."
     elif wireguard_product:
-        scope_text = "WireGuard handshake key exchange only. WireGuard does not use certificates."
+        scope_text = "WireGuard handshake key exchange only. WireGuard does not use certificates or signatures."
     elif vpn_product:
-        scope_text = "IKEv2 key exchange only. Authentication and certificates are not counted."
+        scope_text = "IKEv2 key exchange verdict; authentication signatures are measured separately where certificates are presented."
     else:
-        scope_text = "TLS key exchange only. Certificate signatures remain classical and are not counted."
+        scope_text = "TLS key exchange verdict; presented certificate and handshake signature algorithms are measured separately."
     latest_display = (
         f"{version} (snapshot {last_tested.strftime('%Y-%m-%d')})"
         if version == "rolling" and last_tested
@@ -2295,6 +2304,7 @@ def render_version(
         + f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
         f'<div class="fact"><dt>{esc(stack_label)}</dt><dd>{esc(tls_display)}</dd></div>'
         f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or ("none offered" if info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))}</dd></div>'
+        f'<div class="fact"><dt>Signatures</dt><dd>{esc(verdict_label(lib.signature_state_for_version(product, version, results)))}</dd></div>'
         f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
         f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
         "</dl>"
@@ -2538,7 +2548,7 @@ def render_version(
 
     return shell(
         title=f"Is {name} {version} post-quantum ready?",
-        description=f"{sentence} Scope: key exchange only.",
+        description=f"{sentence} Scope: key exchange; presented signatures are measured separately.",
         products=products,
         active=product["id"],
         breadcrumbs=[
@@ -3728,7 +3738,7 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<li><a href="/sitemap.xml">sitemap.xml</a>, <a href="/robots.txt">robots.txt</a> and <a href="/.well-known/security.txt">security.txt</a>.</li>'
         '</ul>'
         '<h2>Scope</h2>'
-        '<p>Transport key exchange only. Certificate signatures remain classical and are not counted. '
+        '<p>Key-exchange verdicts. Presented certificate and handshake signatures are measured separately per case. '
         'Verdicts describe the pinned artifacts tested and are not a certification.</p>'
     )
 
@@ -3800,7 +3810,7 @@ def render_llms_txt(
     lines = [
         "# Post-Quantum Index",
         "",
-        "> Measured post-quantum key-exchange readiness for software versions, with editable definitions, raw pq-doctor reports, signed receipts and an open JSON API. Verdicts cover TLS/SSH key exchange only; they are not a certification.",
+        "> Measured post-quantum key-exchange readiness for software versions, with editable definitions, raw pq-doctor reports, signed receipts and an open JSON API. Verdicts cover TLS/SSH key exchange; presented certificate and handshake signatures are measured separately. Not a certification.",
         "",
         f"Updated: {str(latest.get('generated_at') or '')[:10]} · pq-doctor {latest.get('pq_doctor_version') or ''} · {len(products)} products · {len(results)} measured cases",
         "",

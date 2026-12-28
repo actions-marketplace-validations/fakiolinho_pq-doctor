@@ -51,6 +51,7 @@ VERDICT_LABELS = {
     "partial": "Partly PQ ready",
     "not_ready": "Not PQ ready",
     "unknown": "Could not judge",
+    "not_measured": "Not measured",
     "untested": "Untested",
 }
 
@@ -361,6 +362,170 @@ def evidence_level_for(finding: dict[str, Any], harness: str, key_exchange: str 
     return "negotiated"
 
 
+def is_pq_signature_name(name: str) -> bool:
+    upper = str(name or "").upper()
+    return "ML-DSA" in upper or "ML_DSA" in upper or "SLH-DSA" in upper or "SLH_DSA" in upper
+
+
+def classify_ssh_host_key(name: str) -> bool | None:
+    lower = str(name or "").lower()
+    if any(token in lower for token in ("ml-dsa", "mldsa", "slh-dsa", "slhdsa", "xmss", "sphincs")):
+        return True
+    if lower.startswith((
+        "ssh-rsa", "rsa-sha2-", "ssh-dss", "ssh-ed25519", "ssh-ed448",
+        "ecdsa-sha2-", "sk-ssh-ed25519", "sk-ecdsa-",
+    )):
+        return False
+    return None
+
+
+def _pq_word(value: bool | None) -> str:
+    if value is True:
+        return "PQ"
+    if value is False:
+        return "classical"
+    return "unknown"
+
+
+def signature_measurement(
+    finding: dict[str, Any],
+    report: dict[str, Any] | None,
+    case: dict[str, Any],
+    test_certificate: bool = False,
+) -> dict[str, Any]:
+    """Measure the presented authentication/signature algorithms for one case."""
+    evidence = finding.get("evidence") or {}
+    if not (evidence.get("cert") or evidence.get("signature") or evidence.get("ssh_host_keys")):
+        for candidate in (report or {}).get("findings") or []:
+            if not isinstance(candidate, dict):
+                continue
+            candidate_evidence = candidate.get("evidence") or {}
+            if (
+                candidate_evidence.get("cert")
+                or candidate_evidence.get("signature")
+                or candidate_evidence.get("ssh_host_keys")
+            ):
+                evidence = candidate_evidence
+                break
+
+    ssh_keys = [str(k) for k in (evidence.get("ssh_host_keys") or []) if str(k)]
+    if ssh_keys:
+        pq = [k for k in ssh_keys if classify_ssh_host_key(k) is True]
+        classical = [k for k in ssh_keys if classify_ssh_host_key(k) is False]
+        unknown = [k for k in ssh_keys if classify_ssh_host_key(k) is None]
+        if pq and not classical:
+            verdict = "ready"
+            detail = "offers post-quantum host-key algorithms; PQ ready"
+        elif pq:
+            verdict = "partial"
+            detail = "offers post-quantum host-key algorithms alongside classical ones; the client's choice decides which is used"
+        elif classical:
+            verdict = "not_ready"
+            detail = "classical host-key algorithms only; not PQ ready"
+        else:
+            verdict = "unknown"
+            detail = "no recognised host-key algorithm; cannot judge PQ readiness"
+        parts = [f"host keys {', '.join(ssh_keys)}", f"PQ: {', '.join(pq) or 'none'}", f"classical: {', '.join(classical) or 'none'}"]
+        if unknown:
+            parts.append(f"unknown: {', '.join(unknown)}")
+        return {
+            "signature_verdict": verdict,
+            "signature_detail": "; ".join(parts) + f"; {detail}",
+            "certificate_key": "",
+            "certificate_signature": "",
+            "ssh_host_keys": ssh_keys,
+        }
+
+    cert = evidence.get("cert") if isinstance(evidence.get("cert"), dict) else None
+    scheme = str(evidence.get("signature") or "")
+    if cert or scheme:
+        key_alg = str((cert or {}).get("key_algorithm") or "")
+        sig_alg = str((cert or {}).get("signature_algorithm") or "")
+        key_pq = None
+        if cert and key_alg and key_alg.lower() != "unknown":
+            key_pq = is_pq_signature_name(key_alg)
+        sig_pq = None
+        if cert and sig_alg and not sig_alg[:1].isdigit():
+            sig_pq = is_pq_signature_name(sig_alg)
+        scheme_pq = None
+        if scheme and "Unknown" not in scheme:
+            scheme_pq = is_pq_signature_name(scheme)
+        values = [key_pq, sig_pq, scheme_pq]
+        any_pq = any(v is True for v in values)
+        if cert:
+            all_pq = key_pq is True and sig_pq is True and scheme_pq is not False
+        else:
+            all_pq = scheme_pq is True
+        if all_pq:
+            verdict = "ready"
+            detail = "post-quantum certificate key, certificate signature and handshake signature"
+        elif any_pq:
+            verdict = "partial"
+            detail = "some of the certificate key, certificate signature or handshake signature is post-quantum; not fully PQ ready"
+        elif cert and key_pq is False and sig_pq is False:
+            verdict = "not_ready"
+            detail = "classical certificate key and signature; not PQ ready"
+        elif any(v is False for v in values):
+            verdict = "not_ready"
+            detail = "classical signature algorithm observed; not PQ ready"
+        else:
+            verdict = "unknown"
+            detail = "algorithm unknown; cannot judge PQ readiness"
+        chain = evidence.get("chain") if isinstance(evidence.get("chain"), list) else []
+        if verdict == "ready" and any(
+            isinstance(item, dict)
+            and not (
+                is_pq_signature_name(str(item.get("key_algorithm") or ""))
+                and is_pq_signature_name(str(item.get("signature_algorithm") or ""))
+            )
+            for item in chain
+        ):
+            verdict = "partial"
+            detail = "post-quantum leaf key, certificate signature and handshake signature, but the presented chain includes a certificate that is not PQ ready; not fully PQ ready"
+        client_auth = evidence.get("client_auth_signatures") or []
+        if verdict == "ready" and any(not is_pq_signature_name(str(s)) for s in client_auth):
+            verdict = "partial"
+            detail = "post-quantum server authentication, but the server's client-certificate request accepts classical signature algorithms; mTLS client authentication is not fully PQ ready"
+
+        cert_key = ""
+        if cert:
+            key_alg_name = key_alg or "unknown"
+            if key_alg_name.upper() == "EC" and cert.get("curve"):
+                cert_key = f"{key_alg_name} {cert.get('curve')}"
+            elif cert.get("key_size"):
+                cert_key = f"{key_alg_name}-{cert.get('key_size')}"
+            else:
+                cert_key = key_alg_name
+        parts: list[str] = []
+        if cert:
+            parts.append(f"certificate key {cert_key} ({_pq_word(key_pq)})")
+            parts.append(f"certificate signed with {sig_alg or 'unknown'} ({_pq_word(sig_pq)})")
+        if scheme:
+            parts.append(f"handshake signature {scheme} ({_pq_word(scheme_pq)})")
+        detail_text = "; ".join(parts) + f"; {detail}"
+        if test_certificate:
+            detail_text += " Measured on the ephemeral harness test certificate; product certificate selection is not tested."
+        return {
+            "signature_verdict": verdict,
+            "signature_detail": detail_text,
+            "certificate_key": cert_key,
+            "certificate_signature": sig_alg,
+            "ssh_host_keys": [],
+        }
+
+    if case.get("harness") == "client-tls":
+        detail = "Client-side outbound TLS probe; server certificate and handshake signatures are not measured by this harness."
+    else:
+        detail = "No certificate or signature evidence in the probe report."
+    return {
+        "signature_verdict": "not_measured",
+        "signature_detail": detail,
+        "certificate_key": "",
+        "certificate_signature": "",
+        "ssh_host_keys": [],
+    }
+
+
 def build_result(
     product: dict[str, Any],
     case: dict[str, Any],
@@ -397,6 +562,11 @@ def build_result(
         "evidence_level": "negotiated",
         "key_exchange": "",
         "signature": "",
+        "signature_verdict": "not_measured",
+        "signature_detail": "",
+        "certificate_key": "",
+        "certificate_signature": "",
+        "ssh_host_keys": [],
         "detail": "",
         "finding_id": None,
         "pq_doctor_version": pq_doctor_version,
@@ -433,12 +603,18 @@ def build_result(
     if case.get("config") != "default":
         detail = re.sub(r"\s+by default(?=\s*\(tested\)|\s*$)", " under the documented configuration", detail)
     key_exchange = str(evidence.get("key_exchange") or "") or key_exchange_from_detail(detail)
+    signature_info = signature_measurement(finding, report, case, bool(test_certificate))
     result.update(
         {
             "verdict": verdict_from_status(str(finding.get("status", "unknown"))),
             "evidence_level": evidence_level_for(finding, case.get("harness", ""), key_exchange),
             "key_exchange": key_exchange,
             "signature": str(evidence.get("signature") or ""),
+            "signature_verdict": signature_info["signature_verdict"],
+            "signature_detail": signature_info["signature_detail"],
+            "certificate_key": signature_info["certificate_key"],
+            "certificate_signature": signature_info["certificate_signature"],
+            "ssh_host_keys": signature_info["ssh_host_keys"],
             "detail": detail,
             "finding_id": finding.get("id"),
         }
@@ -624,6 +800,7 @@ def headline_for_version(
             "config_verdict": None,
             "key_exchange": "",
             "signature": "",
+            "signature_verdict": "not_measured",
             "last_tested": None,
             "tested_count": 0,
             "total_count": len(cases),
@@ -658,10 +835,39 @@ def headline_for_version(
         "config_verdict": config_verdict,
         "key_exchange": primary.get("key_exchange", ""),
         "signature": primary.get("signature", ""),
+        "signature_verdict": primary.get("signature_verdict") or "not_measured",
         "last_tested": max(tested_dates) if tested_dates else None,
         "tested_count": len(all_results),
         "total_count": len(cases),
     }
+
+
+def signature_state_for_version(
+    product: dict[str, Any],
+    version: str,
+    results: dict[str, dict[str, Any]],
+) -> str:
+    cases = cases_for_version(product, version)
+    default_results = [
+        results[case_key(product, c)]
+        for c in cases
+        if case_key(product, c) in results and c.get("config") == "default"
+    ]
+    chosen = default_results or [
+        results[case_key(product, c)] for c in cases if case_key(product, c) in results
+    ]
+    verdicts = [str(r.get("signature_verdict") or "not_measured") for r in chosen]
+    if not verdicts:
+        return "not_measured"
+    if all(v == "ready" for v in verdicts):
+        return "ready"
+    if any(v == "partial" for v in verdicts):
+        return "partial"
+    if any(v == "not_ready" for v in verdicts):
+        return "not_ready"
+    if all(v == "not_measured" for v in verdicts):
+        return "not_measured"
+    return "unknown"
 
 
 def latest_version(product: dict[str, Any]) -> str | None:
@@ -989,6 +1195,7 @@ def build_data_v1(
                 "state": version_state(info["headline"]),
                 "headline": info["headline"],
                 "key_exchange": info.get("key_exchange") or "",
+                "signature_verdict": signature_state_for_version(product, str(version), results),
                 "variants": variant_rows,
                 "url": f"{base}{product['id']}/{version}/",
                 "last_tested": info.get("last_tested").isoformat() if info.get("last_tested") else None,
@@ -1006,6 +1213,11 @@ def build_data_v1(
                     "variant": case_variant(case),
                     "verdict": result.get("verdict"),
                     "key_exchange": result.get("key_exchange") or "",
+                    "signature": result.get("signature") or "",
+                    "signature_verdict": result.get("signature_verdict") or "not_measured",
+                    "signature_detail": result.get("signature_detail") or "",
+                    "certificate_key": result.get("certificate_key") or "",
+                    "certificate_signature": result.get("certificate_signature") or "",
                     "tls_library": result.get("tls_library") or "",
                     "tls_library_version": result.get("tls_library_version") or tls_library_version(result),
                     "evidence_level": result.get("evidence_level") or "",

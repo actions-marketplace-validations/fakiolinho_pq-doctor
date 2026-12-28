@@ -250,6 +250,35 @@
         "runtime_version": {
           "type": "string",
           "description": "Optional runtime version read from the artifact (for example the Erlang/OTP release used by RabbitMQ)."
+        },
+        "signature_verdict": {
+          "enum": [
+            "ready",
+            "partial",
+            "not_ready",
+            "unknown",
+            "not_measured"
+          ],
+          "description": "Authentication/signature readiness measured from the presented certificate and handshake signature or SSH host keys."
+        },
+        "signature_detail": {
+          "type": "string",
+          "description": "Plain-language explanation of the signature measurement."
+        },
+        "certificate_key": {
+          "type": "string",
+          "description": "Presented leaf certificate public-key algorithm and size/curve."
+        },
+        "certificate_signature": {
+          "type": "string",
+          "description": "Presented leaf certificate signature algorithm."
+        },
+        "ssh_host_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SSH host-key algorithms offered by the server."
         }
       }
     }
