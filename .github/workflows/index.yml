@@ -203,9 +203,10 @@ jobs:
           status=0
           while IFS=$'\t' read -r product case_index key; do
             [ -z "$product" ] && continue
+            case_dir="out/${product}-${case_index}"
             echo "::group::Run $key"
             if ! uvx --with-requirements docs/requirements.txt python index/harness/runner.py \
-              --product "$product" --case-key "$key" --out-dir "out/$case_index" \
+              --product "$product" --case-key "$key" --out-dir "$case_dir" \
               --pq-doctor-bin dist/pq-doctor --pq-doctor-version "$VERSION" \
               --run-url "$RUN_URL" --tested-at "$TESTED_AT"; then
               status=1
