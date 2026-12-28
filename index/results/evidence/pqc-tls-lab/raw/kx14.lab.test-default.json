@@ -1,25 +1,25 @@
 {
-  "schema_version": "1.12",
+  "schema_version": "1.13",
   "tool": "pq-doctor",
   "version": "0.62.1",
-  "generated_at_unix": 1798482607,
+  "generated_at_unix": 1798487467,
   "scope": "probe",
   "profile": "pq",
   "asset": "kx14.lab.test:443",
-  "hostname": "103a0e91682c",
+  "hostname": "342f3008ead0",
   "os": "Alpine Linux 3.25.1",
   "counts": {
     "pq": 0,
-    "partial": 0,
-    "not_pq": 1,
+    "partial": 1,
+    "not_pq": 0,
     "unknown": 0,
     "info": 0,
     "total": 1
   },
   "coverage": {
     "pq": 0,
-    "partial": 0,
-    "not_pq": 1,
+    "partial": 1,
+    "not_pq": 0,
     "unknown": 0,
     "total": 1,
     "percent": 0
@@ -28,20 +28,18 @@
     {
       "id": "tls:kx14.lab.test-443",
       "layer": "tls kx14.lab.test:443",
-      "status": "not_pq",
-      "detail": "TLS 1.3, classical only: X25519; cert EC P-256 (classical)",
+      "status": "partial",
+      "detail": "accepts SecP384r1MLKEM1024 but chose X25519 when offered both; cert EC P-256 (classical)",
       "check": "tls",
       "fix": {
-        "summary": "This TLS endpoint only negotiates classical key exchange.",
+        "summary": "The server supports ML-KEM but picks a classical group when the client offers both.",
         "steps": [
           {
-            "text": "The server's TLS stack decides. Upgrade it to one that offers ML-KEM: OpenSSL 3.5+, Go 1.24+, JDK 27+, rustls with aws-lc-rs, or a current BoringSSL/AWS-LC build."
+            "text": "Put the hybrid first in the server's group list. nginx:",
+            "code": "ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;"
           },
           {
-            "text": "Then remove pinned group lists (nginx `ssl_ecdh_curve`, Apache `SSLOpenSSLConfCmd Groups`, HAProxy `curves`, Java `jdk.tls.namedGroups`) or put X25519MLKEM768 first."
-          },
-          {
-            "text": "If it's a service you don't run (a SaaS API, a payment gateway, a SIP trunk), ask the provider for their PQ TLS timeline."
+            "text": "Apache: `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1`. HAProxy: `curves X25519MLKEM768:X25519:P-256` on the bind line. Envoy/Istio: `ecdh_curves` / `meshConfig.tlsDefaults.ecdhCurves`."
           }
         ],
         "verify": "pq-doctor probe kx14.lab.test:443"
@@ -51,8 +49,36 @@
         "endpoint": "kx14.lab.test:443",
         "version": "1.3",
         "key_exchange": "X25519",
-        "mlkem768_refused": "server refused pure MLKEM768 (handshake_failure)",
+        "pq_key_exchange": "SecP384r1MLKEM1024",
+        "mlkem1024_refused": "refused (TLS alert) when offered only pure MLKEM1024; it accepts only the hybrid SecP384r1MLKEM1024",
+        "mlkem768_refused": "refused (TLS alert)",
         "tls12_key_exchange": "X25519",
+        "group_probes": [
+          {
+            "group": "X25519MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "SecP256r1MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "SecP384r1MLKEM1024",
+            "result": "accepted"
+          },
+          {
+            "group": "MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "MLKEM1024",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          }
+        ],
         "signature": "ECDSA_NISTP256_SHA256",
         "cert": {
           "subject": "lab.test",
@@ -155,16 +181,6 @@
   "exposure": {
     "note": "An inventory of the classical public-key algorithms these rows show in use. It makes no claim about which algorithms are weakened.",
     "statement": "https://www.whitehouse.gov/briefings-statements/2026/12/joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities/",
-    "key_exchange": [
-      {
-        "family": "X25519",
-        "algorithm": "X25519",
-        "count": 1,
-        "rows": [
-          "tls:kx14.lab.test-443"
-        ]
-      }
-    ],
     "signatures": [
       {
         "family": "ECDSA",

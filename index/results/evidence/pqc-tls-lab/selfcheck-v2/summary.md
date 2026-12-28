@@ -6,12 +6,12 @@ Ground truth v2 · Dataset v2.0.0 · DOI 10.5281/zenodo.24372079
 
 Supplied accuracy rows: 144.
 
-Input &quot;answers-v2.json&quot; · SHA-256 `b014e24f76f3115b981ad283f20cbadf02da6e87a8ce11457c7e7f497ff81efb`
+Input &quot;answers-v2.json&quot; · SHA-256 `0b583b48c6d6111949540b19170008c492194b5b04b94d650da9592b2d2e62a5`
 
 | Policy | Correct | Wrong | Abstained | Other statuses |
 |---|---:|---:|---:|---|
-| strict | 131 | 0 | 13 | — |
-| lenient | 131 | 0 | 13 | — |
+| strict | 144 | 0 | 0 | — |
+| lenient | 144 | 0 | 0 | — |
 
 | Endpoint | Question | Truth | Strict answer / status | Lenient answer / status |
 |---|---|---|---|---|
@@ -125,10 +125,10 @@ Input &quot;answers-v2.json&quot; · SHA-256 `b014e24f76f3115b981ad283f20cbadf02
 | KX-14 | retry_behaviour | not_applicable | unknown / abstained | unknown / abstained |
 | KX-15 | x25519mlkem768_supported | no | no / correct | no / correct |
 | KX-15 | secp256r1mlkem768_supported | no | no / correct | no / correct |
-| KX-15 | secp384r1mlkem1024_supported | no | unknown / abstained | unknown / abstained |
+| KX-15 | secp384r1mlkem1024_supported | no | no / correct | no / correct |
 | KX-15 | mlkem768_supported | no | no / correct | no / correct |
 | KX-15 | mlkem1024_supported | yes | yes / correct | yes / correct |
-| KX-15 | any_hybrid_supported | no | unknown / abstained | unknown / abstained |
+| KX-15 | any_hybrid_supported | no | no / correct | no / correct |
 | KX-15 | any_pq_pure_supported | yes | yes / correct | yes / correct |
 | KX-15 | tls12_handshake_succeeds | yes | yes / correct | yes / correct |
 | KX-15 | tls13_handshake_succeeds | yes | yes / correct | yes / correct |
@@ -137,22 +137,22 @@ Input &quot;answers-v2.json&quot; · SHA-256 `b014e24f76f3115b981ad283f20cbadf02
 | KX-15 | retry_behaviour | not_applicable | unknown / abstained | unknown / abstained |
 | KX-16 | x25519mlkem768_supported | no | no / correct | no / correct |
 | KX-16 | secp256r1mlkem768_supported | no | no / correct | no / correct |
-| KX-16 | secp384r1mlkem1024_supported | yes | unknown / abstained | unknown / abstained |
-| KX-16 | mlkem768_supported | no | unknown / abstained | unknown / abstained |
-| KX-16 | mlkem1024_supported | no | unknown / abstained | unknown / abstained |
-| KX-16 | any_hybrid_supported | yes | unknown / abstained | unknown / abstained |
-| KX-16 | any_pq_pure_supported | no | unknown / abstained | unknown / abstained |
-| KX-16 | tls12_handshake_succeeds | no | unknown / abstained | unknown / abstained |
-| KX-16 | tls13_handshake_succeeds | yes | unknown / abstained | unknown / abstained |
+| KX-16 | secp384r1mlkem1024_supported | yes | yes / correct | yes / correct |
+| KX-16 | mlkem768_supported | no | no / correct | no / correct |
+| KX-16 | mlkem1024_supported | no | no / correct | no / correct |
+| KX-16 | any_hybrid_supported | yes | yes / correct | yes / correct |
+| KX-16 | any_pq_pure_supported | no | no / correct | no / correct |
+| KX-16 | tls12_handshake_succeeds | no | no / correct | no / correct |
+| KX-16 | tls13_handshake_succeeds | yes | yes / correct | yes / correct |
 | KX-16 | browser_like_outcome | fail | unknown / abstained | unknown / abstained |
 | KX-16 | classical_forced_by_hrr | not_applicable | unknown / abstained | unknown / abstained |
 | KX-16 | retry_behaviour | not_applicable | unknown / abstained | unknown / abstained |
 | KX-17 | x25519mlkem768_supported | no | no / correct | no / correct |
 | KX-17 | secp256r1mlkem768_supported | no | no / correct | no / correct |
-| KX-17 | secp384r1mlkem1024_supported | no | unknown / abstained | unknown / abstained |
+| KX-17 | secp384r1mlkem1024_supported | no | no / correct | no / correct |
 | KX-17 | mlkem768_supported | no | no / correct | no / correct |
 | KX-17 | mlkem1024_supported | yes | yes / correct | yes / correct |
-| KX-17 | any_hybrid_supported | no | unknown / abstained | unknown / abstained |
+| KX-17 | any_hybrid_supported | no | no / correct | no / correct |
 | KX-17 | any_pq_pure_supported | yes | yes / correct | yes / correct |
 | KX-17 | tls12_handshake_succeeds | no | no / correct | no / correct |
 | KX-17 | tls13_handshake_succeeds | yes | yes / correct | yes / correct |
@@ -161,10 +161,10 @@ Input &quot;answers-v2.json&quot; · SHA-256 `b014e24f76f3115b981ad283f20cbadf02
 | KX-17 | retry_behaviour | not_applicable | unknown / abstained | unknown / abstained |
 | PV-01 | x25519mlkem768_supported | no | no / correct | no / correct |
 | PV-01 | secp256r1mlkem768_supported | no | no / correct | no / correct |
-| PV-01 | secp384r1mlkem1024_supported | no | unknown / abstained | unknown / abstained |
+| PV-01 | secp384r1mlkem1024_supported | no | no / correct | no / correct |
 | PV-01 | mlkem768_supported | no | no / correct | no / correct |
 | PV-01 | mlkem1024_supported | no | no / correct | no / correct |
-| PV-01 | any_hybrid_supported | no | unknown / abstained | unknown / abstained |
+| PV-01 | any_hybrid_supported | no | no / correct | no / correct |
 | PV-01 | any_pq_pure_supported | no | no / correct | no / correct |
 | PV-01 | tls12_handshake_succeeds | yes | yes / correct | yes / correct |
 | PV-01 | tls13_handshake_succeeds | no | no / correct | no / correct |

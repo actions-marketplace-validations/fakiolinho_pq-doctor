@@ -1,8 +1,8 @@
 {
   "tool": {
     "name": "pq-doctor",
-    "version": "0.62.1+local.2026-12-28",
-    "invocation": "pq-doctor probe <endpoint>:443 --json [--profile cnsa2]"
+    "version": "0.62.1+local.b7094e6",
+    "invocation": "pq-doctor probe <endpoint>:443 --json --enumerate-groups (development build at b7094e6)"
   },
   "answers": [
     {
@@ -506,8 +506,8 @@
     {
       "endpoint": "KX-15",
       "question": "secp384r1mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-15",
@@ -524,8 +524,8 @@
     {
       "endpoint": "KX-15",
       "question": "any_hybrid_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-15",
@@ -560,44 +560,44 @@
     {
       "endpoint": "KX-16",
       "question": "secp384r1mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "any_hybrid_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-16",
       "question": "tls13_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-17",
@@ -614,8 +614,8 @@
     {
       "endpoint": "KX-17",
       "question": "secp384r1mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-17",
@@ -632,8 +632,8 @@
     {
       "endpoint": "KX-17",
       "question": "any_hybrid_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-17",
@@ -668,8 +668,8 @@
     {
       "endpoint": "PV-01",
       "question": "secp384r1mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "PV-01",
@@ -686,8 +686,8 @@
     {
       "endpoint": "PV-01",
       "question": "any_hybrid_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "PV-01",

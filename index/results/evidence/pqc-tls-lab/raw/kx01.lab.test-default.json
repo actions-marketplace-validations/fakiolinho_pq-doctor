@@ -1,12 +1,12 @@
 {
-  "schema_version": "1.12",
+  "schema_version": "1.13",
   "tool": "pq-doctor",
   "version": "0.62.1",
-  "generated_at_unix": 1798482598,
+  "generated_at_unix": 1798487457,
   "scope": "probe",
   "profile": "pq",
   "asset": "kx01.lab.test:443",
-  "hostname": "d7a01b252d63",
+  "hostname": "c596d1b80fee",
   "os": "Alpine Linux 3.25.1",
   "counts": {
     "pq": 0,
@@ -51,8 +51,36 @@
         "endpoint": "kx01.lab.test:443",
         "version": "1.3",
         "key_exchange": "X25519",
-        "mlkem768_refused": "server refused pure MLKEM768 (handshake_failure)",
+        "mlkem1024_refused": "refused (TLS alert) when offered only pure MLKEM1024, and refuses SecP384r1MLKEM1024 too",
+        "mlkem768_refused": "refused (TLS alert)",
         "tls12_key_exchange": "X25519",
+        "group_probes": [
+          {
+            "group": "X25519MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "SecP256r1MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "SecP384r1MLKEM1024",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "MLKEM768",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          },
+          {
+            "group": "MLKEM1024",
+            "result": "refused",
+            "reason": "refused (TLS alert)"
+          }
+        ],
         "signature": "ECDSA_NISTP256_SHA256",
         "cert": {
           "subject": "lab.test",

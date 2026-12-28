@@ -5,12 +5,12 @@
   "concept_doi": "10.5281/zenodo.24372079",
   "ground_truth_sha256": "12edabbc0af4f161ac77b56a3c79f05ec6a29e9c11ff620d7f8ea51c83347276",
   "input_sha256": {
-    "answers-v2.json": "b014e24f76f3115b981ad283f20cbadf02da6e87a8ce11457c7e7f497ff81efb"
+    "answers-v2.json": "0b583b48c6d6111949540b19170008c492194b5b04b94d650da9592b2d2e62a5"
   },
   "tool": {
     "name": "pq-doctor",
-    "version": "0.62.1+local.2026-12-28",
-    "invocation": "pq-doctor probe <endpoint>:443 --json [--profile cnsa2]"
+    "version": "0.62.1+local.b7094e6",
+    "invocation": "pq-doctor probe <endpoint>:443 --json --enumerate-groups (development build at b7094e6)"
   },
   "coverage": {
     "endpoints_run": 16,
@@ -22,15 +22,15 @@
   },
   "counts": {
     "strict": {
-      "correct": 131,
+      "correct": 144,
       "wrong": 0,
-      "abstained": 13,
+      "abstained": 0,
       "descriptive_only": 0
     },
     "lenient": {
-      "correct": 131,
+      "correct": 144,
       "wrong": 0,
-      "abstained": 13,
+      "abstained": 0,
       "descriptive_only": 0
     }
   },
@@ -1579,14 +1579,14 @@
       "endpoint": "KX-15",
       "question": "secp384r1mlkem1024_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1621,14 +1621,14 @@
       "endpoint": "KX-15",
       "question": "any_hybrid_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1747,98 +1747,98 @@
       "endpoint": "KX-16",
       "question": "secp384r1mlkem1024_supported",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "mlkem1024_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "any_hybrid_supported",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-16",
       "question": "tls13_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1915,14 +1915,14 @@
       "endpoint": "KX-17",
       "question": "secp384r1mlkem1024_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1957,14 +1957,14 @@
       "endpoint": "KX-17",
       "question": "any_hybrid_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2083,14 +2083,14 @@
       "endpoint": "PV-01",
       "question": "secp384r1mlkem1024_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2125,14 +2125,14 @@
       "endpoint": "PV-01",
       "question": "any_hybrid_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {

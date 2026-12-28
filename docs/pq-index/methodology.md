@@ -90,7 +90,7 @@ The VPN category includes strongSwan through the existing `ike://` probe and Wir
 
 ## Independent validation
 
-`pq-doctor` is also checked against the public PQC TLS key-exchange lab dataset from Feretzakis and Papaspyridis (arXiv:2612.05462, dataset v2.0.0). The current development build at commit `e21b7eb` (based on 0.62.1) scored **131 correct, 0 wrong and 13 abstained** across the sixteen scored endpoints and 144 accuracy cells, using the dataset's own self-check. This is a self-check against the dataset ground truth, not part of the authors' scored results and not a certification. Raw probe reports, answers and the official self-check output are published with the [self-check report](https://postquantumindex.org/reports/pqc-tls-lab-selfcheck/).
+`pq-doctor` is also checked against the public PQC TLS key-exchange lab dataset from Feretzakis and Papaspyridis (arXiv:2612.05462, dataset v2.0.0). The current development build at commit `b7094e6` (based on 0.62.1) uses `--enumerate-groups` to probe each named TLS group and TLS 1.2 independently. It scored **144 correct, 0 wrong and 0 abstained** across the sixteen scored endpoints and 144 accuracy cells, using the dataset's own self-check. This is a self-check against the dataset ground truth, not part of the authors' scored results and not a certification. Raw probe reports, answers and the official self-check output are published with the [self-check report](https://postquantumindex.org/reports/pqc-tls-lab-selfcheck/).
 
 ## Automation and change control
 
