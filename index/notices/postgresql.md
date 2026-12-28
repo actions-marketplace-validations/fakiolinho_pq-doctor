@@ -14,5 +14,5 @@ Report: https://postquantumindex.org/reports/postgresql-kafka-classical-defaults
 
 If PostgreSQL's installer or another documented default should be measured, please reply in the public developer list. This is a public measurement note, not a vulnerability report.
 
-HelloWorld PC
+Marios Fakiolas
 Post-Quantum Index

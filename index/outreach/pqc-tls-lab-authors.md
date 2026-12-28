@@ -4,7 +4,7 @@ Subject: pq-doctor self-check on the v2.0.0 lab dataset (144/144) and a question
 
 Hello Georgios and Alexandros,
 
-We ran pq-doctor against the public PQC TLS key-exchange lab dataset v2.0.0 using the dataset's own selfcheck_v2.py. Release 0.63.0 scored 144 correct, 0 wrong and 0 abstained across the sixteen scored endpoints and 144 accuracy cells, with every raw probe report, the answers file and the official self-check output published here:
+Your dataset mattered to us because it gave us an independent, ground-truth check on our per-group probing, not just our own test fixtures. We ran pq-doctor against the public PQC TLS key-exchange lab dataset v2.0.0 using the dataset's own selfcheck_v2.py. Release 0.63.0 scored 144 correct, 0 wrong and 0 abstained across the sixteen scored endpoints and 144 accuracy cells, with every raw probe report, the answers file and the official self-check output published here:
 
 https://postquantumindex.org/reports/pqc-tls-lab-selfcheck/
 

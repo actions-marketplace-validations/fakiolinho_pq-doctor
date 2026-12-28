@@ -1,5 +1,5 @@
 ---
-title: "Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 block ML-KEM in the default crypto policy"
+title: "Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy"
 featured: true
 description: "They ship OpenSSL 3.5 with X25519MLKEM768, but their DEFAULT policy omits it; DEFAULT:PQ enables it."
 published_at: "2026-12-26"
@@ -12,7 +12,11 @@ cases:
 verification: "OpenSSL 3.6.1 s_client and s_server against each distribution's own OpenSSL"
 ---
 
-**Claim:** Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 ship an OpenSSL that supports the hybrid `X25519MLKEM768` group, but their default system crypto policy does not offer it.
+**Claim:** Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 ship an OpenSSL that supports the hybrid `X25519MLKEM768` group, but their default system crypto policy leaves it off by default.
+
+## Intent
+
+We did not find a vendor statement in the measured artifacts saying whether this default is intentional for the 9 line. CentOS Stream 10 and Rocky Linux 10 measured PQ ready by default on the same OpenSSL 3.5.10, which suggests the 9 line keeps ML-KEM opt-in. We are asking the crypto-policies maintainers whether this is intentional and whether a change is planned; this report describes the measured default, not a defect.
 
 ## What the index measured
 

@@ -14,5 +14,5 @@ Reports: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-
 
 If a newer Kafka image bundles a JDK with the group or documents a setting we should measure, please reply in the public issue tracker. This is a public measurement note, not a vulnerability report.
 
-HelloWorld PC
+Marios Fakiolas
 Post-Quantum Index

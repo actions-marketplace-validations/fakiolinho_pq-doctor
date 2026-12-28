@@ -14,5 +14,5 @@ Report and transcripts: https://postquantumindex.org/reports/java-26-missing-mlk
 
 If a later Java 26 patch or a specific vendor build changes this, please reply in the public issue tracker and we will measure it. This is a public measurement note, not a vulnerability report.
 
-HelloWorld PC
+Marios Fakiolas
 Post-Quantum Index

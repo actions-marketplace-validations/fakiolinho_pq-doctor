@@ -14,5 +14,5 @@ Report: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-j
 
 If a newer package or a build with leancrypto changes this, please reply in the public issue tracker. This is a public measurement note, not a vulnerability report.
 
-HelloWorld PC
+Marios Fakiolas
 Post-Quantum Index

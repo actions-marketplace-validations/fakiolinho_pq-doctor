@@ -128,7 +128,7 @@ def social_card_svgs(products: list[dict[str, Any]], results: dict[str, dict[str
         social_card_text(80, 190, "VERIFIED REPORT", 26, "#b39ddb", 700,
                          "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
         + social_card_text(80, 270, "Amazon Linux 2023, CentOS Stream 9", 50, weight=700)
-        + social_card_text(80, 335, "and Rocky Linux 9 block ML-KEM", 50, weight=700)
+        + social_card_text(80, 335, "and Rocky Linux 9 leave ML-KEM off", 50, weight=700)
         + social_card_text(80, 400, "in the default crypto policy", 50, weight=700)
         + social_card_text(80, 475, "OpenSSL 3.5 ships X25519MLKEM768, but the default policy omits it.", 27, "#cbd5e1")
         + social_card_text(80, 518, "DEFAULT:PQ enables it.", 27, "#cbd5e1")
@@ -3456,7 +3456,7 @@ def render_report(
         og_type="article",
         og_image=(SOCIAL_CARD_REPORT_CRYPTO_POLICY if report["slug"] == CRYPTO_POLICY_REPORT_SLUG else ""),
         og_image_alt=(
-            "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 block ML-KEM in the default crypto policy."
+            "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy."
             if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
             else "Post-Quantum Index verified report"
         ),

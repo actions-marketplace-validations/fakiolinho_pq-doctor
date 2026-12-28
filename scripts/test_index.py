@@ -412,7 +412,7 @@ class IndexTests(unittest.TestCase):
         self.assertIn("1 products.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("2 measured cases.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("1 PQ ready by default. 1 not PQ ready.", cards[build_index_site.SOCIAL_CARD_HOME])
-        self.assertIn("block ML-KEM", cards[build_index_site.SOCIAL_CARD_REPORT_CRYPTO_POLICY])
+        self.assertIn("leave ML-KEM off", cards[build_index_site.SOCIAL_CARD_REPORT_CRYPTO_POLICY])
         for svg in cards.values():
             self.assertNotIn("fakiolinho.github.io/pq-doctor", svg)
             self.assertIn("POST-QUANTUM INDEX", svg)
