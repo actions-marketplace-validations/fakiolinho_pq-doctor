@@ -92,6 +92,16 @@ Each PR includes the before and after index evidence, the change type (patch/min
 
 For upgrade mode to open pull requests with the workflow `GITHUB_TOKEN`, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** in the caller repository. Without that setting the bot can push the branch and open issues, but `gh pr create` is refused by GitHub. Alternatively pass a GitHub App token.
 
+## GitLab and Bitbucket
+
+The bot also runs as a GitLab CI/CD component and a Bitbucket Pipe using the same index and upgrade logic.
+
+For GitLab, use `pq-bot/gitlab/templates/pq-bot.yml` as a component, or run the container image `ghcr.io/fakiolinho/pq-bot:0.63.0` with `--provider gitlab`. Set a masked `GITLAB_TOKEN` with `api` and `write_repository` scope. Comment mode runs in a merge request pipeline; upgrade mode runs from a scheduled pipeline and opens merge requests or issues.
+
+For Bitbucket, use the Docker image with `--provider bitbucket` (or the Pipe metadata in `pq-bot/bitbucket/pipe.yml`). Set a secured repository variable `BITBUCKET_TOKEN` with pull-request write and repository write permissions. Comment mode runs in a pull-request pipeline; upgrade mode runs from a scheduled or custom pipeline. Bitbucket Cloud repository issues must be enabled for major-line issue creation.
+
+The container entrypoint accepts `MODE`, `CONFIG`, `INDEX_SOURCE`, `EOL_SOURCE`, `DRY_RUN` and `PQ_BOT_PROVIDER` environment variables.
+
 ## Configuration
 
 Create `.github/pq.yml`:

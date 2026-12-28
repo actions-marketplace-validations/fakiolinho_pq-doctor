@@ -14,6 +14,7 @@ environment; dry-run mode makes no GitHub writes and needs no token.
 from __future__ import annotations
 
 import argparse
+import base64
 import dataclasses
 import datetime
 import json
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Iterable, Optional
@@ -1202,6 +1204,336 @@ class GitHubAPI:
         return "created"
 
 
+class GitLabAPI:
+    def __init__(self, api_url: str, project: str, token: str):
+        self.api_url = api_url.rstrip("/") or "https://gitlab.com/api/v4"
+        self.project = urllib.parse.quote(str(project), safe="")
+        self.token = token
+
+    def request(self, method: str, path: str, data: Optional[dict[str, Any]] = None) -> Any:
+        url = path if path.startswith("http") else f"{self.api_url}{path}"
+        body = None if data is None else json.dumps(data).encode("utf-8")
+        headers = {
+            "Accept": "application/json",
+            "PRIVATE-TOKEN": self.token,
+            "User-Agent": "pq-doctor-bot/1.0",
+        }
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, data=body, headers=headers, method=method)
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+
+    def upsert_comment(self, mr_iid: int, body: str) -> str:
+        page = 1
+        existing_id = None
+        while True:
+            notes = self.request(
+                "GET",
+                f"/projects/{self.project}/merge_requests/{mr_iid}/notes?per_page=100&page={page}",
+            )
+            if not isinstance(notes, list):
+                break
+            for note in notes:
+                if isinstance(note, dict) and COMMENT_MARKER in str(note.get("body") or ""):
+                    existing_id = note.get("id")
+                    break
+            if existing_id or len(notes) < 100:
+                break
+            page += 1
+        if existing_id:
+            self.request(
+                "PUT",
+                f"/projects/{self.project}/merge_requests/{mr_iid}/notes/{existing_id}",
+                {"body": body},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/projects/{self.project}/merge_requests/{mr_iid}/notes",
+            {"body": body},
+        )
+        return "created"
+
+    def upsert_issue(self, title: str, body: str, marker: str = "") -> str:
+        page = 1
+        existing_iid = None
+        while True:
+            issues = self.request(
+                "GET",
+                f"/projects/{self.project}/issues?state=opened&per_page=100&page={page}",
+            )
+            if not isinstance(issues, list):
+                break
+            for issue in issues:
+                if (
+                    isinstance(issue, dict)
+                    and str(issue.get("title") or "") == title
+                    and (not marker or marker in str(issue.get("description") or ""))
+                ):
+                    existing_iid = issue.get("iid")
+                    break
+            if existing_iid or len(issues) < 100:
+                break
+            page += 1
+        if existing_iid:
+            self.request(
+                "PUT",
+                f"/projects/{self.project}/issues/{existing_iid}",
+                {"description": body},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/projects/{self.project}/issues",
+            {"title": title, "description": body},
+        )
+        return "created"
+
+    def upsert_pull_request(
+        self,
+        source_branch: str,
+        target_branch: str,
+        title: str,
+        body: str,
+        labels: Optional[list[str]] = None,
+    ) -> str:
+        query = urllib.parse.quote(source_branch, safe="")
+        existing_iid = None
+        mrs = self.request(
+            "GET",
+            f"/projects/{self.project}/merge_requests?state=opened&source_branch={query}&per_page=100",
+        )
+        if isinstance(mrs, list):
+            for mr in mrs:
+                if isinstance(mr, dict) and str(mr.get("source_branch") or "") == source_branch:
+                    existing_iid = mr.get("iid")
+                    break
+        if existing_iid:
+            self.request(
+                "PUT",
+                f"/projects/{self.project}/merge_requests/{existing_iid}",
+                {"title": title, "description": body},
+            )
+            return "updated"
+        payload: dict[str, Any] = {
+            "source_branch": source_branch,
+            "target_branch": target_branch,
+            "title": title,
+            "description": body,
+        }
+        if labels:
+            payload["labels"] = ",".join(labels)
+        self.request("POST", f"/projects/{self.project}/merge_requests", payload)
+        return "created"
+
+
+class BitbucketAPI:
+    def __init__(
+        self,
+        repo: str,
+        token: str = "",
+        username: str = "",
+        password: str = "",
+    ):
+        self.repo = repo
+        self.token = token
+        self.username = username
+        self.password = password
+
+    def request(self, method: str, path: str, data: Optional[dict[str, Any]] = None) -> Any:
+        url = path if path.startswith("http") else f"https://api.bitbucket.org/2.0{path}"
+        body = None if data is None else json.dumps(data).encode("utf-8")
+        headers = {"Accept": "application/json", "User-Agent": "pq-doctor-bot/1.0"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        elif self.username and self.password:
+            raw = base64.b64encode(f"{self.username}:{self.password}".encode()).decode()
+            headers["Authorization"] = f"Basic {raw}"
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, data=body, headers=headers, method=method)
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+
+    def _paged(self, path: str) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        url = path
+        while url:
+            page = self.request("GET", url)
+            if not isinstance(page, dict):
+                break
+            out.extend(item for item in (page.get("values") or []) if isinstance(item, dict))
+            url = str(page.get("next") or "")
+        return out
+
+    def upsert_comment(self, pr_id: int, body: str) -> str:
+        existing_id = None
+        comments = self._paged(
+            f"/repositories/{self.repo}/pullrequests/{pr_id}/comments?pagelen=100"
+        )
+        for comment in comments:
+            content = comment.get("content") if isinstance(comment.get("content"), dict) else {}
+            if COMMENT_MARKER in str((content or {}).get("raw") or ""):
+                existing_id = comment.get("id")
+                break
+        if existing_id:
+            self.request(
+                "PUT",
+                f"/repositories/{self.repo}/pullrequests/{pr_id}/comments/{existing_id}",
+                {"content": {"raw": body}},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/repositories/{self.repo}/pullrequests/{pr_id}/comments",
+            {"content": {"raw": body}},
+        )
+        return "created"
+
+    def upsert_issue(self, title: str, body: str, marker: str = "") -> str:
+        existing_id = None
+        issues = self._paged(f"/repositories/{self.repo}/issues?state=new&pagelen=100")
+        for issue in issues:
+            content = issue.get("content") if isinstance(issue.get("content"), dict) else {}
+            if (
+                str(issue.get("title") or "") == title
+                and (not marker or marker in str((content or {}).get("raw") or ""))
+            ):
+                existing_id = issue.get("id")
+                break
+        if existing_id:
+            self.request(
+                "PUT",
+                f"/repositories/{self.repo}/issues/{existing_id}",
+                {"title": title, "content": {"raw": body}},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/repositories/{self.repo}/issues",
+            {"title": title, "content": {"raw": body}, "kind": "task"},
+        )
+        return "created"
+
+    def upsert_pull_request(
+        self,
+        source_branch: str,
+        target_branch: str,
+        title: str,
+        body: str,
+    ) -> str:
+        existing_id = None
+        prs = self._paged(
+            f"/repositories/{self.repo}/pullrequests?state=OPEN&pagelen=50"
+        )
+        for pr in prs:
+            source = (pr.get("source") or {}).get("branch") if isinstance(pr.get("source"), dict) else {}
+            if str((source or {}).get("name") or "") == source_branch:
+                existing_id = pr.get("id")
+                break
+        if existing_id:
+            self.request(
+                "PUT",
+                f"/repositories/{self.repo}/pullrequests/{existing_id}",
+                {"title": title, "description": body},
+            )
+            return "updated"
+        self.request(
+            "POST",
+            f"/repositories/{self.repo}/pullrequests",
+            {
+                "title": title,
+                "description": body,
+                "source": {"branch": {"name": source_branch}},
+                "destination": {"branch": {"name": target_branch}},
+            },
+        )
+        return "created"
+
+
+def gitlab_context(repo_dir: Path) -> dict[str, Any]:
+    project = os.environ.get("CI_PROJECT_ID") or os.environ.get("CI_PROJECT_PATH") or ""
+    default_branch = os.environ.get("CI_DEFAULT_BRANCH") or os.environ.get(
+        "CI_MERGE_REQUEST_TARGET_BRANCH_NAME", ""
+    )
+    if not default_branch:
+        proc = git(repo_dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+        default_branch = proc.stdout.strip().split("/")[-1] if proc.returncode == 0 else "main"
+    return {
+        "provider": "gitlab",
+        "repo": os.environ.get("CI_PROJECT_PATH") or project,
+        "project_id": project,
+        "api_url": os.environ.get("CI_API_V4_URL") or "https://gitlab.com/api/v4",
+        "pr_number": os.environ.get("CI_MERGE_REQUEST_IID") or None,
+        "base_sha": os.environ.get("CI_MERGE_REQUEST_DIFF_BASE_SHA") or "",
+        "head_sha": os.environ.get("CI_COMMIT_SHA") or "HEAD",
+        "default_branch": default_branch,
+        "source_branch": os.environ.get("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME") or "",
+        "target_branch": os.environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or default_branch,
+    }
+
+
+def bitbucket_context(repo_dir: Path) -> dict[str, Any]:
+    repo = os.environ.get("BITBUCKET_REPO_FULL_NAME") or ""
+    default_branch = os.environ.get("BITBUCKET_PR_DESTINATION_BRANCH") or ""
+    if not default_branch:
+        proc = git(repo_dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+        default_branch = proc.stdout.strip().split("/")[-1] if proc.returncode == 0 else "main"
+    base_sha = os.environ.get("BITBUCKET_PR_DESTINATION_COMMIT") or ""
+    if not base_sha and os.environ.get("BITBUCKET_PR_ID"):
+        fetch = git(repo_dir, "fetch", "origin", default_branch)
+        if fetch.returncode == 0:
+            base_sha = f"origin/{default_branch}"
+    return {
+        "provider": "bitbucket",
+        "repo": repo,
+        "pr_number": os.environ.get("BITBUCKET_PR_ID") or None,
+        "base_sha": base_sha,
+        "head_sha": os.environ.get("BITBUCKET_COMMIT") or "HEAD",
+        "default_branch": default_branch,
+        "source_branch": os.environ.get("BITBUCKET_BRANCH") or "",
+        "target_branch": os.environ.get("BITBUCKET_PR_DESTINATION_BRANCH") or default_branch,
+    }
+
+
+def provider_credentials(provider: str) -> tuple[str, dict[str, Any]]:
+    if provider == "gitlab":
+        token = os.environ.get("GITLAB_TOKEN") or os.environ.get("GL_TOKEN") or ""
+        return token, {"token": token}
+    if provider == "bitbucket":
+        token = os.environ.get("BITBUCKET_TOKEN") or os.environ.get("BITBUCKET_ACCESS_TOKEN") or ""
+        username = os.environ.get("BITBUCKET_USERNAME") or ""
+        password = os.environ.get("BITBUCKET_APP_PASSWORD") or ""
+        return token or (f"{username}:{password}" if username and password else ""), {
+            "token": token,
+            "username": username,
+            "password": password,
+        }
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    return token, {"token": token}
+
+
+def provider_api(provider: str, ctx: dict[str, Any]) -> Any:
+    _, creds = provider_credentials(provider)
+    if provider == "gitlab":
+        return GitLabAPI(
+            str(ctx.get("api_url") or "https://gitlab.com/api/v4"),
+            str(ctx.get("project_id") or ctx.get("repo") or ""),
+            str(creds.get("token") or ""),
+        )
+    if provider == "bitbucket":
+        return BitbucketAPI(
+            str(ctx.get("repo") or ""),
+            token=str(creds.get("token") or ""),
+            username=str(creds.get("username") or ""),
+            password=str(creds.get("password") or ""),
+        )
+    return GitHubAPI(str(creds.get("token") or ""))
+
+
 def github_context(event_path: Optional[str], repo_dir: Path) -> dict[str, Any]:
     event: dict[str, Any] = {}
     if event_path and Path(event_path).exists():
@@ -1677,6 +2009,100 @@ def apply_upgrade(repo_dir: Path, proposal: UpgradeProposal) -> bool:
     return True
 
 
+def push_upgrade_branch(
+    repo_dir: Path,
+    proposal: UpgradeProposal,
+    default_branch: str,
+    branch: str,
+) -> bool:
+    fetch = git(repo_dir, "fetch", "origin", default_branch)
+    base_ref = f"origin/{default_branch}" if fetch.returncode == 0 else default_branch
+    checkout = git(repo_dir, "checkout", "-B", branch, base_ref)
+    if checkout.returncode != 0:
+        print(
+            f"pq-bot: could not check out {base_ref}: {checkout.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return False
+    if not apply_upgrade(repo_dir, proposal):
+        print(f"pq-bot: could not apply {proposal.product_id}; skipping", file=sys.stderr)
+        git(repo_dir, "checkout", "--", ".")
+        git(repo_dir, "checkout", default_branch)
+        return False
+    git(repo_dir, "config", "user.name", "pq-doctor bot")
+    git(repo_dir, "config", "user.email", "pq-doctor-bot@users.noreply.github.com")
+    git(repo_dir, "add", *[a.file for a in proposal.files])
+    diff = git(repo_dir, "diff", "--cached", "--quiet")
+    if diff.returncode == 0:
+        print(f"pq-bot: no diff for {proposal.product_id}; skipping")
+        git(repo_dir, "checkout", default_branch)
+        return False
+    commit = git(
+        repo_dir,
+        "commit",
+        "-m",
+        f"pq-bot: upgrade {proposal.product_name} {proposal.old_version} to {proposal.new_version}",
+    )
+    if commit.returncode != 0:
+        print(f"pq-bot: commit failed: {commit.stderr.strip()}", file=sys.stderr)
+        git(repo_dir, "checkout", default_branch)
+        return False
+    push = git(repo_dir, "push", "--force", "origin", f"HEAD:refs/heads/{branch}")
+    if push.returncode != 0:
+        print(f"pq-bot: push failed: {push.stderr.strip()}", file=sys.stderr)
+        git(repo_dir, "checkout", default_branch)
+        return False
+    git(repo_dir, "checkout", default_branch)
+    return True
+
+
+def run_upgrade_provider(
+    index: Index,
+    repo_dir: Path,
+    config: dict[str, Any],
+    ctx: dict[str, Any],
+    eol_data: dict[str, Any],
+    provider: str,
+) -> int:
+    token, _ = provider_credentials(provider)
+    if not token:
+        env_name = "GITLAB_TOKEN" if provider == "gitlab" else "BITBUCKET_TOKEN or BITBUCKET_USERNAME/BITBUCKET_APP_PASSWORD"
+        print(f"pq-bot: {env_name} is required for upgrade mode on {provider}", file=sys.stderr)
+        return 1
+    api = provider_api(provider, ctx)
+    plan = plan_upgrades(index, repo_dir, config, eol_data)
+    default_branch = ctx.get("default_branch") or "main"
+    repo = ctx.get("repo") or ctx.get("project_id") or ""
+    labels = [str(x) for x in ((config.get("upgrade") or {}).get("labels") or [])]
+    for issue in plan.issues:
+        title = issue_title(issue)
+        body = render_issue_body(issue, index)
+        if not repo:
+            print("pq-bot: repository is required to open issues", file=sys.stderr)
+            continue
+        try:
+            action = api.upsert_issue(title, body, issue_marker(issue))
+            print(f"pq-bot: issue {action} on {repo}: {title}")
+        except urllib.error.HTTPError as exc:
+            print(f"pq-bot: issue write failed (HTTP {exc.code}): {exc}", file=sys.stderr)
+    for proposal in plan.proposals:
+        branch = re.sub(r"[^A-Za-z0-9._/-]+", "-", f"pq-bot/{proposal.product_id}")
+        if not push_upgrade_branch(repo_dir, proposal, default_branch, branch):
+            continue
+        title = f"pq-bot: upgrade {proposal.product_name} {proposal.old_version} to {proposal.new_version}"
+        body = render_pr_body(proposal, index)
+        try:
+            if provider == "gitlab":
+                action = api.upsert_pull_request(branch, default_branch, title, body, labels)
+                print(f"pq-bot: merge request {action} for {proposal.product_id}")
+            else:
+                action = api.upsert_pull_request(branch, default_branch, title, body)
+                print(f"pq-bot: pull request {action} for {proposal.product_id}")
+        except urllib.error.HTTPError as exc:
+            print(f"pq-bot: pull request write failed (HTTP {exc.code}): {exc}", file=sys.stderr)
+    return 0
+
+
 def run_upgrade(
     index: Index,
     repo_dir: Path,
@@ -1701,6 +2127,9 @@ def run_upgrade(
             print(f"--- ISSUE {issue.product_id}: No PQ ready release in the {issue.major}.x line")
             print(render_issue_body(issue, index))
         return 0
+    provider = ctx.get("provider") or "github"
+    if provider != "github":
+        return run_upgrade_provider(index, repo_dir, config, ctx, eol_data or {"products": {}}, provider)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not token:
         print("pq-bot: GH_TOKEN or GITHUB_TOKEN is required for upgrade mode", file=sys.stderr)
@@ -1872,17 +2301,42 @@ def run_comment(
     if dry_run:
         print(body)
         return 2 if failed else 0
-    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    provider = ctx.get("provider") or "github"
+    token, creds = provider_credentials(provider)
     if not token:
-        print("pq-bot: GH_TOKEN or GITHUB_TOKEN is required for comment mode", file=sys.stderr)
+        if provider == "github":
+            message = "GH_TOKEN or GITHUB_TOKEN is required for comment mode"
+        elif provider == "gitlab":
+            message = "GITLAB_TOKEN is required for comment mode"
+        else:
+            message = "BITBUCKET_TOKEN or BITBUCKET_USERNAME/BITBUCKET_APP_PASSWORD is required for comment mode"
+        print(f"pq-bot: {message}", file=sys.stderr)
         return 1
-    repo = ctx.get("repo") or ""
+    repo = ctx.get("repo") or ctx.get("project_id") or ""
     pr = ctx.get("pr_number")
     if not repo or not pr:
         print("pq-bot: repository or pull request number missing", file=sys.stderr)
         return 1
     try:
-        action = GitHubAPI(token).upsert_comment(repo, int(pr), body)
+        if provider == "gitlab":
+            api = GitLabAPI(
+                str(ctx.get("api_url") or "https://gitlab.com/api/v4"),
+                str(ctx.get("project_id") or repo),
+                token,
+            )
+        elif provider == "bitbucket":
+            api = BitbucketAPI(
+                repo,
+                token=str(creds.get("token") or ""),
+                username=str(creds.get("username") or ""),
+                password=str(creds.get("password") or ""),
+            )
+        else:
+            api = GitHubAPI(token)
+        if provider == "github":
+            action = api.upsert_comment(repo, int(pr), body)
+        else:
+            action = api.upsert_comment(int(pr), body)
         print(f"pq-bot: comment {action} on {repo}#{pr}")
     except urllib.error.HTTPError as exc:
         if exc.code in (403, 404):
@@ -1895,6 +2349,7 @@ def run_comment(
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("comment", "upgrade"), default="comment")
+    parser.add_argument("--provider", choices=("github", "gitlab", "bitbucket"), default="")
     parser.add_argument("--config", default=".github/pq.yml")
     parser.add_argument("--index-source", default=DEFAULT_INDEX_URL)
     parser.add_argument("--eol-source", default="")
@@ -1921,7 +2376,21 @@ def main(argv: Optional[list[str]] = None) -> int:
         except RuntimeError as exc:
             print(f"pq-bot: {exc}", file=sys.stderr)
             return 1
-    ctx = github_context(args.event_path, repo_dir)
+    provider = args.provider or os.environ.get("PQ_BOT_PROVIDER", "")
+    if not provider:
+        if os.environ.get("GITLAB_CI"):
+            provider = "gitlab"
+        elif os.environ.get("BITBUCKET_BUILD_NUMBER") or os.environ.get("BITBUCKET_REPO_FULL_NAME"):
+            provider = "bitbucket"
+        else:
+            provider = "github"
+    if provider == "gitlab":
+        ctx = gitlab_context(repo_dir)
+    elif provider == "bitbucket":
+        ctx = bitbucket_context(repo_dir)
+    else:
+        ctx = github_context(args.event_path, repo_dir)
+        ctx["provider"] = "github"
     changed = (
         [item.strip() for item in args.changed_files.split(",") if item.strip()]
         if args.changed_files

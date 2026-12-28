@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pq-bot"))
@@ -427,6 +429,82 @@ class PqBotTests(unittest.TestCase):
             self.assertNotIn("This PR only updates the version tag.", body)
         finally:
             tmp.cleanup()
+
+    def test_gitlab_and_bitbucket_provider_apis(self):
+        class FakeGitLab(pq_bot.GitLabAPI):
+            def __init__(self):
+                super().__init__("https://gitlab.example/api/v4", "42", "token")
+                self.calls = []
+
+            def request(self, method, path, data=None):
+                self.calls.append((method, path, data))
+                if method == "GET" and "/notes" in path:
+                    return [{"id": 7, "body": "<!-- pq-doctor-bot --> old"}]
+                if method == "GET" and "/merge_requests?" in path:
+                    return []
+                return {}
+
+        gl = FakeGitLab()
+        self.assertEqual(gl.upsert_comment(9, "new"), "updated")
+        self.assertEqual(gl.calls[-1][0], "PUT")
+        self.assertIn("/merge_requests/9/notes/7", gl.calls[-1][1])
+        self.assertEqual(gl.upsert_pull_request("pq-bot/nginx", "main", "title", "body"), "created")
+        self.assertEqual(gl.calls[-1][0], "POST")
+        self.assertEqual(gl.calls[-1][2]["source_branch"], "pq-bot/nginx")
+
+        class FakeBitbucket(pq_bot.BitbucketAPI):
+            def __init__(self):
+                super().__init__("workspace/repo", token="token")
+                self.calls = []
+
+            def request(self, method, path, data=None):
+                self.calls.append((method, path, data))
+                if method == "GET" and "/comments" in path:
+                    return {"values": [{"id": 5, "content": {"raw": "<!-- pq-doctor-bot --> old"}}]}
+                if method == "GET" and "/pullrequests?" in path:
+                    return {"values": []}
+                return {}
+
+        bb = FakeBitbucket()
+        self.assertEqual(bb.upsert_comment(4, "new"), "updated")
+        self.assertEqual(bb.calls[-1][0], "PUT")
+        self.assertIn("/comments/5", bb.calls[-1][1])
+        self.assertEqual(bb.upsert_pull_request("pq-bot/nginx", "main", "title", "body"), "created")
+        self.assertEqual(bb.calls[-1][0], "POST")
+        self.assertEqual(bb.calls[-1][2]["source"]["branch"]["name"], "pq-bot/nginx")
+
+    def test_gitlab_and_bitbucket_contexts(self):
+        env = {
+            "GITLAB_CI": "true",
+            "CI_PROJECT_ID": "42",
+            "CI_PROJECT_PATH": "group/repo",
+            "CI_API_V4_URL": "https://gitlab.example/api/v4",
+            "CI_MERGE_REQUEST_IID": "9",
+            "CI_MERGE_REQUEST_DIFF_BASE_SHA": "abc",
+            "CI_COMMIT_SHA": "def",
+            "CI_DEFAULT_BRANCH": "main",
+            "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": "feature",
+            "CI_MERGE_REQUEST_TARGET_BRANCH_NAME": "main",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            ctx = pq_bot.gitlab_context(Path("."))
+        self.assertEqual(ctx["provider"], "gitlab")
+        self.assertEqual(ctx["project_id"], "42")
+        self.assertEqual(ctx["pr_number"], "9")
+        self.assertEqual(ctx["base_sha"], "abc")
+        bb_env = {
+            "BITBUCKET_REPO_FULL_NAME": "workspace/repo",
+            "BITBUCKET_PR_ID": "4",
+            "BITBUCKET_COMMIT": "abc",
+            "BITBUCKET_PR_DESTINATION_BRANCH": "main",
+            "BITBUCKET_PR_DESTINATION_COMMIT": "def",
+        }
+        with mock.patch.dict(os.environ, bb_env, clear=True):
+            bb = pq_bot.bitbucket_context(Path("."))
+        self.assertEqual(bb["provider"], "bitbucket")
+        self.assertEqual(bb["repo"], "workspace/repo")
+        self.assertEqual(bb["pr_number"], "4")
+        self.assertEqual(bb["base_sha"], "def")
 
     def test_dry_run_comment_cli(self):
         tmp, repo = make_repo({"Dockerfile": "FROM nginx:1.27\n"})
