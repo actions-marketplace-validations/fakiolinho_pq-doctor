@@ -11,6 +11,7 @@ import html
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import datetime, timezone
 from email.utils import format_datetime
@@ -44,10 +45,116 @@ import index_snapshot as snapshot  # noqa: E402
 STAGE = ROOT / ".index-site"
 SITE = STAGE / "site"
 REPORTS_DIR = ROOT / "index" / "reports"
+SOCIAL_CARD_GENERIC = "assets/social-card.png"
+SOCIAL_CARD_HOME = "assets/social-card-home.png"
+SOCIAL_CARD_REPORT_CRYPTO_POLICY = "assets/social-card-report-crypto-policy.png"
+CRYPTO_POLICY_REPORT_SLUG = "default-crypto-policy-blocks-mlkem"
 
 
 def esc(value: Any) -> str:
     return html.escape("" if value is None else str(value), quote=True)
+
+
+def social_card_shell(body: str, bottom_right: bool = True) -> str:
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">'
+        '<defs>'
+        '<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="84" y2="0">'
+        '<stop offset="0" stop-color="#9575CD"/><stop offset="1" stop-color="#26C6DA"/></linearGradient>'
+        '<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#9575CD"/><stop offset="1" stop-color="#26C6DA"/></linearGradient>'
+        '<radialGradient id="glow" cx="0.12" cy="0.08" r="0.95">'
+        '<stop offset="0" stop-color="#9575CD" stop-opacity="0.26"/>'
+        '<stop offset="0.55" stop-color="#26C6DA" stop-opacity="0.06"/>'
+        '<stop offset="1" stop-color="#030712" stop-opacity="0"/></radialGradient>'
+        '</defs>'
+        '<rect width="1200" height="630" fill="#030712"/>'
+        '<rect width="1200" height="630" fill="url(#glow)"/>'
+        '<rect x="0" y="0" width="1200" height="8" fill="url(#bar)"/>'
+        '<g transform="translate(80 58) scale(0.78)" fill="url(#g)" shape-rendering="crispEdges">'
+        '<rect x="15" y="30" width="10" height="20"/><rect x="25" y="30" width="10" height="10"/>'
+        '<rect x="35" y="30" width="10" height="10"/><rect x="45" y="40" width="10" height="10"/>'
+        '<rect x="65" y="40" width="10" height="10"/><rect x="75" y="30" width="10" height="10"/>'
+        '<rect x="85" y="30" width="10" height="10"/><rect x="95" y="30" width="10" height="20"/>'
+        '<rect x="15" y="50" width="10" height="20"/><rect x="25" y="60" width="10" height="10"/>'
+        '<rect x="35" y="60" width="10" height="10"/><rect x="45" y="50" width="10" height="10"/>'
+        '<rect x="65" y="50" width="10" height="10"/><rect x="75" y="60" width="10" height="10"/>'
+        '<rect x="85" y="60" width="10" height="10"/><rect x="95" y="50" width="10" height="20"/>'
+        '<rect x="15" y="70" width="10" height="20"/><rect x="95" y="70" width="10" height="20"/></g>'
+        '<text x="180" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" '
+        'font-size="24" font-weight="700" letter-spacing="0.12em" fill="#b39ddb">POST-QUANTUM INDEX</text>'
+        + body
+        + (
+            '<text x="1120" y="596" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" '
+            'font-size="22" fill="#6e7681">postquantumindex.org</text>'
+            if bottom_right
+            else ""
+        )
+        + '</svg>'
+    )
+
+
+def social_card_text(x: int, y: int, text: str, size: int, fill: str = "#f0f6fc", weight: int = 400,
+                     family: str = "Inter, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif") -> str:
+    return (
+        f'<text x="{x}" y="{y}" font-family="{family}" font-size="{size}" font-weight="{weight}" '
+        f'fill="{fill}">{esc(text)}</text>'
+    )
+
+
+def social_card_svgs(products: list[dict[str, Any]], results: dict[str, dict[str, Any]]) -> dict[str, str]:
+    total = len(results)
+    ready = sum(1 for r in results.values() if r.get("verdict") == "ready")
+    not_ready = sum(1 for r in results.values() if r.get("verdict") == "not_ready")
+    partial = sum(1 for r in results.values() if r.get("verdict") == "partial")
+    products_line = f"{len(products)} products."
+    cases_line = f"{total} measured cases."
+    verdict_line = f"{ready} PQ ready by default. {not_ready} not PQ ready."
+    if partial:
+        verdict_line += f" {partial} partly ready."
+    generic = social_card_shell(
+        social_card_text(80, 250, "Post-Quantum Index", 86, weight=700)
+        + social_card_text(80, 330, "Measured post-quantum key-exchange readiness", 38, "#cbd5e1")
+        + social_card_text(80, 385, "for the software people actually deploy.", 38, "#cbd5e1")
+        + social_card_text(80, 520, "Every verdict links to a CI run, raw report and signed receipt.", 26, "#94a3b8")
+    )
+    home = social_card_shell(
+        social_card_text(80, 245, products_line, 76, weight=700)
+        + social_card_text(80, 335, cases_line, 76, weight=700)
+        + social_card_text(80, 425, verdict_line, 32, "#cbd5e1")
+        + social_card_text(80, 520, "Measured, not asserted. Every verdict has its evidence linked.", 26, "#94a3b8")
+    )
+    report = social_card_shell(
+        social_card_text(80, 190, "VERIFIED REPORT", 26, "#b39ddb", 700,
+                         "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+        + social_card_text(80, 270, "Amazon Linux 2023, CentOS Stream 9", 50, weight=700)
+        + social_card_text(80, 335, "and Rocky Linux 9 block ML-KEM", 50, weight=700)
+        + social_card_text(80, 400, "in the default crypto policy", 50, weight=700)
+        + social_card_text(80, 475, "OpenSSL 3.5 ships X25519MLKEM768, but the default policy omits it.", 27, "#cbd5e1")
+        + social_card_text(80, 518, "DEFAULT:PQ enables it.", 27, "#cbd5e1")
+        + social_card_text(80, 596, "postquantumindex.org/reports/default-crypto-policy-blocks-mlkem/",
+                           19, "#6e7681", 400, "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
+        bottom_right=False,
+    )
+    return {
+        SOCIAL_CARD_GENERIC: generic,
+        SOCIAL_CARD_HOME: home,
+        SOCIAL_CARD_REPORT_CRYPTO_POLICY: report,
+    }
+
+
+def write_social_cards(assets_dir: Path, products: list[dict[str, Any]], results: dict[str, dict[str, Any]]) -> None:
+    rsvg = shutil.which("rsvg-convert")
+    if not rsvg:
+        raise SystemExit(
+            "rsvg-convert is required to render the Post-Quantum Index social cards; "
+            "install librsvg (librsvg2-bin on Debian/Ubuntu)"
+        )
+    for rel, svg in social_card_svgs(products, results).items():
+        svg_path = assets_dir / Path(rel).with_suffix(".svg").name
+        png_path = assets_dir / Path(rel).name
+        svg_path.write_text(svg, encoding="utf-8")
+        subprocess.run([rsvg, "-w", "1200", "-h", "630", str(svg_path), "-o", str(png_path)], check=True)
 
 
 def fmt_date(dt: datetime | None) -> str:
@@ -545,6 +652,8 @@ def shell(
     article_published: str = "",
     article_modified: str = "",
     og_type: str = "website",
+    og_image: str = "",
+    og_image_alt: str = "Post-Quantum Index",
 ) -> str:
     crumbs = []
     for index, (label, href) in enumerate(breadcrumbs):
@@ -576,6 +685,7 @@ def shell(
         'var t=c==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):c;'
         'r.setAttribute("data-theme",t);r.setAttribute("data-theme-choice",c);})();</script>'
     )
+    social_image = absolute_site_url(site_base, og_image or SOCIAL_CARD_GENERIC)
     return (
         "<!doctype html>\n"
         '<html lang="en" data-theme="light">\n<head>\n'
@@ -594,14 +704,15 @@ def shell(
         '<meta property="og:site_name" content="Post-Quantum Index">\n'
         f'<meta property="og:url" content="{esc(canonical or site_base)}">\n'
         '<meta property="og:locale" content="en_US">\n'
-        f'<meta property="og:image" content="{esc(site_base)}assets/social-card.png">\n'
+        f'<meta property="og:image" content="{esc(social_image)}">\n'
         '<meta property="og:image:width" content="1200">\n'
         '<meta property="og:image:height" content="630">\n'
-        '<meta property="og:image:alt" content="Post-Quantum Index">\n'
+        f'<meta property="og:image:alt" content="{esc(og_image_alt)}">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
         f'<meta name="twitter:title" content="{esc(title)}">\n'
         f'<meta name="twitter:description" content="{esc(description)}">\n'
-        f'<meta name="twitter:image" content="{esc(site_base)}assets/social-card.png">\n'
+        f'<meta name="twitter:image" content="{esc(social_image)}">\n'
+        f'<meta name="twitter:image:alt" content="{esc(og_image_alt)}">\n'
         '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">\n'
         '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#030712">\n'
         '<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">\n'
@@ -917,6 +1028,9 @@ def render_overview(
     search_json = json.dumps(search_items, separators=(",", ":")).replace("</", "<\\/")
     parts.append(f'<script type="application/json" id="search-index">{search_json}</script>')
     body = "".join(parts)
+    total_cases = len(results)
+    ready_cases = sum(1 for r in results.values() if r.get("verdict") == "ready")
+    not_ready_cases = sum(1 for r in results.values() if r.get("verdict") == "not_ready")
     return shell(
         title="Post-Quantum Index",
         description="Measured post-quantum key-exchange readiness for pinned software images and artifacts, naming the base OS and TLS library behind each result.",
@@ -926,6 +1040,11 @@ def render_overview(
         body=body,
         canonical=site_base,
         site_base=site_base,
+        og_image=SOCIAL_CARD_HOME,
+        og_image_alt=(
+            f"Post-Quantum Index: {len(products)} products, {total_cases} measured cases, "
+            f"{ready_cases} PQ ready by default and {not_ready_cases} not PQ ready."
+        ),
     )
 
 
@@ -2696,6 +2815,8 @@ def render_sector_page(
     specific = [r for r in deadlines if slug in (r.get("sectors") or [])]
     stack_names = ", ".join(by_id[pid]["name"] for pid in table_ids)
     sector_note = str(info.get("sector_note") or "").strip()
+    if sector_note.startswith("Sector-specific rows:"):
+        sector_note = sector_note[len("Sector-specific rows:"):].strip()
     parts = [
         f'<div class="eyebrow">Sector view</div>',
         f"<h1>{esc(info.get('name', slug))}: measured post-quantum readiness</h1>",
@@ -2712,7 +2833,7 @@ def render_sector_page(
         '</div>',
         '<h2 id="typical">Typical stack measured readiness</h2>',
         '<p class="section-lead">Rows use an LTS version where the product defines one, otherwise a conservative supported line. LTS badges follow the product definition. Click a product version for evidence and signed receipt.</p>',
-        '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Latest</th><th>Headline</th><th>Key exchange</th></tr></thead><tbody>'
+        '<div class="table-wrap"><table><thead><tr><th>Product</th><th>Typical version</th><th>Headline</th><th>Key exchange</th></tr></thead><tbody>'
         + "".join(rows_html) + "</tbody></table></div>",
         '<h2 id="deadlines">Deadlines that apply</h2>',
         f'<p class="section-lead">{len(applicable)} row(s) from the <a href="/deadlines/">deadlines page</a> apply to all sectors or specifically to this sector. '
@@ -3163,6 +3284,12 @@ def render_report(
         article_published=report["published_at"],
         article_modified=report["published_at"],
         og_type="article",
+        og_image=(SOCIAL_CARD_REPORT_CRYPTO_POLICY if report["slug"] == CRYPTO_POLICY_REPORT_SLUG else ""),
+        og_image_alt=(
+            "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 block ML-KEM in the default crypto policy."
+            if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
+            else "Post-Quantum Index verified report"
+        ),
         structured_data=[{
             "@type": "TechArticle",
             "@id": f"{base}reports/{report['slug']}/#article",
@@ -3413,8 +3540,8 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<a href="https://helloworldpc.com/" target="_blank" rel="noopener"><strong>HelloWorld PC</strong></a>, '
         'which also builds the measurement tooling. The index is a long-running public research project: it reports measured facts, never vendor scores.</p>'
         '<h2>Sponsorship</h2>'
-        '<p><strong>Hammer Control</strong> sponsors the Post-Quantum Index through the labelled sponsor slot. '
-        'The sponsor has no role in measurements, verdicts, product selection, rankings or editorial decisions.</p>'
+        '<p><strong>Hammer Control</strong> is a HelloWorld product. It funds the Post-Quantum Index through the labelled sponsor slot. '
+        'Hammer Control has no say in measurements, verdicts, product selection, rankings or editorial decisions.</p>'
         '<h2>How the data works</h2>'
         '<ul>'
         '<li><a href="/methodology/">Methodology</a>: how verdicts are measured, aged and disputed.</li>'
@@ -3762,8 +3889,8 @@ def main() -> int:
     shutil.copy2(ROOT / "index" / "site" / "app.js", SITE / "assets" / "app.js")
     shutil.copy2(ROOT / "docs" / "assets" / "mark.svg", SITE / "assets" / "mark.svg")
     shutil.copy2(ROOT / "docs" / "assets" / "hammer-control.svg", SITE / "assets" / "hammer-control.svg")
-    shutil.copy2(ROOT / "docs" / "assets" / "social-card.png", SITE / "assets" / "social-card.png")
 
+    write_social_cards(SITE / "assets", products, results)
     overview = render_overview(products, latest, results, config, now, base)
     write_file(SITE / "index.html", overview)
     write_file(SITE / "summary" / "index.html", render_summary(products, results, base))

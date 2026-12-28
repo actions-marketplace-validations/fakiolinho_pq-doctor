@@ -2236,7 +2236,14 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
             }
         }
         Some(Cmd::App { packages, .. }) => plan::files_only(&ctx, "app", &paths(packages)),
-        Some(Cmd::Code { path, .. }) => plan::files_only(&ctx, "code", &[path]),
+        Some(Cmd::Code { path, .. }) => {
+            let mut p = plan::files_only(&ctx, "code", &[path]);
+            if cli.online {
+                p.outbound
+                    .push(format!("{INDEX_URL} (Post-Quantum Index lookup)"));
+            }
+            p
+        }
         Some(Cmd::Keys { paths, .. }) => {
             let default = [PathBuf::from(".")];
             let refs: Vec<&std::path::Path> = if paths.is_empty() {
@@ -2297,6 +2304,10 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
                     path.display()
                 )];
             }
+            if cli.online {
+                p.outbound
+                    .push(format!("{INDEX_URL} (Post-Quantum Index lookup)"));
+            }
             for t in targets {
                 p.outbound.push(format!("{t}: probe (audit --target)"));
             }
@@ -2338,6 +2349,10 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
                 p
             };
             p.command = name.into();
+            if cli.online {
+                p.outbound
+                    .push(format!("{INDEX_URL} (Post-Quantum Index lookup)"));
+            }
             if let Some(Cmd::Attest {
                 cloud: Some(provider),
                 cloud_json,
@@ -2737,6 +2752,34 @@ fn outbound_footer(online: bool) -> String {
 }
 
 const SIGNATURES_FOOTER: &str = "The presented TLS certificate chain is checked (links, signatures, validity, hostname) but not against a trust anchor or revocation list; client certificates, code-signing keys, HSM/keystore keys and data at rest are not graded; key exchange is graded separately by `pq-doctor probe`.";
+const INDEX_URL: &str = "https://postquantumindex.org/data/v1/index.json";
+
+/// Load the Post-Quantum Index for `code`/`audit` deployment-image annotation.
+/// Only runs with `--online`; an index outage degrades to the offline heuristics.
+fn fetch_code_index(cli: &Cli, timeout: Duration) -> Option<crate::code_deploy::Index> {
+    if !cli.online {
+        return None;
+    }
+    match push::get_json(INDEX_URL, timeout) {
+        Ok(body) => match String::from_utf8(body) {
+            Ok(text) => match crate::code_deploy::Index::from_json(&text) {
+                Ok(index) => Some(index),
+                Err(err) => {
+                    eprintln!("pq-doctor: could not read the Post-Quantum Index: {err}");
+                    None
+                }
+            },
+            Err(_) => {
+                eprintln!("pq-doctor: Post-Quantum Index response is not UTF-8");
+                None
+            }
+        },
+        Err(err) => {
+            eprintln!("pq-doctor: could not fetch the Post-Quantum Index: {err}");
+            None
+        }
+    }
+}
 
 const FOOTER: &str = "Post-quantum = key exchange (protects recorded traffic). \
 Certificates and SSH host keys are still classical almost everywhere.";
@@ -3040,7 +3083,8 @@ fn collect_audit(
         findings.extend(host_findings);
         footers.push(host_footer);
     }
-    let code_scan = code::scan(path)?;
+    let code_index = fetch_code_index(cli, timeout);
+    let code_scan = code::scan_with_index(path, code_index.as_ref())?;
     let scanned_code = code_scan.source_files > 0 || !code_scan.findings.is_empty();
     let root_asset = scanned_code
         .then(|| {
@@ -4458,8 +4502,9 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
         Some(Cmd::Code {
             path, diff, write, ..
         }) => {
+            let code_index = fetch_code_index(&cli, timeout);
             let spin = progress::start("Auditing source code", spin_color(cli.color));
-            let scan = code::scan(path);
+            let scan = code::scan_with_index(path, code_index.as_ref());
             drop(spin);
             let mut scan = scan?;
             if *diff {
@@ -4504,7 +4549,7 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
                         changed.join(", ")
                     );
                     let spin = progress::start("Re-auditing source code", spin_color(cli.color));
-                    let rescanned = code::scan(&scan.root);
+                    let rescanned = code::scan_with_index(&scan.root, code_index.as_ref());
                     drop(spin);
                     scan = rescanned?;
                 }

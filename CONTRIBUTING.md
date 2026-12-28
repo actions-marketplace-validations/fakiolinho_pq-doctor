@@ -70,6 +70,25 @@ The unit tests include real TLS handshakes against local rustls servers: one tha
 | `deploy/k8s/` | RBAC and CronJob manifests |
 | `docs/`, `mkdocs.yml` | The documentation site (MkDocs Material, deployed to GitHub Pages) |
 
+## Adding a product to the Post-Quantum Index
+
+The [Post-Quantum Index](https://postquantumindex.org/) is generated from measured cases in this repository. Add or change a product there through the same evidence rules as the CLI:
+
+1. **Check for a request.** Existing requests live in `index/requests.yaml` and in the product-request issues. If you are adding a listed suggestion, remove it from `index/requests.yaml` in the same change.
+2. **Define the product** in `index/products/<id>.yaml`. Use an existing product file as a model and include `id`, `name`, `category`, `homepage`, `security_contact`, `wave`, `summary`, `check_command`, `version_command`, `artifact_label`, `cause`, `tls_library`, `tls_probe`, `published` and one case per supported version line. Take supported versions from the primary release source (prefer `versions_source` on endoflife.date), use official artifacts, and pin an exact image tag or package version. Do not invent a verdict, digest, cause or configuration; `asserted` upstream claims are shown as untested and are not measured verdicts.
+3. **Add the smallest TLS harness** under `index/harness/server-tls/<id>/enable-tls.sh` for a server image. It may set certificate paths and turn TLS on; it must not set groups, curves, ciphers or protocol versions. Use the existing host, server-ssh, client-tls or cluster harness when that matches the artifact. See `index/harness/server-tls/nginx/enable-tls.sh` and `index/harness/runner.py`.
+4. **Validate locally** with:
+
+   ```bash
+   uvx --with-requirements docs/requirements.txt python scripts/index_ci.py validate
+   uvx --with-requirements docs/requirements.txt python -m unittest scripts/test_index.py
+   bash scripts/opencode-gate.sh
+   ```
+
+   The site build needs `rsvg-convert` (`librsvg2-bin` on Debian/Ubuntu) to render its social cards.
+5. **Run the CI harness.** Dispatch the `PQ readiness index` workflow with `products=<id>` (or open a pull request touching `index/` for a pre-merge test). Merging a results pull request adds the CI run URL, raw `pq-doctor` report, digest, version and tested date to `index/results/latest.json`. Never hand-edit verdicts in `latest.json`.
+6. **Finish the publication step** after results merge: refresh `index/eol.json` and the signed snapshot with the maintainer keys, rebuild and deploy the site, and verify the live product page and result receipt. A first measured **Not PQ ready** verdict waits for the notice process in `docs/pq-index/methodology.md`; prepared notices stay prepared until a maintainer sends them.
+
 ## Rules for changes
 
 1. **Evidence over inference.** Prefer a real handshake or request to a version check. When a row is inferred, its detail says "inferred".

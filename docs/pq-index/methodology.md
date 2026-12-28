@@ -102,7 +102,7 @@ The VPN category includes strongSwan through the existing `ike://` probe and Wir
 
 If more than 20% of cases in a run are unknown, the workflow does not open a pull request; it opens an issue labelled `index-run-failed` with the logs.
 
-A first “not ready” verdict for a product that has never been published is held for `notice_days` after notice to the product's security contact. `notice_days: 0` means notice is sent at publication. Notice records live in `index/notices.yaml`, and prepared notice drafts for verified reports are published at `/notices/` and `/data/notices.json`; records stay marked prepared until a maintainer sends them.
+A first “not ready” verdict for a product that has never been published is held for `notice_days` after notice to the product's listed maintainer or security-reporting contact. `notice_days: 0` means notice is sent at publication. Notice records live in `index/notices.yaml`, and prepared notice drafts for verified reports are published at `/notices/` and `/data/notices.json`; records stay marked prepared until a maintainer sends them.
 
 The published `/data/` dataset is covered by a deterministic snapshot manifest signed with Ed25519 and ML-DSA-65. Public keys, signatures and the standalone verifier are published under `/data/signed/`; the verifier checks every file SHA-256, the aggregate tree hash and both signatures with OpenSSL 3.5+. Each measured result also has a signed receipt under `/data/signed/results/` binding the result JSON to its raw pq-doctor report hash; `verify_index_snapshot.py --result <slug>` verifies one receipt. Verified reports publish their independent-verification transcripts under `/data/evidence/`, which are included in the same signed snapshot. The FIPS 203 profile (`--profile fips`) checks final ML-KEM algorithm names and evidence only, not CMVP validation, and the index publishes FIPS results when the harness runs a binary that supports that profile.
 
@@ -117,12 +117,12 @@ When an index pull request is merged to `main`, the docs site is rebuilt and dep
 
 ## Editorial rules and disputes
 
-1. **Notice before a first “not ready”.** Before a product first appears with a “not ready” verdict, its security or maintainer contact receives the result, the raw report and the command to reproduce it. A reply is published if they send one.
+1. **Notice before a first “not ready”.** Before a product first appears with a “not ready” verdict, its listed maintainer or security-reporting contact receives the result, the raw report and the command to reproduce it. A reply is published if they send one.
 2. **Wording.** Say “not PQ ready by default in version X, tested on <date>”. Never “insecure”, “vulnerable” or “broken”. Classical key exchange is not a vulnerability today.
 3. **Disputes.** Use the [Index dispute issue template](https://github.com/fakiolinho/pq-doctor/issues/new?template=6_index_dispute.yml). It asks for the product, case, expected result and a reproduction. Disputes are answered before any new product is added. If the index was wrong, the correction is recorded in the changelog with `cause: harness` or `cause: tool`.
 4. **Corrections stay visible.** A corrected verdict keeps its history entry. Nothing is silently edited.
-5. **No paid placement, no exceptions for partners.** Hammer Control and HelloWorld products use the same harness if listed.
-6. **Sponsor slot.** Every page carries one labelled sponsor slot: “Sponsor Hammer Control: check your own fleet”. It stays outside verdict cards and does not affect measurements.
+5. **No paid placement, no exceptions for partners.** Hammer Control is a HelloWorld product and, like other HelloWorld products, uses the same harness if listed.
+6. **Sponsor slot.** Every page carries one labelled sponsor slot: “Sponsor Hammer Control: check your own fleet”. Hammer Control is a HelloWorld product. It funds the index and has no say in verdicts, measurements, product selection, rankings or editorial decisions.
 7. **Names and logos.** Products are named in plain text. Vendor logos are not used.
 
 ## Data licence

@@ -317,6 +317,75 @@ class IndexTests(unittest.TestCase):
             methodology = (out_dir / "methodology.md").read_text()
             self.assertEqual(methodology, "# Methodology\n")
 
+    def test_social_cards_use_index_branding_and_counts(self):
+        import build_index_site
+
+        p = product([case()])
+        results = {
+            "demo/1.0/server/default/docker": {"verdict": "ready"},
+            "demo/2.0/server/default/docker": {"verdict": "not_ready"},
+        }
+        cards = build_index_site.social_card_svgs([p], results)
+        self.assertIn("1 products.", cards[build_index_site.SOCIAL_CARD_HOME])
+        self.assertIn("2 measured cases.", cards[build_index_site.SOCIAL_CARD_HOME])
+        self.assertIn("1 PQ ready by default. 1 not PQ ready.", cards[build_index_site.SOCIAL_CARD_HOME])
+        self.assertIn("block ML-KEM", cards[build_index_site.SOCIAL_CARD_REPORT_CRYPTO_POLICY])
+        for svg in cards.values():
+            self.assertNotIn("fakiolinho.github.io/pq-doctor", svg)
+            self.assertIn("POST-QUANTUM INDEX", svg)
+
+    def test_shell_social_metadata_uses_post_quantum_index_cards(self):
+        import build_index_site
+
+        page = build_index_site.shell(
+            title="Post-Quantum Index",
+            description="Measured.",
+            products=[],
+            active="overview",
+            breadcrumbs=[("Overview", None)],
+            body="<p>Body</p>",
+            canonical="https://postquantumindex.org/",
+            site_base="https://postquantumindex.org/",
+            og_image=build_index_site.SOCIAL_CARD_HOME,
+            og_image_alt="Post-Quantum Index: 1 product.",
+        )
+        self.assertIn('property="og:image" content="https://postquantumindex.org/assets/social-card-home.png"', page)
+        self.assertIn('name="twitter:image" content="https://postquantumindex.org/assets/social-card-home.png"', page)
+        self.assertNotIn("fakiolinho.github.io/pq-doctor", page.split("</head>", 1)[0])
+
+    def test_about_discloses_sponsor_ownership_and_sector_labels_are_accurate(self):
+        import build_index_site
+
+        about = build_index_site.render_about_page([], "https://postquantumindex.org/")
+        self.assertIn("Hammer Control</strong> is a HelloWorld product.", about)
+        self.assertIn("no say in measurements, verdicts", about)
+
+        p = product([case(version="1.0")])
+        results = {
+            "demo/1.0/server/default/docker": {
+                "key": "demo/1.0/server/default/docker",
+                "id": "demo",
+                "version": "1.0",
+                "verdict": "not_ready",
+                "tested_at": "2027-01-04T05:00:00Z",
+            }
+        }
+        sector = build_index_site.render_sector_page(
+            "demo",
+            {
+                "name": "Demo sector",
+                "summary": "Demo.",
+                "products": ["demo"],
+                "sector_note": "Sector-specific rows: Demo deadline applies.",
+            },
+            [p],
+            results,
+            "https://postquantumindex.org/",
+        )
+        self.assertIn("<th>Typical version</th>", sector)
+        self.assertIn("<strong>Sector note:</strong> Demo deadline applies.", sector)
+        self.assertNotIn("Sector note:</strong> Sector-specific rows:", sector)
+
     def test_stack_picker_accepts_extensionless_dockerfile(self):
         import build_index_site
 

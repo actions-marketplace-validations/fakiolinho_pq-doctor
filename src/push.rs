@@ -434,10 +434,12 @@ fn send(
 /// One GET for the public index API, through the same TLS client and network gate.
 pub fn get_json(url: &str, timeout: Duration) -> Result<Vec<u8>> {
     let url = Url::parse(url)?;
-    preflight(&url)?;
+    if let Some(r) = net::gate().refusal(&url.host, url.port, Why::Index) {
+        bail!(r);
+    }
     let cfg = tls_config(None)?;
     let sock = {
-        let _p = net::purpose(Why::Push);
+        let _p = net::purpose(Why::Index);
         crate::tls::connect(&url.host, url.port, timeout)?
     };
     sock.set_read_timeout(Some(IO_TIMEOUT.max(timeout)))?;
