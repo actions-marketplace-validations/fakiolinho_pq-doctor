@@ -17,5 +17,12 @@ like every other target. Use `--plan` to see the read or contact before it happe
 measured product versions, adding the index verdict, key exchange, test date and evidence URL to the
 `code-deploy-runtime` row. Without `--online`, `code` stays offline and uses only its local tag rules.
 
-The data is also available as `/data/v1/index.json`. Package source drafts under `packages/npm` and
-`packages/pypi` exist in the repository but are not published to npm or PyPI yet.
+The data is also available as `/data/v1/index.json`, on npm as
+[`postquantumindex-data`](https://www.npmjs.com/package/postquantumindex-data), and on PyPI as
+[`postquantumindex-data`](https://pypi.org/project/postquantumindex-data/).
+
+```sh
+npm install postquantumindex-data
+pip install postquantumindex-data
+pq-index-query python 3.15
+```

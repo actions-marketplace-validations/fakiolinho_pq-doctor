@@ -1,9 +1,14 @@
-# postquantumindex-data (local source draft)
+# postquantumindex-data
 
-Compact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). This package source is not published to PyPI yet.
+Compact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). Published on PyPI.
 
 ```sh
-PYTHONPATH=packages/pypi python -c "from pq_index_data import get; print(get('python', '3.15'))"
+pip install postquantumindex-data
 ```
 
-CLI (from a checkout): `PYTHONPATH=packages/pypi python -m pq_index_data.cli python 3.15`. Schema: `postquantumindex.verdicts` version `1.0`. License: CC BY 4.0.
+```sh
+python -c "from pq_index_data import get; print(get('python', '3.15'))"
+pq-index-query python 3.15
+```
+
+Schema: `postquantumindex.verdicts` version `1.0`. License: CC BY 4.0.

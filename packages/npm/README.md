@@ -1,9 +1,13 @@
-# postquantumindex-data (local source draft)
+# postquantumindex-data
 
-Compact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). This package source is not published to npm yet.
+Compact verdict data for the [Post-Quantum Index](https://postquantumindex.org/developers/). Published on npm.
+
+```sh
+npm install postquantumindex-data
+```
 
 ```js
-const index = require('./packages/npm');
+const index = require('postquantumindex-data');
 console.log(index.get('nginx', '1.31'));
 ```
 

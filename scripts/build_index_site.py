@@ -3627,9 +3627,17 @@ def render_developers_page(products: list[dict[str, Any]], base: str) -> str:
         + '<h2>Embed one product</h2>'
         '<p>Iframe any product grid, or link directly to the page. Nothing needs an API key.</p>'
         + code_block(embed_snippet, copy_id="embed-iframe", language="html")
-        + '<h2>Package sources (not published)</h2>'
-        '<p>Package source drafts are in the repository under <code>packages/npm</code> and <code>packages/pypi</code> '
-        'for local use, but neither package is published to npm or PyPI yet. Use the versioned JSON API or the signed snapshot.</p>'
+        + '<h2>Packages</h2>'
+        '<p>The same dataset is published on npm and PyPI as <code>postquantumindex-data</code>.</p>'
+        + code_block(
+            "npm install postquantumindex-data\n"
+            "pip install postquantumindex-data\n"
+            "pq-index-query python 3.15",
+            copy_id="packages-install",
+            language="bash",
+        )
+        + '<p class="small muted">The package versions track the index data version; the source is under '
+        '<code>packages/npm</code> and <code>packages/pypi</code>.</p>'
         '<h2>Three examples</h2>'
         '<ul>'
         '<li><a href="/data/#signed">Verify the signed snapshot</a> and load <code>/data/v1/index.json</code> in a CI check.</li>'
