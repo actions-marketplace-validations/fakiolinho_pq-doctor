@@ -45,7 +45,7 @@ import index_snapshot as snapshot  # noqa: E402
 STAGE = ROOT / ".index-site"
 SITE = STAGE / "site"
 REPORTS_DIR = ROOT / "index" / "reports"
-SOCIAL_CARD_GENERIC = "assets/social-card.png"
+SOCIAL_CARD_GENERIC = "assets/social-card-generic.png"
 SOCIAL_CARD_HOME = "assets/social-card-home.png"
 SOCIAL_CARD_REPORT_CRYPTO_POLICY = "assets/social-card-report-crypto-policy.png"
 CRYPTO_POLICY_REPORT_SLUG = "default-crypto-policy-blocks-mlkem"
