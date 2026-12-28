@@ -6,7 +6,7 @@ Ground truth v2 · Dataset v2.0.0 · DOI 10.5281/zenodo.24372079
 
 Supplied accuracy rows: 144.
 
-Input &quot;answers-v2.json&quot; · SHA-256 `0b583b48c6d6111949540b19170008c492194b5b04b94d650da9592b2d2e62a5`
+Input &quot;answers-v2.json&quot; · SHA-256 `4498b46900a71aac498c5a9015417681f55ef6190c06ab565c44998946bf965f`
 
 | Policy | Correct | Wrong | Abstained | Other statuses |
 |---|---:|---:|---:|---|

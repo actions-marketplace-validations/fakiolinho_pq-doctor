@@ -5,12 +5,12 @@
   "concept_doi": "10.5281/zenodo.24372079",
   "ground_truth_sha256": "12edabbc0af4f161ac77b56a3c79f05ec6a29e9c11ff620d7f8ea51c83347276",
   "input_sha256": {
-    "answers-v2.json": "0b583b48c6d6111949540b19170008c492194b5b04b94d650da9592b2d2e62a5"
+    "answers-v2.json": "4498b46900a71aac498c5a9015417681f55ef6190c06ab565c44998946bf965f"
   },
   "tool": {
     "name": "pq-doctor",
-    "version": "0.62.1+local.b7094e6",
-    "invocation": "pq-doctor probe <endpoint>:443 --json --enumerate-groups (development build at b7094e6)"
+    "version": "0.63.0",
+    "invocation": "pq-doctor probe <endpoint>:443 --json --enumerate-groups"
   },
   "coverage": {
     "endpoints_run": 16,

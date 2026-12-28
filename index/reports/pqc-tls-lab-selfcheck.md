@@ -1,6 +1,6 @@
 ---
 title: "pq-doctor on the PQC TLS lab dataset: 144 correct, 0 wrong, 0 abstained"
-description: "A reproducible self-check of the pq-doctor development build (b7094e6, based on 0.62.1) against the public sixteen-endpoint PQC TLS key-exchange lab dataset using independent per-group handshakes, with every raw probe report and the official self-check output."
+description: "A reproducible self-check of pq-doctor 0.63.0 against the public sixteen-endpoint PQC TLS key-exchange lab dataset using independent per-group handshakes, with every raw probe report and the official self-check output."
 published_at: "2026-12-28"
 status: self-check
 products: []
@@ -8,7 +8,7 @@ cases: []
 verification: "Dataset selfcheck_v2.py against v2.0.0 ground truth, with raw pq-doctor --enumerate-groups probe reports"
 ---
 
-**Claim:** Against the public PQC TLS key-exchange lab dataset (v2.0.0, sixteen scored endpoints), the pq-doctor development build at commit `b7094e6` (Cargo version 0.62.1) gave **144 correct and 0 wrong** answers across all 144 accuracy cells, with no abstentions.
+**Claim:** Against the public PQC TLS key-exchange lab dataset (v2.0.0, sixteen scored endpoints), pq-doctor 0.63.0 gave **144 correct and 0 wrong** answers across all 144 accuracy cells, with no abstentions.
 
 The probe now has an opt-in `--enumerate-groups` mode. It runs one independent TLS 1.3 handshake per named group (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM768`, `MLKEM1024`) plus an independent TLS 1.2 handshake, without gating one probe on another. Each group result is recorded in `evidence.group_probes` as `accepted`, `refused` (a TLS alert) or `unknown` (timeout, reset or closed connection). Default scans stay light and do not enable enumeration.
 
@@ -18,7 +18,7 @@ The dataset is from *A Ground-Truth Lab Dataset for Testing How TLS Scanners Rep
 
 ## Result
 
-The lab ran locally from `ghcr.io/securagenai/pqc-tls-lab:2.0.0` (digest `sha256:c90cf3190a5333b3e8a2484ca9752b024ec1839f228e0b49026c310a8cae7d2a`). Each of the sixteen scored endpoints was probed with the development build in default mode and with `--profile cnsa2`, both with `--enumerate-groups`; the answers file and all 32 raw probe reports are published with the evidence transcript.
+The lab ran locally from `ghcr.io/securagenai/pqc-tls-lab:2.0.0` (digest `sha256:c90cf3190a5333b3e8a2484ca9752b024ec1839f228e0b49026c310a8cae7d2a`). Each of the sixteen scored endpoints was probed with pq-doctor 0.63.0 in default mode and with `--profile cnsa2`, both with `--enumerate-groups`; the answers file and all 32 raw probe reports are published with the evidence transcript.
 
 | Policy | Correct | Wrong | Abstained |
 |---|---:|---:|---:|
@@ -61,7 +61,7 @@ The enumeration mode is covered by local TLS test cases in the repository:
 - This is the dataset's self-check against the 144 accuracy cells, not part of the authors' scored results and not a certification.
 - The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are not answered yet and are outside this self-check; `--enumerate-groups` does not cover them.
 - The tool was revised between the three runs against the same 16 endpoints; no held-out endpoints were available.
-- The tool version is a local development build at commit `b7094e6` based on Cargo version 0.62.1; it is not a tagged release.
+- The tool version is the tagged release 0.63.0.
 - The dataset is v2.0.0 with sixteen scored endpoints; the paper's primary experiment used twelve v1 endpoints.
 - Endpoint history is still one day deep; no trend claims are made.
 
