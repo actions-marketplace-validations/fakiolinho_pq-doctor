@@ -386,6 +386,22 @@ class IndexTests(unittest.TestCase):
         self.assertIn("<strong>Sector note:</strong> Demo deadline applies.", sector)
         self.assertNotIn("Sector note:</strong> Sector-specific rows:", sector)
 
+    def test_package_sources_match_current_index_and_versions(self):
+        npm_dir = ROOT / "packages" / "npm"
+        pypi_dir = ROOT / "packages" / "pypi"
+        expected = lib.current_data_v1()
+        self.assertEqual(json.loads((npm_dir / "index.json").read_text()), expected)
+        self.assertEqual(json.loads((pypi_dir / "pq_index_data" / "data.json").read_text()), expected)
+        npm_pkg = json.loads((npm_dir / "package.json").read_text())
+        self.assertEqual(npm_pkg["name"], "postquantumindex-data")
+        self.assertEqual(npm_pkg["version"], "1.0.0")
+        pyproject = (pypi_dir / "pyproject.toml").read_text()
+        self.assertIn('name = "postquantumindex-data"', pyproject)
+        self.assertIn('version = "1.0.0"', pyproject)
+        init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
+        self.assertIn('__version__ = "1.0.0"', init)
+        self.assertIn("def get(", init)
+
     def test_stack_picker_accepts_extensionless_dockerfile(self):
         import build_index_site
 
