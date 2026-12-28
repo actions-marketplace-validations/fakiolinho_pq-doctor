@@ -34,23 +34,12 @@ jobs:
       - name: Verify package data matches the current index
         run: |
           uvx --with-requirements docs/requirements.txt python -m unittest scripts/test_index.py
-      # Bootstrap only: npm trusted publishing is configured in an existing
-      # package's settings, so the first publish is staged with a short-lived
-      # token and approved interactively with 2FA on npmjs.com. After approval,
-      # add the Trusted Publisher on npmjs.com, disallow tokens and remove the
-      # NPM_TOKEN secret.
-      - name: Stage npm package (bootstrap token)
+      - name: Publish npm package (Trusted Publishing)
         if: inputs.npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::error::NPM_TOKEN secret is not set"
-            exit 1
-          fi
           cd packages/npm
-          npm stage publish --access public
+          npm publish --access public
       - name: Build and publish PyPI package (Trusted Publishing)
         if: inputs.pypi
         run: |
