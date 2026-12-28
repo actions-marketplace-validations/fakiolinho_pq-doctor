@@ -1158,8 +1158,6 @@ def render_overview(
             meta_bits = [tls_label]
             if kex:
                 meta_bits.append(kex)
-            if version:
-                meta_bits.append(cnsa2_version_summary(product, version, results)["label"])
             usage_info = usage_for(product, results, load_usage())
             shares = usage_info["shares"]
             usage_line = (
@@ -2436,7 +2434,7 @@ def render_version(
     parts.append(
         '<p class="small muted cnsa-note">CNSA 2.0 uses pq-doctor&rsquo;s strict '
         '<code>--profile cnsa2</code>: key establishment must use pure ML-KEM-1024, not the common '
-        'X25519MLKEM768 hybrid. Client-side runtimes are marked not measured. This is not a certification.</p>'
+        'X25519MLKEM768 hybrid. Client-side runtimes are tested against a server restricted to pure ML-KEM-1024. This is not a certification.</p>'
     )
     if packaged_html:
         parts.append(packaged_html)
@@ -2607,7 +2605,6 @@ def render_product_page(
         for c in (lib.cases_for_version(product, latest_version) if latest_version else [])
     ]
     latest_results = [r for r in latest_results if r]
-    cnsa2 = cnsa2_version_summary(product, latest_version, results) if latest_version else None
     parts: list[str] = [
         f'<div class="eyebrow">{esc(lib.category_label(product["category"]))}</div>',
         f"<h1>{esc(name)} post-quantum readiness</h1>",
@@ -2632,15 +2629,7 @@ def render_product_page(
             f'<div class="fact"><dt>Key exchange</dt><dd>{esc(kex)}</dd></div>'
             f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
             f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
-            '</dl>'
-            + (
-                '<div class="cnsa-strip"><span class="cnsa-strip-label">CNSA 2.0 key exchange</span>'
-                f'<span class="cnsa-tag {esc(cnsa2["class"])}">{esc(cnsa2["label"])}</span>'
-                f'<span class="cnsa-strip-reason">{esc(cnsa2["reason"])}</span></div>'
-                if cnsa2
-                else ""
-            )
-            + '</div>'
+            '</dl></div>'
         )
     if product.get("cause"):
         parts.append(

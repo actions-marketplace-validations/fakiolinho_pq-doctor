@@ -182,6 +182,23 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(override["signature_verdict"], "ready")
         self.assertEqual(override["certificate_key"], "ML-DSA-65")
+        cnsa_override = lib.build_result(
+            p,
+            p["cases"][0],
+            {
+                "findings": [{
+                    "id": "tls:subject-8443", "check": "tls", "status": "pq",
+                    "detail": "TLS negotiated X25519MLKEM768",
+                    "cnsa2_verdict": "ready",
+                    "cnsa2_detail": "pure ML-KEM-1024 handshake completed",
+                    "cnsa2_key_exchange": "MLKEM1024",
+                    "evidence": {"key_exchange": "X25519MLKEM768"},
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(cnsa_override["cnsa2_verdict"], "ready")
+        self.assertEqual(cnsa_override["cnsa2_key_exchange"], "MLKEM1024")
 
     def test_headlines_and_first_ready_versions(self):
         p = product(

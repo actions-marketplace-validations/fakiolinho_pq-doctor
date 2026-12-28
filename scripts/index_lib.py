@@ -634,6 +634,10 @@ def build_result(
             "finding_id": finding.get("id"),
         }
     )
+    if finding.get("cnsa2_verdict"):
+        result["cnsa2_verdict"] = str(finding.get("cnsa2_verdict"))
+        result["cnsa2_detail"] = str(finding.get("cnsa2_detail") or "")
+        result["cnsa2_key_exchange"] = str(finding.get("cnsa2_key_exchange") or "")
     if cnsa2_report is not None:
         try:
             cnsa2_finding = select_finding(cnsa2_report, case)
@@ -671,7 +675,7 @@ def build_result(
                     result["cnsa2_detail"]
                     + "; a pure ML-KEM-1024-only handshake was rejected by the server"
                 )
-    elif case.get("harness") == "client-tls":
+    elif case.get("harness") == "client-tls" and result.get("cnsa2_verdict") == "not_measured":
         result["cnsa2_verdict"] = "not_measured"
         result["cnsa2_detail"] = "Client-side CNSA 2.0 (pure ML-KEM-1024) is not measured by this harness."
     if fips_report is not None:

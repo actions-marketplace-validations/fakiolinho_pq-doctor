@@ -748,6 +748,69 @@ def harness_client_tls(
         except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
             signature_verdict = "unknown"
             signature_detail = f"ML-DSA signature handshake could not be measured: {exc}"
+
+        # Third handshake: require pure ML-KEM-1024 to measure the CNSA 2.0
+        # client profile. The reference server answers with a trace body.
+        docker("rm", "-f", server, check=False)
+        cnsa_verdict = "unknown"
+        cnsa_detail = "CNSA 2.0 client handshake did not run."
+        cnsa_key_exchange = ""
+        try:
+            cnsa_cmd = (
+                "apk add --no-cache openssl >/dev/null 2>&1; "
+                "echo pq-cnsa-ready; "
+                "( sleep 2; printf 'HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\n"
+                "Content-Length: 14\\r\\nConnection: close\\r\\n\\r\\nkex=MLKEM1024\\n'; sleep 30 ) | "
+                "exec openssl s_server -accept 8443 -cert /tls/leaf.crt -key /tls/leaf.key "
+                "-tls1_3 -groups MLKEM1024 -quiet"
+            )
+            docker(
+                "run", "-d", "--rm", "--name", server,
+                "--network", network, "--network-alias", "subject",
+                "-v", f"{tls_dir.resolve()}:/tls:ro",
+                "--entrypoint", "sh", PROBER_IMAGE, "-c", cnsa_cmd,
+                timeout=60,
+            )
+            deadline = time.time() + 45
+            cnsa_ready = False
+            while time.time() < deadline:
+                cnsa_logs = docker("logs", server, check=False, timeout=30)
+                if "pq-cnsa-ready" in cnsa_logs.stdout + cnsa_logs.stderr:
+                    cnsa_ready = True
+                    break
+                time.sleep(0.2)
+            if cnsa_ready:
+                time.sleep(1)
+                proc_cnsa = docker(
+                    "run", "--rm", "--network", network,
+                    "-v", f"{tls_dir.resolve()}:/harness/tls:ro",
+                    "-v", f"{clients_dir.resolve()}:/harness/clients:ro",
+                    *env_args,
+                    "--entrypoint", "sh",
+                    image,
+                    "-c", str(client_command),
+                    timeout=60,
+                    check=False,
+                )
+                if proc_cnsa.returncode == 0:
+                    cnsa_verdict = "ready"
+                    cnsa_key_exchange = "MLKEM1024"
+                    cnsa_detail = "Client completed a TLS handshake with a server restricted to pure ML-KEM-1024."
+                else:
+                    cnsa_verdict = "not_ready"
+                    error_text = " ".join(
+                        (proc_cnsa.stderr + " " + proc_cnsa.stdout).split()
+                    )[-400:]
+                    cnsa_detail = (
+                        "Client did not complete a TLS handshake with a server restricted to pure ML-KEM-1024"
+                        + (f": {error_text}" if error_text else ".")
+                    )
+            else:
+                cnsa_detail = "CNSA 2.0 test server did not start listening."
+        except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
+            cnsa_verdict = "unknown"
+            cnsa_detail = f"CNSA 2.0 client handshake could not be measured: {exc}"
+
         finding = {
             "id": "tls:subject-8443",
             "layer": "TLS subject:8443",
@@ -758,6 +821,9 @@ def harness_client_tls(
             "signature_detail": signature_detail,
             "certificate_key": "ML-DSA-65",
             "certificate_signature": "ML-DSA-65",
+            "cnsa2_verdict": cnsa_verdict,
+            "cnsa2_detail": cnsa_detail,
+            "cnsa2_key_exchange": cnsa_key_exchange,
             "evidence": {"protocol": "tls", "key_exchange": kex},
         }
         report = {
