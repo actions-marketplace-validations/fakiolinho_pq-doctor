@@ -6,7 +6,7 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ### Added
 
-- **Signature measurement in the index.** Every index result now records a separate signature verdict and detail from the presented TLS certificate key and signature, handshake signature, presented chain, or SSH host keys. The v1 JSON and product pages expose the signature fields alongside the key-exchange verdict. Client-side probes and protocols without presented certificates are marked Not measured.
+- **Signature measurement in the index.** Every index result now records a separate signature verdict and detail from the presented TLS certificate key and signature, handshake signature, presented chain, or SSH host keys. Client-side TLS cases run a second handshake with an ML-DSA-65 test certificate to measure client signature support. The v1 JSON and product pages expose the signature fields alongside the key-exchange verdict. Protocols where the probe does not present a certificate remain Not measured.
 
 ### Fixed
 

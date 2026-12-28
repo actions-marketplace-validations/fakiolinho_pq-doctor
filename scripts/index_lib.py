@@ -395,6 +395,21 @@ def signature_measurement(
 ) -> dict[str, Any]:
     """Measure the presented authentication/signature algorithms for one case."""
     evidence = finding.get("evidence") or {}
+    explicit = str(finding.get("signature_verdict") or evidence.get("signature_verdict") or "")
+    if explicit:
+        return {
+            "signature_verdict": explicit,
+            "signature_detail": str(
+                finding.get("signature_detail") or evidence.get("signature_detail") or ""
+            ),
+            "certificate_key": str(
+                finding.get("certificate_key") or evidence.get("certificate_key") or ""
+            ),
+            "certificate_signature": str(
+                finding.get("certificate_signature") or evidence.get("certificate_signature") or ""
+            ),
+            "ssh_host_keys": [],
+        }
     if not (evidence.get("cert") or evidence.get("signature") or evidence.get("ssh_host_keys")):
         for candidate in (report or {}).get("findings") or []:
             if not isinstance(candidate, dict):

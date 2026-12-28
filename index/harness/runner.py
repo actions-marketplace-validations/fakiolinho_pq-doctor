@@ -677,12 +677,87 @@ def harness_client_tls(
         kex = matches[-1]
         verdict = kex_verdict(kex)
         status = lib.status_from_verdict(verdict)
+
+        # Second handshake: present an ML-DSA-65 certificate to measure whether
+        # the client can authenticate a post-quantum signature chain.
+        docker("rm", "-f", server, check=False)
+        mldsa_src = lib.INDEX_DIR / "harness" / "tls" / "mldsa"
+        mldsa_dir = out_dir / "tls-mldsa"
+        mldsa_dir.mkdir(parents=True, exist_ok=True)
+        mldsa_dir.chmod(0o755)
+        shutil.copy2(mldsa_src / "ca.crt", mldsa_dir / "tls.crt")
+        shutil.copy2(mldsa_src / "leaf.crt", mldsa_dir / "leaf.crt")
+        shutil.copy2(mldsa_src / "leaf.key", mldsa_dir / "leaf.key")
+        for name in ("tls.crt", "leaf.crt", "leaf.key"):
+            (mldsa_dir / name).chmod(0o644)
+        signature_verdict = "unknown"
+        signature_detail = "ML-DSA signature handshake did not run."
+        try:
+            docker(
+                "run", "-d", "--rm", "--name", server,
+                "--network", network, "--network-alias", "subject",
+                "-v", f"{mldsa_dir.resolve()}:/tls",
+                "-v", f"{binary.resolve()}:/pq-doctor:ro",
+                "--entrypoint", "/pq-doctor",
+                PROBER_IMAGE,
+                "trace-server",
+                "--listen", "0.0.0.0:8443",
+                "--cert", "/tls/leaf.crt",
+                "--key", "/tls/leaf.key",
+                timeout=60,
+            )
+            deadline = time.time() + 30
+            listening = False
+            while time.time() < deadline:
+                mldsa_logs = docker("logs", server, check=False, timeout=30)
+                if "listening on" in mldsa_logs.stdout + mldsa_logs.stderr:
+                    listening = True
+                    break
+                time.sleep(0.2)
+            if not listening:
+                signature_detail = "ML-DSA test trace-server did not start listening."
+            else:
+                proc_mldsa = docker(
+                    "run", "--rm", "--network", network,
+                    "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
+                    "-v", f"{clients_dir.resolve()}:/harness/clients:ro",
+                    *env_args,
+                    "--entrypoint", "sh",
+                    image,
+                    "-c", str(client_command),
+                    timeout=60,
+                    check=False,
+                )
+                mldsa_logs = docker("logs", server, check=False, timeout=30)
+                mldsa_log_text = mldsa_logs.stderr + "\n" + mldsa_logs.stdout
+                if proc_mldsa.returncode == 0 and "kex=" in mldsa_log_text:
+                    signature_verdict = "ready"
+                    signature_detail = (
+                        "TLS handshake completed with an ML-DSA-65 test certificate "
+                        "(ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature)."
+                    )
+                else:
+                    signature_verdict = "not_ready"
+                    error_text = " ".join(
+                        (proc_mldsa.stderr + " " + proc_mldsa.stdout).split()
+                    )[-400:]
+                    signature_detail = (
+                        "Client did not complete a TLS handshake with an ML-DSA-65 test certificate"
+                        + (f": {error_text}" if error_text else ".")
+                    )
+        except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
+            signature_verdict = "unknown"
+            signature_detail = f"ML-DSA signature handshake could not be measured: {exc}"
         finding = {
             "id": "tls:subject-8443",
             "layer": "TLS subject:8443",
             "status": status,
             "detail": f"TLS negotiated {kex}",
             "check": str(case.get("check") or "outbound-tls"),
+            "signature_verdict": signature_verdict,
+            "signature_detail": signature_detail,
+            "certificate_key": "ML-DSA-65",
+            "certificate_signature": "ML-DSA-65",
             "evidence": {"protocol": "tls", "key_exchange": kex},
         }
         report = {

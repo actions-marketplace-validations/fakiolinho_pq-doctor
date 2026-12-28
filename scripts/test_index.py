@@ -164,6 +164,24 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(ssh["signature_verdict"], "not_ready")
         self.assertEqual(ssh["ssh_host_keys"], ["ssh-ed25519", "rsa-sha2-512"])
+        override = lib.build_result(
+            p,
+            p["cases"][0],
+            {
+                "findings": [{
+                    "id": "tls:subject-8443", "check": "tls", "status": "pq",
+                    "detail": "TLS negotiated X25519MLKEM768",
+                    "signature_verdict": "ready",
+                    "signature_detail": "ML-DSA handshake completed",
+                    "certificate_key": "ML-DSA-65",
+                    "certificate_signature": "ML-DSA-65",
+                    "evidence": {"key_exchange": "X25519MLKEM768"},
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(override["signature_verdict"], "ready")
+        self.assertEqual(override["certificate_key"], "ML-DSA-65")
 
     def test_headlines_and_first_ready_versions(self):
         p = product(
