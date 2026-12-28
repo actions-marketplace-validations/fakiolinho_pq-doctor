@@ -90,6 +90,8 @@ It chooses the lowest ready supported target above the current version, skips ta
 
 Each PR includes the before and after index evidence, the change type (patch/minor/major), the deciding component from the index, the upstream release-notes warning, and the verification command. A rerun updates the same open PR for that product. It is never auto-merged.
 
+For upgrade mode to open pull requests with the workflow `GITHUB_TOKEN`, enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** in the caller repository. Without that setting the bot can push the branch and open issues, but `gh pr create` is refused by GitHub. Alternatively pass a GitHub App token.
+
 ## Configuration
 
 Create `.github/pq.yml`:
