@@ -386,7 +386,12 @@ def load_config(path: Path) -> dict[str, Any]:
 def fetch_text(source: str) -> str:
     if source.startswith(("http://", "https://")):
         request = urllib.request.Request(
-            source, headers={"User-Agent": "pq-doctor-bot/1.0", "Accept": "application/json"}
+            source,
+            headers={
+                "User-Agent": "pq-doctor-bot/1.0",
+                "Accept": "application/json",
+                "Cache-Control": "no-cache",
+            },
         )
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.read().decode("utf-8")

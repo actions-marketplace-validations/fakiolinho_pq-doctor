@@ -35,7 +35,8 @@ class Source:
             return (self.root / relative).read_bytes()
         assert self.url
         request = urllib.request.Request(
-            self.url + relative, headers={"User-Agent": "PQ-Index-Verifier/1.0"}
+            self.url + relative,
+            headers={"User-Agent": "PQ-Index-Verifier/1.0", "Cache-Control": "no-cache"},
         )
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.read()
