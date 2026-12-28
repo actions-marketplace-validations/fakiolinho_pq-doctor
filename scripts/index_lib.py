@@ -1019,6 +1019,7 @@ def build_data_v1(
             "id": product["id"],
             "name": product.get("name", product["id"]),
             "category": product.get("category", ""),
+            "line_depth": int(product.get("line_depth") or 1),
             "deciding_component": deciding_component_for(product),
             "url": f"{base}{product['id']}/",
             "usage": usage_info,

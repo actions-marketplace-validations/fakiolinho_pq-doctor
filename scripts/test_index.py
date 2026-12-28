@@ -132,6 +132,16 @@ class IndexTests(unittest.TestCase):
         stale = lib.headline_for_version(p, "1.0", results)
         self.assertEqual(stale["headline"], lib.HEADLINE_NOT_READY)
 
+    def test_line_depth_is_declared_per_product(self):
+        products = {p["id"]: p for p in lib.load_products()}
+        self.assertEqual(len(products), 54)
+        for pid, p in products.items():
+            self.assertIn(p.get("line_depth"), (1, 2), pid)
+        for pid in ("python", "alpine", "go", "ruby", "erlang", "php"):
+            self.assertEqual(products[pid]["line_depth"], 2, pid)
+        self.assertEqual(products["nginx"]["line_depth"], 1)
+        self.assertEqual(products["node"]["line_depth"], 1)
+
     def test_lts_versions_are_flagged_only_when_listed(self):
         p = product([case(version="1.0"), case(version="2.0")])
         p["lts_versions"] = ["2.0"]

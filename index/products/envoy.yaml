@@ -5,6 +5,7 @@ homepage: https://www.envoyproxy.io/
 versions_source: https://endoflife.date/api/envoy.json
 security_contact: https://github.com/envoyproxy/envoy/security/policy
 wave: 2
+line_depth: 1
 usage_rank: 8
 summary: Envoy proxy, tested from the official image with a minimal HTTPS listener and default BoringSSL settings.
 check_command: pq-doctor probe https://your-server:443

@@ -5,6 +5,7 @@ homepage: https://developer.hashicorp.com/consul
 versions_source: https://endoflife.date/api/consul.json
 security_contact: https://github.com/hashicorp/consul/security/policy
 wave: 6
+line_depth: 1
 usage_rank: 23
 summary: HashiCorp Consul agent, tested from the official image with HTTPS enabled on 8501 and default Go TLS settings.
 check_command: pq-doctor probe consul://your-consul:8501

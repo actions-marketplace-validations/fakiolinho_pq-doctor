@@ -5,6 +5,7 @@ homepage: https://www.mysql.com/
 versions_source: https://endoflife.date/api/mysql.json
 security_contact: https://www.oracle.com/security-alerts/
 wave: 4
+line_depth: 2
 usage_rank: 7
 summary: MySQL server, tested from the official image with TLS enabled on 3306 and default OpenSSL settings.
 check_command: pq-doctor probe mysql://your-server:3306

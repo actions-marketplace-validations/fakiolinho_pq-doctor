@@ -5,6 +5,7 @@ homepage: https://nats.io/
 versions_source: https://github.com/nats-io/nats-server/releases
 security_contact: https://github.com/nats-io/nats-server/security/policy
 wave: 4
+line_depth: 1
 usage_rank: 13
 summary: NATS server, tested from the official Alpine image with TLS required on 4222 and default Go TLS settings.
 check_command: pq-doctor probe nats://your-server:4222

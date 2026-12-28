@@ -5,6 +5,7 @@ homepage: https://www.rabbitmq.com/
 versions_source: https://endoflife.date/api/rabbitmq.json
 security_contact: https://www.rabbitmq.com/security.html
 wave: 4
+line_depth: 1
 usage_rank: 14
 summary: RabbitMQ server, tested from the official image with TLS enabled on 5671 and default OpenSSL settings.
 check_command: pq-doctor probe amqps://your-server:5671

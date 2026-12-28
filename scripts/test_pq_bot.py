@@ -17,11 +17,12 @@ import pq_bot  # noqa: E402
 
 
 def make_index() -> dict:
-    def product(pid, name, versions, category="", deciding=""):
+    def product(pid, name, versions, category="", deciding="", line_depth=1):
         return {
             "id": pid,
             "name": name,
             "category": category,
+            "line_depth": line_depth,
             "deciding_component": deciding or f"{name} TLS stack decides",
             "url": f"https://postquantumindex.org/{pid}/",
             "versions": versions,
@@ -59,7 +60,15 @@ def make_index() -> dict:
                 version("3.10", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}]),
                 version("3.9", "ready", "X25519MLKEM768", [{"variant": "debian-slim", "state": "ready"}]),
                 version("3.8", "not_ready", "X25519", [{"variant": "debian-slim", "state": "not_ready"}, {"variant": "alpine", "state": "not_ready"}]),
-            ], "languages", "base image OpenSSL build decides"),
+            ], "languages", "base image OpenSSL build decides", 2),
+            product("alpine", "Alpine Linux", [
+                version("3.25", "ready", "X25519MLKEM768"),
+                version("3.24", "ready", "X25519MLKEM768"),
+                version("3.23", "ready", "X25519MLKEM768"),
+                version("3.22", "ready", "X25519MLKEM768"),
+                version("3.21", "ready", "X25519MLKEM768"),
+                version("3.20", "not_ready", "X25519"),
+            ], "linux", "system OpenSSL build and crypto policy decide", 2),
             product("go", "Go", [
                 version("1.24", "ready", "X25519MLKEM768"),
                 version("1.23", "not_ready", "X25519"),
@@ -81,6 +90,7 @@ def make_index() -> dict:
             ], "languages", "base image OpenSSL build decides"),
             product("ruby", "Ruby", [
                 version("3.4", "ready", "X25519MLKEM768"),
+                version("3.3", "not_ready", "X25519"),
             ], "languages", "base image OpenSSL build decides"),
         ],
     }
@@ -118,6 +128,7 @@ class PqBotTests(unittest.TestCase):
         self.eol_data = {
             "products": {
                 "python": {"cycles": {"3.9": {"eol": "2025-10-31"}, "3.10": {"eol": "2026-10-01"}}},
+                "alpine": {"cycles": {"3.21": {"eol": "2026-11-01"}, "3.22": {"eol": "2027-05-01"}}},
             }
         }
         self.eol_path.write_text(json.dumps(self.eol_data), encoding="utf-8")
@@ -217,7 +228,7 @@ class PqBotTests(unittest.TestCase):
         finally:
             tmp.cleanup()
 
-    def test_upgrade_manifest_and_cargo_lock_skip(self):
+    def test_python_manifest_major_line_opens_issue_not_pr(self):
         tmp, repo = make_repo(
             {
                 "pyproject.toml": 'requires-python = ">=3.8"\n',
@@ -235,13 +246,40 @@ class PqBotTests(unittest.TestCase):
                 }
             }
             plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
-            self.assertEqual([p.product_id for p in plan.proposals], ["python"])
+            self.assertEqual(plan.proposals, [])
+            self.assertEqual([i.product_id for i in plan.issues], ["python"])
+            issue = plan.issues[0]
+            self.assertEqual(issue.line, "3.8.x")
+            self.assertEqual(issue.target_version, "3.11")
+            self.assertEqual("No PQ ready release in the 3.8.x line", pq_bot.issue_title(issue))
+        finally:
+            tmp.cleanup()
+
+    def test_depth_one_manifest_upgrade_applies(self):
+        tmp, repo = make_repo(
+            {
+                "Gemfile": 'ruby "3.3"\n',
+                "Cargo.lock": '[[package]]\nname = "rustls"\nversion = "0.22.1"\n',
+            }
+        )
+        try:
+            config = {
+                "upgrade": {
+                    "enabled": True,
+                    "labels": [],
+                    "ignore": [],
+                    "paths": ["Gemfile", "Cargo.lock"],
+                    "max-prs": 3,
+                }
+            }
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual([p.product_id for p in plan.proposals], ["ruby"])
             proposal = plan.proposals[0]
-            self.assertEqual(proposal.old_version, "3.8")
-            self.assertEqual(proposal.new_version, "3.11")
+            self.assertEqual(proposal.old_version, "3.3")
+            self.assertEqual(proposal.new_version, "3.4")
             self.assertTrue(pq_bot.apply_upgrade(repo, proposal))
-            self.assertIn('>=3.11', (repo / "pyproject.toml").read_text())
-            self.assertIn("python", pq_bot.render_pr_body(proposal, self.index))
+            self.assertIn('ruby "3.4"', (repo / "Gemfile").read_text())
+            self.assertIn("Change type: **minor**", pq_bot.render_pr_body(proposal, self.index))
         finally:
             tmp.cleanup()
 
@@ -281,16 +319,33 @@ class PqBotTests(unittest.TestCase):
         finally:
             tmp.cleanup()
 
-    def test_python_slim_picks_nearest_supported_ready_line(self):
+    def test_python_slim_is_a_major_line_issue(self):
         tmp, repo = make_repo({"Dockerfile": "FROM python:3.8-slim\n"})
         try:
             config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
             plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
-            self.assertEqual(len(plan.proposals), 1)
-            proposal = plan.proposals[0]
-            self.assertEqual(proposal.product_id, "python")
-            self.assertEqual(proposal.new_version, "3.11")
-            self.assertEqual(proposal.new_tag, "3.11-slim")
+            self.assertEqual(plan.proposals, [])
+            self.assertEqual([i.product_id for i in plan.issues], ["python"])
+            issue = plan.issues[0]
+            self.assertEqual(issue.line, "3.8.x")
+            self.assertEqual(issue.target_version, "3.11")
+            self.assertEqual("No PQ ready release in the 3.8.x line", pq_bot.issue_title(issue))
+            self.assertEqual("major", pq_bot.change_kind("3.8", "3.10", 2))
+        finally:
+            tmp.cleanup()
+
+    def test_alpine_320_is_a_major_line_issue(self):
+        tmp, repo = make_repo({"Dockerfile": "FROM alpine:3.20\n"})
+        try:
+            config = {"upgrade": {"enabled": True, "paths": ["Dockerfile"], "max-prs": 3}}
+            plan = pq_bot.plan_upgrades(self.index, repo, config, self.eol_data)
+            self.assertEqual(plan.proposals, [])
+            self.assertEqual([i.product_id for i in plan.issues], ["alpine"])
+            issue = plan.issues[0]
+            self.assertEqual(issue.line, "3.20.x")
+            self.assertEqual(issue.target_version, "3.22")
+            self.assertEqual("No PQ ready release in the 3.20.x line", pq_bot.issue_title(issue))
+            self.assertEqual("major", pq_bot.change_kind("3.20", "3.22", 2))
         finally:
             tmp.cleanup()
 

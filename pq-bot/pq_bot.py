@@ -156,6 +156,7 @@ class IndexProduct:
     deciding_component: str
     versions: list[IndexVersion]
     cases: list[dict[str, Any]]
+    line_depth: int = 1
 
     def version(self, line: str) -> Optional[IndexVersion]:
         return next((v for v in self.versions if v.version == line), None)
@@ -228,6 +229,7 @@ class UpgradeProposal:
     target: IndexVersion
     files: list[Artifact]
     deciding_component: str = ""
+    line_depth: int = 1
 
 
 @dataclasses.dataclass
@@ -241,6 +243,8 @@ class UpgradeIssue:
     target: IndexVersion
     files: list[Artifact]
     deciding_component: str = ""
+    line: str = ""
+    line_depth: int = 1
 
 
 @dataclasses.dataclass
@@ -420,6 +424,12 @@ def load_index(source: str) -> Index:
                     lts=bool(item.get("lts")),
                 )
             )
+        try:
+            line_depth = int(raw.get("line_depth") or 1)
+        except (TypeError, ValueError):
+            line_depth = 1
+        if line_depth not in (1, 2):
+            line_depth = 1
         product = IndexProduct(
             id=str(raw["id"]),
             name=str(raw.get("name") or raw["id"]),
@@ -427,6 +437,7 @@ def load_index(source: str) -> Index:
             deciding_component=str(raw.get("deciding_component") or ""),
             versions=versions,
             cases=[c for c in (raw.get("cases") or []) if isinstance(c, dict)],
+            line_depth=line_depth,
         )
         products[product.id] = product
         aliases[product.id] = product.id
@@ -1244,16 +1255,34 @@ def gate_failed(rows: list[dict[str, Any]], fail_on: str) -> bool:
     raise ValueError(f"unknown comment.fail-on: {fail_on}")
 
 
-def change_kind(old_version: str, new_version: str) -> str:
+def line_key(version: str, line_depth: int = 1) -> tuple[int, ...]:
+    key = version_key(version)
+    if not key or key == (0,):
+        return ()
+    depth = 2 if line_depth == 2 else 1
+    return key[:depth] if len(key) >= depth else key
+
+
+def line_label(version: str, line_depth: int = 1) -> str:
+    key = line_key(version, line_depth)
+    if not key:
+        return "unknown.x"
+    return ".".join(str(part) for part in key) + ".x"
+
+
+def change_kind(old_version: str, new_version: str, line_depth: int = 1) -> str:
+    old_line = line_key(old_version, line_depth)
+    new_line = line_key(new_version, line_depth)
+    if old_line != new_line:
+        return "major"
+    depth = 2 if line_depth == 2 else 1
     old = version_key(old_version)
     new = version_key(new_version)
-    old_parts = list(old) + [0] * (3 - len(old))
-    new_parts = list(new) + [0] * (3 - len(new))
-    if new_parts[0] != old_parts[0]:
-        return "major"
-    if new_parts[1] != old_parts[1]:
-        return "minor"
-    if new_parts[2] != old_parts[2]:
+    old_rest = list(old[depth:]) + [0, 0]
+    new_rest = list(new[depth:]) + [0, 0]
+    if old_rest[0] != new_rest[0]:
+        return "minor" if depth == 1 else "patch"
+    if old_rest[1] != new_rest[1]:
         return "patch"
     return "same"
 
@@ -1338,11 +1367,15 @@ def find_upgrade(
     if not artifact.product or not artifact.match:
         return None
     current = artifact.match
+    depth = artifact.product.line_depth if artifact.product else 1
     candidates = supported_targets(index, artifact, eol_data or {"products": {}})
-    same_major = [v for v in candidates if major_of(v.version) == major_of(current.version)]
-    if not same_major:
+    same_line = [
+        v for v in candidates
+        if line_key(v.version, depth) == line_key(current.version, depth)
+    ]
+    if not same_line:
         return None
-    return current, same_major[0]
+    return current, same_line[0]
 
 
 def find_major_target(
@@ -1351,8 +1384,12 @@ def find_major_target(
     if not artifact.product or not artifact.match:
         return None
     current = artifact.match
+    depth = artifact.product.line_depth if artifact.product else 1
     candidates = supported_targets(index, artifact, eol_data or {"products": {}})
-    higher = [v for v in candidates if major_of(v.version) != major_of(current.version)]
+    higher = [
+        v for v in candidates
+        if line_key(v.version, depth) != line_key(current.version, depth)
+    ]
     if not higher:
         return None
     return current, higher[0]
@@ -1424,6 +1461,7 @@ def plan_upgrades(
                         target=target,
                         files=[],
                         deciding_component=deciding_component(artifact.product),
+                        line_depth=artifact.product.line_depth,
                     )
                     proposals[artifact.product_id] = proposal
                 proposal.files.append(artifact)
@@ -1432,7 +1470,8 @@ def plan_upgrades(
             if not major_found:
                 continue
             current, target = major_found
-            kind = change_kind(current.version, target.version)
+            depth = artifact.product.line_depth
+            kind = change_kind(current.version, target.version, depth)
             if kind != "major":
                 continue
             issue = issues.get(artifact.product_id)
@@ -1447,6 +1486,8 @@ def plan_upgrades(
                     target=target,
                     files=[],
                     deciding_component=deciding_component(artifact.product),
+                    line=line_label(current.version, depth),
+                    line_depth=depth,
                 )
                 issues[artifact.product_id] = issue
             issue.files.append(artifact)
@@ -1519,7 +1560,7 @@ def can_upgrade_manifest(artifact: Artifact, target_version: str) -> bool:
 
 
 def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
-    kind = change_kind(proposal.old_version, proposal.new_version)
+    kind = change_kind(proposal.old_version, proposal.new_version, proposal.line_depth)
     lines = [
         COMMENT_MARKER,
         f"## PQ Doctor Bot: upgrade {proposal.product_name} {proposal.old_version} to {proposal.new_version}",
@@ -1559,7 +1600,8 @@ def render_pr_body(proposal: UpgradeProposal, index: Index) -> str:
 
 
 def issue_title(issue: UpgradeIssue) -> str:
-    return f"No PQ ready release in the {issue.major}.x line"
+    line = issue.line or f"{issue.major}.x"
+    return f"No PQ ready release in the {line} line"
 
 
 def issue_marker(issue: UpgradeIssue) -> str:
@@ -1567,13 +1609,14 @@ def issue_marker(issue: UpgradeIssue) -> str:
 
 
 def render_issue_body(issue: UpgradeIssue, index: Index) -> str:
+    line = issue.line or f"{issue.major}.x"
     lines = [
         COMMENT_MARKER,
         issue_marker(issue),
-        f"## No PQ ready release in the {issue.major}.x line",
+        f"## No PQ ready release in the {line} line",
         "",
         f"`{issue.product_name}` {issue.current_version} is measured **Not PQ ready** in the Post-Quantum Index. "
-        f"No measured **PQ ready by default** release exists in the {issue.major}.x line.",
+        f"No measured **PQ ready by default** release exists in the {line} line.",
         "",
         f"The nearest measured ready release is {issue.target_version}, which is a major bump, so pq-doctor bot did not open an upgrade PR.",
         "",

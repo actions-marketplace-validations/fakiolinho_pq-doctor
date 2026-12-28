@@ -5,6 +5,7 @@ homepage: https://cassandra.apache.org/
 versions_source: https://endoflife.date/api/cassandra.json
 security_contact: https://www.apache.org/security/
 wave: 6
+line_depth: 1
 usage_rank: 25
 summary: Apache Cassandra server, tested from the official image with client TLS enabled on 9042 and the bundled JDK TLS provider.
 check_command: pq-doctor probe cassandra://your-server:9042

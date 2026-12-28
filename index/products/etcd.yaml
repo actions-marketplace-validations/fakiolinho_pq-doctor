@@ -5,6 +5,7 @@ homepage: https://etcd.io/
 versions_source: https://endoflife.date/api/etcd.json
 security_contact: https://github.com/etcd-io/etcd/security/policy
 wave: 6
+line_depth: 1
 usage_rank: 22
 summary: etcd server, tested from the official etcd binary with TLS enabled on 2379 and default Go TLS settings.
 check_command: pq-doctor probe etcd://your-etcd:2379

@@ -5,6 +5,7 @@ homepage: https://www.openssh.com/
 versions_source: https://www.openssh.com/releasenotes.html
 security_contact: https://www.openssh.com/report.html
 wave: 1
+line_depth: 1
 usage_rank: 6
 summary: OpenSSH server, tested through its SSH key-exchange offer with default configuration.
 check_command: pq-doctor probe ssh://your-server:22

@@ -5,6 +5,7 @@ homepage: https://www.postgresql.org/
 versions_source: https://endoflife.date/api/postgresql.json
 security_contact: https://www.postgresql.org/support/security/
 wave: 4
+line_depth: 1
 usage_rank: 9
 summary: PostgreSQL server, tested from the official Alpine image with SSL enabled on 5432 and default OpenSSL settings.
 check_command: pq-doctor probe postgres://your-server:5432

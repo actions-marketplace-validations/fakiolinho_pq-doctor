@@ -156,6 +156,15 @@
       "type": "string",
       "minLength": 1,
       "description": "Optional command run inside the measured artifact to read the runtime version (for example Erlang/OTP on RabbitMQ)."
+    },
+    "line_depth": {
+      "type": "integer",
+      "enum": [
+        1,
+        2
+      ],
+      "default": 1,
+      "description": "Number of version components that define a breaking release line: 1 for major-only lines such as 8.x, 2 for major.minor lines such as 3.8.x (Python, Go, Alpine, Ruby, Erlang, PHP and similar schemes)."
     }
   },
   "$defs": {

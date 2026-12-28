@@ -5,6 +5,7 @@ homepage: https://www.strongswan.org/
 versions_source: https://github.com/strongswan/strongswan/releases
 security_contact: https://www.strongswan.org/security.html
 wave: 5
+line_depth: 1
 usage_rank: 15
 summary: strongSwan IKEv2 responder from the Alpine package, tested through the IKEv2 key-exchange offer with default proposal settings.
 check_command: pq-doctor probe ike://your-vpn-gateway

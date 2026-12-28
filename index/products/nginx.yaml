@@ -5,6 +5,7 @@ homepage: https://nginx.org/
 versions_source: https://endoflife.date/api/nginx.json
 security_contact: https://github.com/nginx/nginx/blob/master/SECURITY.md
 wave: 2
+line_depth: 1
 usage_rank: 3
 summary: nginx web server and reverse proxy, tested from the official image with TLS enabled and the default configuration.
 check_command: pq-doctor probe https://your-server:443

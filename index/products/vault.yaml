@@ -5,6 +5,7 @@ homepage: https://developer.hashicorp.com/vault
 versions_source: https://endoflife.date/api/vault.json
 security_contact: https://www.hashicorp.com/security
 wave: 6
+line_depth: 1
 usage_rank: 21
 summary: HashiCorp Vault server, tested from the official image with TLS enabled on 8200 and default Go TLS settings.
 check_command: pq-doctor probe https://your-vault:8200

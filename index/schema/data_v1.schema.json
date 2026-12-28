@@ -3,40 +3,103 @@
   "$id": "https://postquantumindex.org/data/v1/schema.json",
   "title": "Post-Quantum Index compact verdict data v1",
   "type": "object",
-  "required": ["schema", "schema_version", "generated_at", "products"],
+  "required": [
+    "schema",
+    "schema_version",
+    "generated_at",
+    "products"
+  ],
   "properties": {
-    "schema": {"const": "postquantumindex.verdicts"},
-    "schema_version": {"type": "string"},
-    "generated_at": {"type": "string"},
-    "pq_doctor_version": {"type": "string"},
+    "schema": {
+      "const": "postquantumindex.verdicts"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "pq_doctor_version": {
+      "type": "string"
+    },
     "products": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "category", "versions", "cases"],
+        "required": [
+          "id",
+          "name",
+          "category",
+          "versions",
+          "cases"
+        ],
         "properties": {
-          "id": {"type": "string"},
-          "name": {"type": "string"},
-          "category": {"type": "string"},
-          "url": {"type": "string"},
-          "usage": {"type": "object"},
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "usage": {
+            "type": "object"
+          },
           "versions": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["version", "state", "variants"],
+              "required": [
+                "version",
+                "state",
+                "variants"
+              ],
               "properties": {
-                "version": {"type": "string"},
-                "lts": {"type": "boolean"},
-                "state": {"enum": ["ready", "after_config", "not_ready", "unknown"]},
-                "headline": {"type": "string"},
-                "key_exchange": {"type": "string"},
-                "url": {"type": "string"},
-                "variants": {"type": "array"}
+                "version": {
+                  "type": "string"
+                },
+                "lts": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "enum": [
+                    "ready",
+                    "after_config",
+                    "not_ready",
+                    "unknown"
+                  ]
+                },
+                "headline": {
+                  "type": "string"
+                },
+                "key_exchange": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "variants": {
+                  "type": "array"
+                }
               }
             }
           },
-          "cases": {"type": "array"}
+          "cases": {
+            "type": "array"
+          },
+          "line_depth": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "default": 1,
+            "description": "Number of version components that define a breaking release line."
+          }
         }
       }
     }

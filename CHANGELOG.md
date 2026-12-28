@@ -4,6 +4,10 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Fixed
+
+- **Bot version lines follow each product's release scheme.** Product definitions now declare `line_depth` (1 or 2), the v1 index exposes it, and pq-bot uses it for both change labels and PR-versus-issue decisions. Python 3.8 to 3.11, Alpine 3.20 to 3.22, Go 1.23 to 1.27, Ruby 3.1 to 3.4, Erlang 27 to 29 and PHP 8.0 to 8.4 are now major-line changes that open an issue instead of a PR. Adds tests for Python 3.8 and Alpine 3.20.
+
 ## 0.63.0 - 2026-12-28
 
 ### Added
