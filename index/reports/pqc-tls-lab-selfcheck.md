@@ -1,0 +1,63 @@
+---
+title: "pq-doctor on the PQC TLS lab dataset: 88 correct, 0 wrong, 56 abstained"
+featured: true
+description: "A reproducible self-check of pq-doctor 0.62.1 against the public sixteen-endpoint PQC TLS key-exchange lab dataset, with every raw probe report and the official self-check output."
+published_at: "2026-12-28"
+status: self-check
+products: []
+cases: []
+verification: "Dataset selfcheck_v2.py against v2.0.0 ground truth, with raw pq-doctor 0.62.1 probe reports"
+---
+
+**Claim:** Against the public PQC TLS key-exchange lab dataset (v2.0.0, sixteen scored endpoints), pq-doctor 0.62.1 gave **88 correct and 0 wrong** answers across 144 accuracy cells, and abstained on 56 cells where its probe does not test the question or did not observe a direct answer.
+
+The dataset is from *A Ground-Truth Lab Dataset for Testing How TLS Scanners Report ML-KEM Key Exchange* by Georgios Feretzakis and Alexandros Papaspyridis ([arXiv:2612.05462](https://arxiv.org/abs/2612.05462), dataset DOI [10.5281/zenodo.24372079](https://doi.org/10.5281/zenodo.24372079), code and data at [securagenai/pqc-tls-benchmark-dataset](https://github.com/securagenai/pqc-tls-benchmark-dataset)). The paper's primary experiment scored sslscan, testssl.sh, SSLyze and pqaudit on twelve v1 endpoints; this is a separate self-check using the public v2.0.0 reusable lab and the dataset's own `tools/selfcheck_v2.py`.
+
+## Result
+
+The lab ran locally from `ghcr.io/securagenai/pqc-tls-lab:2.0.0` (digest `sha256:c90cf3190a5333b3e8a2484ca9752b024ec1839f228e0b49026c310a8cae7d2a`). Each of the sixteen scored endpoints was probed with `pq-doctor 0.62.1` in default mode and with `--profile cnsa2`; the answers file and all 32 raw probe reports are published with the evidence transcript.
+
+| Policy | Correct | Wrong | Abstained |
+|---|---:|---:|---:|
+| strict | 88 | 0 | 56 |
+| lenient | 88 | 0 | 56 |
+
+| Question | Correct | Wrong | Abstained |
+|---|---:|---:|---:|
+| x25519mlkem768_supported | 16 | 0 | 0 |
+| secp256r1mlkem768_supported | 16 | 0 | 0 |
+| secp384r1mlkem1024_supported | 12 | 0 | 4 |
+| mlkem768_supported | 0 | 0 | 16 |
+| mlkem1024_supported | 14 | 0 | 2 |
+| any_hybrid_supported | 12 | 0 | 4 |
+| any_pq_pure_supported | 2 | 0 | 14 |
+| tls12_handshake_succeeds | 1 | 0 | 15 |
+| tls13_handshake_succeeds | 15 | 0 | 1 |
+
+## How answers were mapped
+
+The mapping was fixed from the probe fields before scoring, and unknowns were used rather than guessing:
+
+- `x25519mlkem768_supported` and `secp256r1mlkem768_supported`: `yes` when pq-doctor's post-quantum-only handshake accepted that group; `no` when it accepted only the other offered hybrid or refused both.
+- `secp384r1mlkem1024_supported`: `yes` when the CNSA 2.0 profile reported the server accepts only the hybrid SecP384r1MLKEM1024; `no` when it reported that group refused too; otherwise `unknown`.
+- `mlkem1024_supported`: `yes` when the CNSA 2.0 profile accepted pure MLKEM1024; `no` when it reported pure MLKEM1024 refused; otherwise `unknown`.
+- `any_hybrid_supported`: `yes` if any tested hybrid was accepted; `no` only when all three named hybrids were refused; otherwise `unknown`.
+- `any_pq_pure_supported`: `yes` when pure MLKEM1024 was accepted; otherwise `unknown`, because pq-doctor does not offer pure ML-KEM-768.
+- `tls12_handshake_succeeds`: `yes` only when pq-doctor actually negotiated TLS 1.2; otherwise `unknown`.
+- `tls13_handshake_succeeds`: `yes` when a TLS 1.3 handshake completed or the CNSA 2.0 profile accepted pure MLKEM1024; `no` when the server reported it does not speak TLS 1.3; otherwise `unknown`.
+- `mlkem768_supported`: `unknown` on every endpoint; pq-doctor has no pure ML-KEM-768 profile.
+
+## Limitations
+
+- pq-doctor does not offer pure ML-KEM-768, so that question is abstained everywhere.
+- The default mixed handshake prefers TLS 1.3, so TLS 1.2 success is only observed when TLS 1.3 is unavailable.
+- SecP384r1MLKEM1024 is tested only as a fallback after pure ML-KEM-1024 is refused. It was not observed on endpoints that accepted pure ML-KEM-1024 or where every default handshake failed.
+- This is the dataset's self-check, not part of the authors' scored results and not a certification. The dataset is v2.0.0 with sixteen scored endpoints; the paper's primary experiment used twelve v1 endpoints.
+
+## Evidence
+
+- [Self-check evidence transcript](/data/evidence/pqc-tls-lab-selfcheck.json)
+- [Official self-check summary](/data/evidence/pqc-tls-lab/selfcheck-v2/summary.md)
+- [Official self-check report JSON](/data/evidence/pqc-tls-lab/selfcheck-v2/report.json)
+- [Answers JSON](/data/evidence/pqc-tls-lab/answers-v2.json)
+- [Raw pq-doctor probe reports](/data/evidence/pqc-tls-lab/raw/)

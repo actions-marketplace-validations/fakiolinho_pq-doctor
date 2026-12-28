@@ -393,6 +393,22 @@ class IndexTests(unittest.TestCase):
         self.assertIn('type="file"', html)
         self.assertNotIn("accept=", html)
         self.assertIn("Dockerfile", html)
+        for name in ("package.json", "package-lock.json", "requirements.txt", "pyproject.toml", "go.mod", "Cargo.lock", "composer.json", "Gemfile"):
+            self.assertIn(name, html)
+
+    def test_every_shell_page_has_signature_scope_line(self):
+        import build_index_site
+
+        page = build_index_site.shell(
+            title="Test",
+            description="Test.",
+            products=[],
+            active="",
+            breadcrumbs=[("Overview", None)],
+            body="<p>Body</p>",
+            site_base="https://postquantumindex.org/",
+        )
+        self.assertIn("Signatures are not measured yet; verdicts cover transport key exchange only.", page)
 
     def test_collect_preserves_last_confirmed_verdict_and_drafts_changelog(self):
         with tempfile.TemporaryDirectory() as tmp_name:

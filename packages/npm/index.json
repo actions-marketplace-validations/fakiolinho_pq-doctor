@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-27T13:44:08Z",
+  "generated_at": "2026-12-28T00:01:01Z",
   "pq_doctor_version": "0.62.1",
   "products": [
     {
@@ -5776,6 +5776,540 @@
           "test_certificate": true,
           "url": "https://postquantumindex.org/valkey/7.2/#case-valkey-7.2-server-default-debian",
           "receipt_url": "https://postquantumindex.org/data/signed/results/valkey-7.2-server-default-debian.json"
+        }
+      ]
+    },
+    {
+      "id": "clickhouse",
+      "name": "ClickHouse",
+      "category": "databases",
+      "url": "https://postquantumindex.org/clickhouse/",
+      "usage": {
+        "shares": {
+          "ready": 100.0,
+          "after_config": 0.0,
+          "not_ready": 0.0,
+          "unknown": 0.0
+        },
+        "weighted": false,
+        "source": "none",
+        "basis": "unweighted",
+        "captured_at": "2026-12-26",
+        "note": ""
+      },
+      "versions": [
+        {
+          "version": "26.12",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "clickhouse/26.12/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/clickhouse/26.12/#case-clickhouse-26.12-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/clickhouse/26.12/",
+          "last_tested": "2026-12-28T00:01:01+00:00"
+        },
+        {
+          "version": "26.10",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "clickhouse/26.10/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/clickhouse/26.10/#case-clickhouse-26.10-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/clickhouse/26.10/",
+          "last_tested": "2026-12-28T00:01:01+00:00"
+        },
+        {
+          "version": "26.8",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "clickhouse/26.8/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/clickhouse/26.8/#case-clickhouse-26.8-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/clickhouse/26.8/",
+          "last_tested": "2026-12-28T00:01:01+00:00"
+        }
+      ],
+      "cases": [
+        {
+          "key": "clickhouse/26.12/server/default/alpine",
+          "version": "26.12",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "OpenSSL",
+          "tls_library_version": "3.5.9",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/clickhouse/26.12/#case-clickhouse-26.12-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/clickhouse-26.12-server-default-alpine.json"
+        },
+        {
+          "key": "clickhouse/26.10/server/default/alpine",
+          "version": "26.10",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "OpenSSL",
+          "tls_library_version": "3.5.9",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/clickhouse/26.10/#case-clickhouse-26.10-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/clickhouse-26.10-server-default-alpine.json"
+        },
+        {
+          "key": "clickhouse/26.8/server/default/alpine",
+          "version": "26.8",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "OpenSSL",
+          "tls_library_version": "3.5.8",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/clickhouse/26.8/#case-clickhouse-26.8-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/clickhouse-26.8-server-default-alpine.json"
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "name": "HashiCorp Vault",
+      "category": "secrets",
+      "url": "https://postquantumindex.org/vault/",
+      "usage": {
+        "shares": {
+          "ready": 100.0,
+          "after_config": 0.0,
+          "not_ready": 0.0,
+          "unknown": 0.0
+        },
+        "weighted": false,
+        "source": "none",
+        "basis": "unweighted",
+        "captured_at": "2026-12-26",
+        "note": ""
+      },
+      "versions": [
+        {
+          "version": "2.2",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "vault/2.2/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/vault/2.2/#case-vault-2.2-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/vault/2.2/",
+          "last_tested": "2026-12-27T22:33:42+00:00"
+        },
+        {
+          "version": "2.1",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "vault/2.1/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/vault/2.1/#case-vault-2.1-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/vault/2.1/",
+          "last_tested": "2026-12-27T22:33:42+00:00"
+        },
+        {
+          "version": "2.0",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "vault/2.0/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/vault/2.0/#case-vault-2.0-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/vault/2.0/",
+          "last_tested": "2026-12-27T22:33:42+00:00"
+        },
+        {
+          "version": "1.21",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "vault/1.21/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/vault/1.21/#case-vault-1.21-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/vault/1.21/",
+          "last_tested": "2026-12-27T22:33:42+00:00"
+        }
+      ],
+      "cases": [
+        {
+          "key": "vault/2.2/server/default/alpine",
+          "version": "2.2",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.27.5",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/vault/2.2/#case-vault-2.2-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/vault-2.2-server-default-alpine.json"
+        },
+        {
+          "key": "vault/2.1/server/default/alpine",
+          "version": "2.1",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.8",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/vault/2.1/#case-vault-2.1-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/vault-2.1-server-default-alpine.json"
+        },
+        {
+          "key": "vault/2.0/server/default/alpine",
+          "version": "2.0",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.5",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/vault/2.0/#case-vault-2.0-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/vault-2.0-server-default-alpine.json"
+        },
+        {
+          "key": "vault/1.21/server/default/alpine",
+          "version": "1.21",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.25.7",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/vault/1.21/#case-vault-1.21-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/vault-1.21-server-default-alpine.json"
+        }
+      ]
+    },
+    {
+      "id": "etcd",
+      "name": "etcd",
+      "category": "coordination",
+      "url": "https://postquantumindex.org/etcd/",
+      "usage": {
+        "shares": {
+          "ready": 100.0,
+          "after_config": 0.0,
+          "not_ready": 0.0,
+          "unknown": 0.0
+        },
+        "weighted": false,
+        "source": "none",
+        "basis": "unweighted",
+        "captured_at": "2026-12-26",
+        "note": ""
+      },
+      "versions": [
+        {
+          "version": "3.7",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "etcd/3.7/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/etcd/3.7/#case-etcd-3.7-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/etcd/3.7/",
+          "last_tested": "2026-12-27T23:41:12+00:00"
+        },
+        {
+          "version": "3.6",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "etcd/3.6/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/etcd/3.6/#case-etcd-3.6-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/etcd/3.6/",
+          "last_tested": "2026-12-27T23:41:12+00:00"
+        },
+        {
+          "version": "3.5",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "etcd/3.5/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/etcd/3.5/#case-etcd-3.5-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/etcd/3.5/",
+          "last_tested": "2026-12-27T23:41:12+00:00"
+        }
+      ],
+      "cases": [
+        {
+          "key": "etcd/3.7/server/default/alpine",
+          "version": "3.7",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.12",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/etcd/3.7/#case-etcd-3.7-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/etcd-3.7-server-default-alpine.json"
+        },
+        {
+          "key": "etcd/3.6/server/default/alpine",
+          "version": "3.6",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.12",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/etcd/3.6/#case-etcd-3.6-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/etcd-3.6-server-default-alpine.json"
+        },
+        {
+          "key": "etcd/3.5/server/default/alpine",
+          "version": "3.5",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.12",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/etcd/3.5/#case-etcd-3.5-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/etcd-3.5-server-default-alpine.json"
+        }
+      ]
+    },
+    {
+      "id": "consul",
+      "name": "HashiCorp Consul",
+      "category": "coordination",
+      "url": "https://postquantumindex.org/consul/",
+      "usage": {
+        "shares": {
+          "ready": 100.0,
+          "after_config": 0.0,
+          "not_ready": 0.0,
+          "unknown": 0.0
+        },
+        "weighted": false,
+        "source": "none",
+        "basis": "unweighted",
+        "captured_at": "2026-12-26",
+        "note": ""
+      },
+      "versions": [
+        {
+          "version": "2.1",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "consul/2.1/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/consul/2.1/#case-consul-2.1-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/consul/2.1/",
+          "last_tested": "2026-12-27T23:50:42+00:00"
+        },
+        {
+          "version": "2.0",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "consul/2.0/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/consul/2.0/#case-consul-2.0-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/consul/2.0/",
+          "last_tested": "2026-12-27T23:50:42+00:00"
+        },
+        {
+          "version": "1.21",
+          "lts": false,
+          "state": "ready",
+          "headline": "PQ ready by default",
+          "key_exchange": "X25519MLKEM768",
+          "variants": [
+            {
+              "variant": "alpine",
+              "state": "ready",
+              "case_key": "consul/1.21/server/default/alpine",
+              "evidence_url": "https://postquantumindex.org/consul/1.21/#case-consul-1.21-server-default-alpine"
+            }
+          ],
+          "url": "https://postquantumindex.org/consul/1.21/",
+          "last_tested": "2026-12-27T23:50:42+00:00"
+        }
+      ],
+      "cases": [
+        {
+          "key": "consul/2.1/server/default/alpine",
+          "version": "2.1",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.11",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/consul/2.1/#case-consul-2.1-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/consul-2.1-server-default-alpine.json"
+        },
+        {
+          "key": "consul/2.0/server/default/alpine",
+          "version": "2.0",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.26.7",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/consul/2.0/#case-consul-2.0-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/consul-2.0-server-default-alpine.json"
+        },
+        {
+          "key": "consul/1.21/server/default/alpine",
+          "version": "1.21",
+          "role": "server",
+          "config": "default",
+          "variant": "alpine",
+          "verdict": "ready",
+          "key_exchange": "X25519MLKEM768",
+          "tls_library": "Go crypto/tls",
+          "tls_library_version": "go1.24",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_ready",
+          "fips_verdict": "ready",
+          "test_certificate": true,
+          "url": "https://postquantumindex.org/consul/1.21/#case-consul-1.21-server-default-alpine",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/consul-1.21-server-default-alpine.json"
         }
       ]
     },

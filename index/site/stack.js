@@ -115,6 +115,14 @@
       return true;
     };
 
+    const firstVersion = (value) => {
+      const match = String(value || "").match(/v?(\d+(?:\.\d+){0,4})/);
+      return match ? match[1] : null;
+    };
+    const addConstraint = (productId, value, label) => {
+      const token = firstVersion(value);
+      if (token) add(productId, token, label);
+    };
     const aliases = aliasList(products);
     const productIdByAlias = new Map(aliases);
     const versionPattern = "(?:\\s*(?:\\([^)]*\\))?\\s*(?:[:/@]|\\s+v?|\\s+version\\s+|\\s*-\\s*))?\\s*v?(\\d+(?:\\.\\d+){0,4})";
@@ -184,6 +192,23 @@
       try {
         const parsed = JSON.parse(trimmed);
         jsonParsed = true;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const checkEngines = (obj, label) => {
+            if (obj && obj.engines && typeof obj.engines === "object" && obj.engines.node) {
+              addConstraint("node", obj.engines.node, label);
+            }
+          };
+          if (parsed.packages && typeof parsed.packages === "object" && !Array.isArray(parsed.packages)) {
+            checkEngines(parsed.packages[""], "package-lock.json engines.node");
+          }
+          checkEngines(parsed, "package.json engines.node");
+          if (parsed.require && typeof parsed.require === "object" && parsed.require.php) {
+            addConstraint("php", parsed.require.php, "composer.json require.php");
+          }
+          if (parsed.platform && typeof parsed.platform === "object" && parsed.platform.php) {
+            addConstraint("php", parsed.platform.php, "composer.lock platform.php");
+          }
+        }
         const results = Array.isArray(parsed && parsed.results) ? parsed.results : [];
         for (const row of results) {
           if (row && row.key && typeof row.key === "string") {
@@ -216,6 +241,48 @@
     }
 
     const lines = jsonParsed ? [] : text.split(/\r?\n/);
+    if (!jsonParsed) {
+      // Cargo.lock: match known crate products such as rustls.
+      if (/^\s*\[\[package\]\]/m.test(text)) {
+        let pkgName = "";
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          const nameMatch = line.match(/^name\s*=\s*"([^"]+)"/);
+          if (nameMatch) pkgName = nameMatch[1];
+          const versionMatchLine = line.match(/^version\s*=\s*"([^"]+)"/);
+          if (versionMatchLine && pkgName) {
+            const pid = productIdByAlias.get(pkgName.toLowerCase());
+            if (pid === "rust" || pkgName.toLowerCase() === "rustls") {
+              add("rust", versionMatchLine[1], "Cargo.lock rustls " + versionMatchLine[1]);
+            }
+            pkgName = "";
+          }
+        }
+      }
+      // go.mod: the go or toolchain directive names the Go runtime version.
+      if (/^\s*(module|go)\s+/m.test(text)) {
+        for (const rawLine of lines) {
+          const goMatch = rawLine.match(/^\s*go\s+(\d+(?:\.\d+){1,3})\b/);
+          if (goMatch) add("go", goMatch[1], "go.mod go " + goMatch[1]);
+          const toolchain = rawLine.match(/^\s*toolchain\s+go(\d+(?:\.\d+){1,3})\b/);
+          if (toolchain) add("go", toolchain[1], "go.mod toolchain go" + toolchain[1]);
+        }
+      }
+      // requirements.txt: pinned packages whose names match a product in the index.
+      for (const rawLine of lines) {
+        const req = rawLine.trim().match(/^([A-Za-z0-9_.-]+)(?:\[[^\]]+\])?\s*(?:===|==|~=|>=)\s*([^\s;#]+)/);
+        if (req) {
+          const pid = productIdByAlias.get(req[1].toLowerCase());
+          if (pid) addConstraint(pid, req[2], "requirements.txt " + req[1] + req[2]);
+        }
+      }
+      // pyproject.toml: requires-python names the Python runtime constraint.
+      const requiresPython = text.match(/requires-python\s*=\s*["']([^"']+)["']/);
+      if (requiresPython) addConstraint("python", requiresPython[1], "pyproject.toml requires-python");
+      // Gemfile: ruby "x.y.z" names the Ruby runtime.
+      const gemRuby = text.match(/^\s*ruby\s+["']([^"']+)["']/m);
+      if (gemRuby) addConstraint("ruby", gemRuby[1], "Gemfile ruby");
+    }
     for (const rawLine of lines) {
       const line = rawLine.trim();
       if (!line) continue;
@@ -279,7 +346,7 @@
     if (!rows.length) {
       status.textContent = (state.jsonParsed
         ? "No matching products were found in that report. Nothing was uploaded."
-        : "No matching product versions were found. Try a Dockerfile FROM line or product/version lines. Nothing was uploaded.")
+        : "No matching product versions were found. Try a Dockerfile FROM line, a manifest or lockfile, or product/version lines. Nothing was uploaded.")
         + (unknownImages.length ? " " + unknownImages.length + " image(s) are not in the index." : "");
       results.innerHTML = unknownHtml;
       return;

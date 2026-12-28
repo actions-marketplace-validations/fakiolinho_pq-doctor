@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.11",
+  "tool": "pq-doctor",
+  "version": "0.62.1",
+  "generated_at_unix": 1798477373,
+  "scope": "probe",
+  "profile": "pq",
+  "asset": "kx17.lab.test:443",
+  "hostname": "ff9098ac897f",
+  "os": "Debian GNU/Linux 13",
+  "counts": {
+    "pq": 0,
+    "partial": 0,
+    "not_pq": 0,
+    "unknown": 1,
+    "info": 0,
+    "total": 1
+  },
+  "coverage": {
+    "pq": 0,
+    "partial": 0,
+    "not_pq": 0,
+    "unknown": 1,
+    "total": 1,
+    "percent": 0
+  },
+  "findings": [
+    {
+      "id": "tls:kx17.lab.test-443",
+      "layer": "tls kx17.lab.test:443",
+      "status": "unknown",
+      "detail": "TLS handshake failed: server refused every PQ group (handshake_failure)",
+      "check": "tls",
+      "fix": {
+        "summary": "This TLS endpoint only negotiates classical key exchange.",
+        "steps": [
+          {
+            "text": "The server's TLS stack decides. Upgrade it to one that offers ML-KEM: OpenSSL 3.5+, Go 1.24+, JDK 27+, rustls with aws-lc-rs, or a current BoringSSL/AWS-LC build."
+          },
+          {
+            "text": "Then remove pinned group lists (nginx `ssl_ecdh_curve`, Apache `SSLOpenSSLConfCmd Groups`, HAProxy `curves`, Java `jdk.tls.namedGroups`) or put X25519MLKEM768 first."
+          },
+          {
+            "text": "If it's a service you don't run (a SaaS API, a payment gateway, a SIP trunk), ask the provider for their PQ TLS timeline."
+          }
+        ],
+        "verify": "pq-doctor probe kx17.lab.test:443"
+      }
+    }
+  ],
+  "contacted": [
+    {
+      "host": "kx17.lab.test",
+      "port": 443,
+      "why": "probe"
+    }
+  ]
+}

@@ -3258,12 +3258,15 @@ def render_reports_index(
                 product = next((p for p in products if p["id"] == pid), None)
                 product_names.append(product["name"] if product else pid)
             featured = ' <span class="lts-badge">Featured</span>' if report.get("featured") else ""
+            meta_parts = [str(report["published_at"])]
+            if product_names:
+                meta_parts.append(", ".join(product_names))
+            meta_parts.append(str(report["status"]))
             parts.append(
                 f'<a class="report-card" href="/reports/{esc(report["slug"])}/">'
                 f'<div class="report-title">{esc(report["title"])}{featured}</div>'
                 f'<div class="report-summary">{esc(report["description"])}</div>'
-                f'<div class="report-meta">{esc(report["published_at"])} · '
-                f'{esc(", ".join(product_names))} · {esc(report["status"])}</div></a>'
+                f'<div class="report-meta">{esc(" · ".join(meta_parts))}</div></a>'
             )
         parts.append('</div>')
     return shell(
@@ -3650,15 +3653,17 @@ def render_stack_page(products: list[dict[str, Any]], base: str) -> str:
     return (
         '<div class="eyebrow">Your own stack</div>'
         '<h1>Check my stack</h1>'
-        '<p class="lede">Paste a Dockerfile, a list of image references, or a pq-doctor report JSON. '
+        '<p class="lede">Paste a Dockerfile, a dependency manifest or lockfile, a list of image references, or a pq-doctor report JSON. '
         'The page matches it against the index in your browser. Nothing is uploaded.</p>'
         '<div class="stack-app" id="stack-app">'
-        '<label class="small muted" for="stack-input">Dockerfile, image list or pq-doctor JSON</label>'
-        '<textarea id="stack-input" rows="9" placeholder="FROM nginx:1.31.11&#10;FROM python:3.14-slim&#10;# or one image per line: redis:8.4.10&#10;# or paste pq-doctor --json output"></textarea>'
+        '<label class="small muted" for="stack-input">Dockerfile, image list, manifest/lockfile or pq-doctor JSON</label>'
+        '<textarea id="stack-input" rows="9" placeholder="FROM nginx:1.31.11&#10;FROM python:3.14-slim&#10;# or one image per line: redis:8.4.10&#10;# or a lockfile: package.json, package-lock.json, requirements.txt, go.mod, Cargo.lock&#10;# or paste pq-doctor --json output"></textarea>'
         '<div class="button-row"><button class="button" type="button" id="stack-check">Check my stack</button>'
         '<label class="button secondary stack-file-button" for="stack-file">Load file'
         '<input type="file" id="stack-file" aria-label="Load a file"></label></div>'
         '<p class="small muted stack-file-hint">Load a <code>Dockerfile</code> (extensionless filenames are fine), <code>docker-compose.yml</code>, '
+        '<code>package.json</code>, <code>package-lock.json</code>, <code>requirements.txt</code>, <code>pyproject.toml</code>, '
+        '<code>go.mod</code>, <code>Cargo.lock</code>, <code>composer.json</code>, <code>Gemfile</code>, '
         'a plain list with one image reference per line such as <code>nginx:1.31.11</code>, '
         'or a pq-doctor <code>--json</code> report. You can also drag a file onto this area.</p>'
         '<p class="small muted" id="stack-status">Nothing leaves your browser.</p>'
@@ -4164,8 +4169,11 @@ def main() -> int:
     if evidence_src.exists():
         evidence_dst = SITE / "data" / "evidence"
         evidence_dst.mkdir(parents=True, exist_ok=True)
-        for path in sorted(evidence_src.glob("*.json")):
-            shutil.copy2(path, evidence_dst / path.name)
+        for path in sorted(evidence_src.rglob("*")):
+            if path.is_file() and path.suffix in (".json", ".md"):
+                target = evidence_dst / path.relative_to(evidence_src)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, target)
 
     signed_src = snapshot.SIGNED_DIR
     if signed_src.exists():

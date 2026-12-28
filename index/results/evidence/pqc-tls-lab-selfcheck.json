@@ -1,0 +1,100 @@
+{
+  "format": "postquantumindex-lab-selfcheck/1",
+  "report": "pqc-tls-lab-selfcheck",
+  "published_at": "2026-12-28",
+  "tool": {
+    "name": "pq-doctor",
+    "version": "0.62.1",
+    "invocation": "pq-doctor probe <endpoint>:443 --json [--profile cnsa2]"
+  },
+  "dataset": {
+    "title": "A Ground-Truth Lab Dataset for Testing How TLS Scanners Report ML-KEM Key Exchange",
+    "authors": [
+      "Georgios Feretzakis",
+      "Alexandros Papaspyridis"
+    ],
+    "arxiv": "https://arxiv.org/abs/2612.05462",
+    "dataset_doi": "https://doi.org/10.5281/zenodo.24372079",
+    "repository": "https://github.com/securagenai/pqc-tls-benchmark-dataset",
+    "version": "2.0.0",
+    "ground_truth_version": "v2",
+    "lab_image": "ghcr.io/securagenai/pqc-tls-lab:2.0.0",
+    "lab_image_digest": "sha256:c90cf3190a5333b3e8a2484ca9752b024ec1839f228e0b49026c310a8cae7d2a",
+    "endpoints_scored": 16,
+    "accuracy_cells": 144,
+    "note": "The paper's primary experiment used twelve endpoints and four tools. This self-check uses the public v2.0.0 reusable lab (sixteen scored endpoints) and the dataset's official selfcheck_v2.py."
+  },
+  "score": {
+    "strict": {
+      "correct": 88,
+      "wrong": 0,
+      "abstained": 56,
+      "descriptive_only": 0
+    },
+    "lenient": {
+      "correct": 88,
+      "wrong": 0,
+      "abstained": 56,
+      "descriptive_only": 0
+    }
+  },
+  "by_question": {
+    "x25519mlkem768_supported": {
+      "correct": 16
+    },
+    "secp256r1mlkem768_supported": {
+      "correct": 16
+    },
+    "secp384r1mlkem1024_supported": {
+      "correct": 12,
+      "abstained": 4
+    },
+    "mlkem768_supported": {
+      "abstained": 16
+    },
+    "mlkem1024_supported": {
+      "correct": 14,
+      "abstained": 2
+    },
+    "any_hybrid_supported": {
+      "correct": 12,
+      "abstained": 4
+    },
+    "any_pq_pure_supported": {
+      "abstained": 14,
+      "correct": 2
+    },
+    "tls12_handshake_succeeds": {
+      "abstained": 15,
+      "correct": 1
+    },
+    "tls13_handshake_succeeds": {
+      "correct": 15,
+      "abstained": 1
+    }
+  },
+  "mapping": {
+    "x25519mlkem768_supported": "yes when the pq-only handshake accepted X25519MLKEM768; no when it accepted only the other offered hybrid or refused both",
+    "secp256r1mlkem768_supported": "yes when the pq-only handshake accepted SecP256r1MLKEM768; no when it accepted only the other offered hybrid or refused both",
+    "secp384r1mlkem1024_supported": "yes when the CNSA 2.0 profile reported that the server accepts only the hybrid SecP384r1MLKEM1024; no when it reported that group refused too; otherwise unknown",
+    "mlkem768_supported": "unknown; pq-doctor does not offer pure ML-KEM-768",
+    "mlkem1024_supported": "yes when the CNSA 2.0 profile accepted pure MLKEM1024; no when it reported pure MLKEM1024 refused; otherwise unknown",
+    "any_hybrid_supported": "yes if any tested hybrid was accepted; no only when all three named hybrids were refused; otherwise unknown",
+    "any_pq_pure_supported": "yes when pure MLKEM1024 was accepted; otherwise unknown because pure MLKEM768 was not tested",
+    "tls12_handshake_succeeds": "yes only when pq-doctor actually negotiated TLS 1.2; otherwise unknown",
+    "tls13_handshake_succeeds": "yes when a TLS 1.3 handshake completed or the CNSA 2.0 profile accepted pure MLKEM1024; no when the server reported it does not speak TLS 1.3; otherwise unknown"
+  },
+  "limitations": [
+    "pq-doctor does not offer pure ML-KEM-768, so that question is abstained on every endpoint.",
+    "pq-doctor's default mixed handshake prefers TLS 1.3, so TLS 1.2 success is only observed when TLS 1.3 is unavailable.",
+    "pq-doctor only tests SecP384r1MLKEM1024 as a fallback after pure ML-KEM-1024 is refused; it was not observed on endpoints that accepted pure ML-KEM-1024 or where every default handshake failed.",
+    "The score is a self-check against the dataset's ground truth, not part of the authors' scored results and not an independent certification.",
+    "The dataset is v2.0.0 with sixteen scored endpoints; the paper's primary experiment covered twelve v1 endpoints and four other scanners."
+  ],
+  "files": {
+    "answers": "pqc-tls-lab/answers-v2.json",
+    "selfcheck_report": "pqc-tls-lab/selfcheck-v2/report.json",
+    "selfcheck_summary": "pqc-tls-lab/selfcheck-v2/summary.md",
+    "raw_probes": "pqc-tls-lab/raw/"
+  }
+}
