@@ -5,11 +5,11 @@
   "concept_doi": "10.5281/zenodo.24372079",
   "ground_truth_sha256": "12edabbc0af4f161ac77b56a3c79f05ec6a29e9c11ff620d7f8ea51c83347276",
   "input_sha256": {
-    "answers-v2.json": "b025fbbdc38f15ef42b1d0d46ffc9de0eb38007b753917e754913e4a6997d5f3"
+    "answers-v2.json": "b014e24f76f3115b981ad283f20cbadf02da6e87a8ce11457c7e7f497ff81efb"
   },
   "tool": {
     "name": "pq-doctor",
-    "version": "0.62.1",
+    "version": "0.62.1+local.2026-12-28",
     "invocation": "pq-doctor probe <endpoint>:443 --json [--profile cnsa2]"
   },
   "coverage": {
@@ -22,15 +22,15 @@
   },
   "counts": {
     "strict": {
-      "correct": 88,
+      "correct": 131,
       "wrong": 0,
-      "abstained": 56,
+      "abstained": 13,
       "descriptive_only": 0
     },
     "lenient": {
-      "correct": 88,
+      "correct": 131,
       "wrong": 0,
-      "abstained": 56,
+      "abstained": 13,
       "descriptive_only": 0
     }
   },
@@ -81,14 +81,14 @@
       "endpoint": "KX-01",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -123,28 +123,28 @@
       "endpoint": "KX-01",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-01",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -249,14 +249,14 @@
       "endpoint": "KX-02",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -291,28 +291,28 @@
       "endpoint": "KX-02",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-02",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -417,14 +417,14 @@
       "endpoint": "KX-02-t13",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -459,28 +459,28 @@
       "endpoint": "KX-02-t13",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-02-t13",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -585,14 +585,14 @@
       "endpoint": "KX-03",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -627,28 +627,28 @@
       "endpoint": "KX-03",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-03",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -753,14 +753,14 @@
       "endpoint": "KX-03a",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -795,28 +795,28 @@
       "endpoint": "KX-03a",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-03a",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -921,14 +921,14 @@
       "endpoint": "KX-04",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -963,28 +963,28 @@
       "endpoint": "KX-04",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-04",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1089,14 +1089,14 @@
       "endpoint": "KX-05",
       "question": "mlkem768_supported",
       "truth": "yes",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1131,28 +1131,28 @@
       "endpoint": "KX-05",
       "question": "any_pq_pure_supported",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-05",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1257,14 +1257,14 @@
       "endpoint": "KX-13",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1299,28 +1299,28 @@
       "endpoint": "KX-13",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-13",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1425,14 +1425,14 @@
       "endpoint": "KX-14",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1467,28 +1467,28 @@
       "endpoint": "KX-14",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "KX-14",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1593,14 +1593,14 @@
       "endpoint": "KX-15",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1649,14 +1649,14 @@
       "endpoint": "KX-15",
       "question": "tls12_handshake_succeeds",
       "truth": "yes",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "yes",
+        "status": "correct"
       }
     },
     {
@@ -1761,7 +1761,7 @@
       "endpoint": "KX-16",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "execution_failure",
       "strict": {
         "answer": "unknown",
         "status": "abstained"
@@ -1929,14 +1929,14 @@
       "endpoint": "KX-17",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -1985,14 +1985,14 @@
       "endpoint": "KX-17",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2097,28 +2097,28 @@
       "endpoint": "PV-01",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "PV-01",
       "question": "mlkem1024_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2139,14 +2139,14 @@
       "endpoint": "PV-01",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2265,14 +2265,14 @@
       "endpoint": "RT-01",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2307,28 +2307,28 @@
       "endpoint": "RT-01",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "RT-01",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2433,14 +2433,14 @@
       "endpoint": "RT-02",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2475,28 +2475,28 @@
       "endpoint": "RT-02",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "RT-02",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2601,14 +2601,14 @@
       "endpoint": "RT-03-fixed",
       "question": "mlkem768_supported",
       "truth": "no",
-      "kind": "unsupported",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
@@ -2643,28 +2643,28 @@
       "endpoint": "RT-03-fixed",
       "question": "any_pq_pure_supported",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {
       "endpoint": "RT-03-fixed",
       "question": "tls12_handshake_succeeds",
       "truth": "no",
-      "kind": "execution_failure",
+      "kind": "explicit",
       "strict": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       },
       "lenient": {
-        "answer": "unknown",
-        "status": "abstained"
+        "answer": "no",
+        "status": "correct"
       }
     },
     {

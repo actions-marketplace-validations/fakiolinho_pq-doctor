@@ -823,16 +823,35 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
     latest = data["latest"]
     results = [r for r in (latest.get("results") or []) if isinstance(r, dict)]
     history = data["history"]
+    vantage = str(latest.get("vantage") or "GitHub Actions hosted runner (linux x64)")
     parts = [
         '<div class="eyebrow">Public endpoints</div>',
         "<h1>What do public TLS endpoints negotiate?</h1>",
         '<p class="lede">Live TLS handshakes against public service endpoints, run nightly by CI with '
         'pq-doctor. Each row links to its raw report and dated history. These are live third-party services, '
         'not pinned artifacts, so a result can change when the operator changes its TLS configuration.</p>',
+        f'<div class="callout"><strong>Vantage point:</strong> {esc(vantage)}. '
+        'A different network path, edge, load balancer or region can negotiate a different group.</div>',
         '<div class="callout"><strong>Scope:</strong> transport key exchange only. Signatures and '
         'certificates are not measured yet. Results describe the endpoint as reached on the test date, '
         'not every edge or region of the service.</div>',
     ]
+    second_path = ROOT / "index" / "results" / "evidence" / "endpoints-second-tool.json"
+    if second_path.exists():
+        try:
+            second = json.loads(second_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            second = {}
+        checks = [c for c in (second.get("checks") or []) if isinstance(c, dict)]
+        if checks and all(c.get("confirmed_classical_x25519") for c in checks):
+            names = ", ".join(str(c.get("host")) for c in checks)
+            parts.append(
+                '<div class="callout"><strong>Second tool check:</strong> '
+                f'<code>{esc(second.get("openssl_version") or "OpenSSL")}</code> <code>s_client</code> '
+                f'confirmed classical <code>X25519</code> and a rejected hybrid-only offer for {esc(names)} '
+                f'on {esc(str(second.get("checked_at") or "")[:10])}. '
+                '<a href="/data/evidence/endpoints-second-tool.json">Transcript</a>.</div>'
+            )
     if not results:
         parts.append('<div class="empty-state">No public endpoint run has been published yet.</div>')
     else:

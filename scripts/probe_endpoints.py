@@ -102,7 +102,7 @@ def probe_one(binary: Path, endpoint: dict[str, Any], timeout: int) -> tuple[dic
         "key_exchange": str(evidence.get("key_exchange") or ""),
         "protocol": str(evidence.get("protocol") or ""),
         "tls_version": str(evidence.get("version") or ""),
-        "detail": str(finding.get("detail") or raw.get("error") or ""),
+        "detail": str(finding.get("detail") or raw.get("error") or "").split("; cert ")[0],
     }
     if raw.get("error"):
         result["error"] = str(raw["error"])
@@ -146,6 +146,7 @@ def main() -> int:
     parser.add_argument("--run-url", default="")
     parser.add_argument("--timeout", type=int, default=15)
     parser.add_argument("--summary-out", type=Path)
+    parser.add_argument("--vantage", default="GitHub Actions hosted runner")
     args = parser.parse_args()
 
     tested_at = args.tested_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -175,6 +176,7 @@ def main() -> int:
         "generated_at": tested_at,
         "pq_doctor_version": args.pq_doctor_version,
         "run_url": args.run_url or None,
+        "vantage": args.vantage,
         "results": results,
     }
     write_json(args.out_dir / "latest.json", run)

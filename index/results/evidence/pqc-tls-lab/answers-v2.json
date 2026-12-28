@@ -1,7 +1,7 @@
 {
   "tool": {
     "name": "pq-doctor",
-    "version": "0.62.1",
+    "version": "0.62.1+local.2026-12-28",
     "invocation": "pq-doctor probe <endpoint>:443 --json [--profile cnsa2]"
   },
   "answers": [
@@ -26,17 +26,17 @@
     {
       "endpoint": "KX-01",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-01",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-01",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-01",
       "question": "any_hybrid_supported",
       "answer": "no",
       "kind": "explicit"
@@ -44,14 +44,14 @@
     {
       "endpoint": "KX-01",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-01",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-01",
@@ -80,17 +80,17 @@
     {
       "endpoint": "KX-02",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-02",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-02",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-02",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -98,14 +98,14 @@
     {
       "endpoint": "KX-02",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-02",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-02",
@@ -134,17 +134,17 @@
     {
       "endpoint": "KX-02-t13",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-02-t13",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-02-t13",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-02-t13",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -152,14 +152,14 @@
     {
       "endpoint": "KX-02-t13",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-02-t13",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-02-t13",
@@ -188,17 +188,17 @@
     {
       "endpoint": "KX-03",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-03",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-03",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-03",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -206,14 +206,14 @@
     {
       "endpoint": "KX-03",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-03",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-03",
@@ -242,17 +242,17 @@
     {
       "endpoint": "KX-03a",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-03a",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-03a",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-03a",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -260,14 +260,14 @@
     {
       "endpoint": "KX-03a",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-03a",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-03a",
@@ -296,17 +296,17 @@
     {
       "endpoint": "KX-04",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-04",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-04",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-04",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -314,14 +314,14 @@
     {
       "endpoint": "KX-04",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-04",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-04",
@@ -350,8 +350,8 @@
     {
       "endpoint": "KX-05",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-05",
@@ -368,14 +368,14 @@
     {
       "endpoint": "KX-05",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-05",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-05",
@@ -404,17 +404,17 @@
     {
       "endpoint": "KX-13",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-13",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-13",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-13",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -422,14 +422,14 @@
     {
       "endpoint": "KX-13",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-13",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-13",
@@ -458,17 +458,17 @@
     {
       "endpoint": "KX-14",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
-    },
-    {
-      "endpoint": "KX-14",
-      "question": "mlkem1024_supported",
       "answer": "no",
       "kind": "explicit"
     },
     {
       "endpoint": "KX-14",
+      "question": "mlkem1024_supported",
+      "answer": "no",
+      "kind": "explicit"
+    },
+    {
+      "endpoint": "KX-14",
       "question": "any_hybrid_supported",
       "answer": "yes",
       "kind": "explicit"
@@ -476,14 +476,14 @@
     {
       "endpoint": "KX-14",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-14",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-14",
@@ -512,8 +512,8 @@
     {
       "endpoint": "KX-15",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-15",
@@ -536,8 +536,8 @@
     {
       "endpoint": "KX-15",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "yes",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-15",
@@ -567,7 +567,7 @@
       "endpoint": "KX-16",
       "question": "mlkem768_supported",
       "answer": "unknown",
-      "kind": "unsupported"
+      "kind": "execution_failure"
     },
     {
       "endpoint": "KX-16",
@@ -620,8 +620,8 @@
     {
       "endpoint": "KX-17",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-17",
@@ -644,8 +644,8 @@
     {
       "endpoint": "KX-17",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "KX-17",
@@ -674,14 +674,14 @@
     {
       "endpoint": "PV-01",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "PV-01",
       "question": "mlkem1024_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "PV-01",
@@ -692,8 +692,8 @@
     {
       "endpoint": "PV-01",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "PV-01",
@@ -728,8 +728,8 @@
     {
       "endpoint": "RT-01",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-01",
@@ -746,14 +746,14 @@
     {
       "endpoint": "RT-01",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-01",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-01",
@@ -782,8 +782,8 @@
     {
       "endpoint": "RT-02",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-02",
@@ -800,14 +800,14 @@
     {
       "endpoint": "RT-02",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-02",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-02",
@@ -836,8 +836,8 @@
     {
       "endpoint": "RT-03-fixed",
       "question": "mlkem768_supported",
-      "answer": "unknown",
-      "kind": "unsupported"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-03-fixed",
@@ -854,14 +854,14 @@
     {
       "endpoint": "RT-03-fixed",
       "question": "any_pq_pure_supported",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-03-fixed",
       "question": "tls12_handshake_succeeds",
-      "answer": "unknown",
-      "kind": "execution_failure"
+      "answer": "no",
+      "kind": "explicit"
     },
     {
       "endpoint": "RT-03-fixed",

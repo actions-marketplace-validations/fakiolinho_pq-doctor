@@ -45,7 +45,8 @@ jobs:
           uvx --with-requirements docs/requirements.txt python scripts/probe_endpoints.py \
             --binary dist/pq-doctor --out-dir index/endpoints \
             --pq-doctor-version "$VERSION" --tested-at "$tested_at" \
-            --run-url "$RUN_URL" --summary-out endpoints-summary.md
+            --run-url "$RUN_URL" --summary-out endpoints-summary.md \
+            --vantage "GitHub Actions hosted runner (linux x64)"
       - name: Open or update results pull request
         env:
           GH_TOKEN: ${{ github.token }}

@@ -402,6 +402,15 @@ class IndexTests(unittest.TestCase):
         self.assertIn('__version__ = "1.0.0"', init)
         self.assertIn("def get(", init)
 
+    def test_home_featured_report_is_crypto_policy_not_self_check(self):
+        import build_index_site
+
+        reports = build_index_site.load_reports()
+        featured = [r["slug"] for r in reports if r.get("featured")]
+        self.assertIn("default-crypto-policy-blocks-mlkem", featured)
+        self.assertNotIn("pqc-tls-lab-selfcheck", featured)
+        self.assertEqual(featured[0], "default-crypto-policy-blocks-mlkem")
+
     def test_stack_picker_accepts_extensionless_dockerfile(self):
         import build_index_site
 

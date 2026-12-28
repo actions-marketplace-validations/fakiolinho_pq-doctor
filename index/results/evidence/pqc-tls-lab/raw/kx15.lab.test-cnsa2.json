@@ -1,13 +1,13 @@
 {
-  "schema_version": "1.11",
+  "schema_version": "1.12",
   "tool": "pq-doctor",
   "version": "0.62.1",
-  "generated_at_unix": 1798477395,
+  "generated_at_unix": 1798482608,
   "scope": "probe",
   "profile": "cnsa2",
   "asset": "kx15.lab.test:443",
-  "hostname": "f49faf702eca",
-  "os": "Debian GNU/Linux 13",
+  "hostname": "1fdebf45b99e",
+  "os": "Alpine Linux 3.25.1",
   "counts": {
     "pq": 1,
     "partial": 0,
@@ -38,6 +38,8 @@
         "key_exchange": "X25519",
         "mlkem1024_key_exchange": "MLKEM1024",
         "mlkem1024_preferred": "MLKEM1024",
+        "mlkem768_refused": "server refused pure MLKEM768 (handshake_failure)",
+        "tls12_key_exchange": "X25519",
         "signature": "ECDSA_NISTP256_SHA256",
         "cert": {
           "subject": "lab.test",
