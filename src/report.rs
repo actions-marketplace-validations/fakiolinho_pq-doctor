@@ -138,6 +138,9 @@ pub struct Evidence {
     /// Why the TLS 1.2-only handshake failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tls12_refused: Option<String>,
+    /// `--enumerate-groups`: one independent handshake per named group.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub group_probes: Vec<GroupProbe>,
     /// Handshake signature scheme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<String>,
@@ -183,6 +186,16 @@ pub struct Evidence {
     /// `keys`: CRL metadata (protocol `x509-crl`; signature not verified).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crl: Option<crate::cert::CrlInfo>,
+}
+
+/// One independent TLS group probe (`--enumerate-groups`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupProbe {
+    pub group: String,
+    /// `accepted`, `refused` (a TLS alert) or `unknown` (timeout, reset, closed).
+    pub result: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// Public metadata of a JSON Web Key (RFC 7517), never key material (`n`,
@@ -737,7 +750,7 @@ impl Coverage {
 
 /// The version of the report's JSON shape (`docs/reference/report.schema.json`).
 /// Additive changes bump the minor, breaking ones the major.
-pub const SCHEMA_VERSION: &str = "1.12";
+pub const SCHEMA_VERSION: &str = "1.13";
 
 /// Rows by status: every row, info included.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1101,7 +1114,7 @@ mod id_tests {
             }
         );
         assert!(r.findings.iter().all(|f| !f.id.is_empty()));
-        assert_eq!(r.schema_version, "1.12");
+        assert_eq!(r.schema_version, "1.13");
     }
 }
 

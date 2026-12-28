@@ -1168,6 +1168,7 @@ pub(crate) fn probe(
         mlkem1024_preferred: None,
         mlkem768: None,
         tls12: None,
+        group_probes: Vec::new(),
         headers: Vec::new(),
         quic: true,
     })

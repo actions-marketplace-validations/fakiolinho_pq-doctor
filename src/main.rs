@@ -214,6 +214,12 @@ struct Cli {
     #[arg(long, global = true, value_name = "FILE", requires = "sign_key")]
     sign_pq_key: Option<PathBuf>,
 
+    /// Enumerate TLS key-exchange groups with one independent handshake per group
+    /// (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, MLKEM768, MLKEM1024) plus a
+    /// separate TLS 1.2 handshake. Records group_probes evidence; slower than the default scan.
+    #[arg(long, global = true)]
+    enumerate_groups: bool,
+
     /// Export metrics to this OTLP/HTTP JSON endpoint (e.g. http://localhost:4318; /v1/metrics
     /// is appended). Also read OTEL_EXPORTER_OTLP_METRICS_ENDPOINT / OTEL_EXPORTER_OTLP_ENDPOINT.
     /// Tokens and extra headers come from environment variables only.
@@ -2508,6 +2514,14 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
             p.local_connections.push(extra.into());
         }
     }
+    if cli.enumerate_groups {
+        let extra = "--enumerate-groups: one independent TLS 1.3 handshake per named group (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, MLKEM768, MLKEM1024) plus a separate TLS 1.2 handshake, without gating";
+        if !p.outbound.is_empty() {
+            p.outbound.push(extra.into());
+        } else if !p.local_connections.is_empty() {
+            p.local_connections.push(extra.into());
+        }
+    }
     // The plan itself always goes to stdout: --plan writes nothing.
     if cli.format() == Format::Json {
         println!("{}", serde_json::to_string_pretty(&p)?);
@@ -2817,6 +2831,7 @@ fn real_main() -> Result<ExitCode> {
         return Ok(usage_error(e));
     }
     profile::set(cli.profile);
+    tls::set_enumerate_groups(cli.enumerate_groups);
     let timeout = Duration::from_secs(cli.timeout.max(1));
     if cli.offline {
         use std::io::IsTerminal;

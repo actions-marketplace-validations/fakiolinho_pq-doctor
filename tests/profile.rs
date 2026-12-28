@@ -112,7 +112,7 @@ fn cnsa2_judges_ml_kem_1024() {
     args.extend(targets);
     let v = json(&args);
     assert_eq!(v["profile"], "cnsa2");
-    assert_eq!(v["schema_version"], "1.12");
+    assert_eq!(v["schema_version"], "1.13");
     assert_eq!(statuses(&v), ["not_pq", "pq", "not_pq"]);
     let f = &v["findings"];
     let detail = |i: usize| f[i]["detail"].as_str().unwrap().to_string();
@@ -170,6 +170,34 @@ fn probe_records_pure_mlkem768_and_tls12() {
     let e = &v["findings"][0]["evidence"];
     assert!(e["mlkem768_refused"].is_string(), "{e}");
     assert_eq!(e["tls12_key_exchange"], "X25519", "{e}");
+}
+
+#[test]
+fn enumerate_groups_records_independent_group_probes() {
+    let modern = server(vec![
+        kx_group::SECP384R1MLKEM1024,
+        kx_group::X25519MLKEM768,
+        kx_group::X25519,
+    ]);
+    let v = json(&[
+        "probe",
+        &modern,
+        "--json",
+        "--timeout",
+        "5",
+        "--enumerate-groups",
+    ]);
+    let probes = v["findings"][0]["evidence"]["group_probes"]
+        .as_array()
+        .expect("group_probes array");
+    assert_eq!(probes.len(), 5, "{probes:?}");
+    let by_group: std::collections::BTreeMap<_, _> = probes
+        .iter()
+        .map(|p| (p["group"].as_str().unwrap(), p["result"].as_str().unwrap()))
+        .collect();
+    assert_eq!(by_group["SecP384r1MLKEM1024"], "accepted");
+    assert_eq!(by_group["X25519MLKEM768"], "accepted");
+    assert_eq!(by_group["MLKEM768"], "refused");
 }
 
 #[test]

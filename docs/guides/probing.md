@@ -52,6 +52,7 @@ Long lists go in a file, one target per line with `#` comments: `pq-doctor probe
 | `--rate <n>` | At most n new connections per second, spaced evenly across all probes (e.g. `10`, `10/s`, `0.5` for one every two seconds). Default: no limit. See [Probing etiquette](#probing-etiquette) |
 | `--timeout <s>` | Per-connection timeout (default 5) |
 | `--fix` | Fix plan after the table |
+| `--enumerate-groups` | Slow independent enumeration: one TLS 1.3 handshake per group (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM768`, `MLKEM1024`) plus a separate TLS 1.2 handshake, without gating. Records `group_probes` evidence. |
 | `--json`, `--cbom`, `--strict`, `--brief` | As everywhere |
 
 ## Recipes
@@ -129,6 +130,8 @@ rustls sends the extensions in a random order on every connection, so a JA3 fing
 | SQL Server TDS 8.0, mixed | `t13d1011t0_61a7ad8aa9b6_0d308c48d2a3` |
 
 The pure ML-KEM-768 probe offers only `MLKEM768` on TLS 1.3; the TLS 1.2 probe offers `x25519`, `secp256r1` and `secp384r1` on TLS 1.2 only. Their results are recorded in `mlkem768_key_exchange`/`mlkem768_refused` and `tls12_key_exchange`/`tls12_refused`.
+
+With `--enumerate-groups`, pq-doctor runs one independent TLS 1.3 handshake per group (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM768`, `MLKEM1024`) plus an independent TLS 1.2 handshake, with no gating between them. Each group probe is recorded in `evidence.group_probes` as `accepted`, `refused` (a TLS alert) or `unknown` (timeout, reset or closed connection). This mode makes about seven TLS handshakes per target and is off by default.
 
 Other rustls-based clients with the same settings share these fingerprints: a JA4 match says "rustls with pq-doctor's groups", not "certainly pq-doctor". Two more things are pq-doctor's own: SSH probes send the identification string `SSH-2.0-pq-doctor_<version>`, and SMTP probes say `EHLO pq-doctor.invalid`.
 
