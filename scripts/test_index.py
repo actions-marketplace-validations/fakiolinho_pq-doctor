@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -411,6 +412,36 @@ class IndexTests(unittest.TestCase):
         init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
         self.assertIn('__version__ = "1.0.0"', init)
         self.assertIn("def get(", init)
+
+    def test_plan_chunks_matrix_under_github_job_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "github-output.txt"
+            args = argparse.Namespace(
+                event="workflow_dispatch",
+                products="",
+                changed_files="",
+                changed_products="",
+                cases="",
+                chunk_size=8,
+                products_dir=str(lib.PRODUCTS_DIR),
+                schema=str(lib.INDEX_DIR / "schema" / "product.schema.json"),
+                github_output=str(out),
+            )
+            self.assertEqual(index_ci.cmd_plan(args), 0)
+            values = dict(
+                line.split("=", 1) for line in out.read_text().splitlines()
+            )
+            self.assertEqual(values["count"], "291")
+            self.assertEqual(values["has_cases"], "true")
+            matrix = json.loads(values["matrix"])
+            self.assertLessEqual(len(matrix["include"]), 256)
+            cases = [
+                item
+                for chunk in matrix["include"]
+                for item in json.loads(chunk["cases"])
+            ]
+            self.assertEqual(len(cases), 291)
+            self.assertEqual(len({item["key"] for item in cases}), 291)
 
     def test_home_featured_report_is_crypto_policy_not_self_check(self):
         import build_index_site
