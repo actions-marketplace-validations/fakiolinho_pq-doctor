@@ -79,6 +79,33 @@
       "minimum": 1,
       "description": "Optional editorial usage rank (1 = most used) for the decision-maker summary."
     },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "proposal", "proposal_status", "proposal_source"],
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Measured signature scheme for transaction-signature products."
+        },
+        "proposal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Proposal that would change the signature scheme."
+        },
+        "proposal_status": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Status of the proposal at the time recorded."
+        },
+        "proposal_source": {
+          "type": "string",
+          "format": "uri",
+          "description": "Official source for the proposal and its status."
+        }
+      }
+    },
     "check_command": {
       "type": "string",
       "minLength": 1,

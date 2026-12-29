@@ -1,5 +1,5 @@
 ---
-title: "30 of 34 public TLS services are PQ ready; 94 of 295 measured cases are not"
+title: "30 of 34 public TLS services are PQ ready; 90 of 291 measured cases are not"
 description: "Nightly probes show 30 public services negotiating X25519MLKEM768, while GitHub, GitHub API, Let's Encrypt ACME API and Ubuntu still negotiate X25519."
 published_at: "2026-12-29"
 status: verified
@@ -9,11 +9,11 @@ cases: []
 verification: "pq-doctor 0.63.0 nightly probes of 34 public TLS endpoints on 2026-12-28, plus OpenSSL 3.6.1 restricted-group checks for the four not-ready endpoints"
 ---
 
-**Claim:** In the 2026-12-28 nightly run, 30 of 34 public TLS endpoints negotiated `X25519MLKEM768` by default and 4 negotiated classical `X25519`. Across the Post-Quantum Index, 94 of 295 measured product cases are not PQ ready, with 200 ready and 1 partial. Excluding the four protocol-defined blockchain signing rows, the transport total is 90 not ready out of 291 cases.
+**Claim:** In the 2026-12-28 nightly run, 30 of 34 public TLS endpoints negotiated `X25519MLKEM768` by default and 4 negotiated classical `X25519`. Across the Post-Quantum Index, 90 of 291 measured transport cases are not PQ ready, with 200 ready and 1 partial. The four separate protocol-defined blockchain signing rows are excluded.
 
 ## Result
 
-The nightly probe contacted 34 public services from a GitHub Actions hosted runner with pq-doctor 0.63.0. Of those, 30 are PQ ready by default with `X25519MLKEM768`; GitHub, GitHub API, Let's Encrypt ACME API and Ubuntu negotiated `X25519`.
+The nightly probe contacted 34 public services from a GitHub Actions hosted runner with pq-doctor 0.63.0 on 2026-12-28. Of those, 30 are PQ ready by default with `X25519MLKEM768`; GitHub, GitHub API, Let's Encrypt ACME API and Ubuntu negotiated `X25519`.
 
 | Endpoint | Target | Verdict | Key exchange |
 |---|---|---|---|
@@ -28,7 +28,7 @@ For the four not-ready endpoints, an independent OpenSSL 3.6.1 `s_client` check 
 
 ## Index totals
 
-The published index dataset has 295 measured product cases: 200 PQ ready, 1 partly PQ ready and 94 not PQ ready. The 94 not-ready cases are the complement of the 200 ready cases at the measured default configurations; the one partial case is counted separately.
+The published index dataset has 295 measured product cases: 200 PQ ready, 1 partly PQ ready and 94 not PQ ready. That total includes four protocol-defined blockchain signing rows; excluding them, the transport total used in the claim above is 90 not ready out of 291 cases. The one partial case is counted separately.
 
 ## Scope
 

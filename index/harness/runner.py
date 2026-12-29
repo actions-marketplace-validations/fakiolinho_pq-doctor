@@ -823,6 +823,13 @@ def harness_server_tls(
                         "certificate_key": "ML-DSA-65",
                         "certificate_signature": "ML-DSA-65",
                     }
+                elif lib.signature_product_load_failure(detail):
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: " + lib.signature_product_load_detail(detail),
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
                 else:
                     signature = {
                         "signature_verdict": "not_ready",

@@ -12,6 +12,12 @@ check_command: solana sign-offchain-message "test"
 version_command: solana --version
 published: true
 added_at: '2026-12-29'
+protocol:
+  scheme: Ed25519
+  proposal: "SIMD-0759: Typed Transaction Signers"
+  proposal_status: Idea
+  proposal_source: https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0759-typed-transaction-signers.md
+
 cases:
 - version: '1.18'
   platform: docker.io/solanalabs/solana:v1.18.26

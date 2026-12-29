@@ -260,6 +260,66 @@ class IndexTests(unittest.TestCase):
             "TLS handshake failed: handshake_failure",
         )
 
+    def test_signature_load_failure_classification(self):
+        for detail in (
+            "failed to parse private key",
+            "tls: failed to parse private key",
+            "Cannot read certificate file: error:03000072:digital envelope routines::decode error",
+            "Unable to get certificate from '/tmp/pq-tls/tls.crt'",
+            "Failed to load certificate chain from /harness/tls/tls.crt",
+            "Failed to create SSL context using Native transport",
+            "failed: 2.16.840.1.101.3.4.3.18 KeyFactory not available",
+        ):
+            self.assertTrue(lib.signature_product_load_failure(detail), detail)
+        for detail in ("No such file or directory", "permission denied", "connection refused", "timed out"):
+            self.assertFalse(lib.signature_product_load_failure(detail), detail)
+            self.assertTrue(lib.signature_harness_error_is_untestable(detail), detail)
+        self.assertEqual(lib.signature_product_load_detail("tls: failed to parse private key"), "failed to parse private key.")
+        self.assertEqual(
+            lib.signature_product_load_detail("Cannot read certificate file: error:03000072:digital envelope routines::decode error"),
+            "OpenSSL decode error.",
+        )
+        self.assertEqual(
+            lib.signature_product_load_detail("Unable to get certificate from '/tmp/pq-tls/tls.crt'"),
+            "could not load the ML-DSA-65 certificate and key.",
+        )
+        self.assertEqual(
+            lib.signature_product_load_detail("Failed to load certificate chain from /harness/tls/tls.crt"),
+            "failed to load the ML-DSA-65 certificate chain.",
+        )
+        self.assertEqual(
+            lib.signature_product_load_detail("Failed to create SSL context using Native transport"),
+            "failed to create an SSL context with the ML-DSA-65 keystore.",
+        )
+
+    def test_blockchain_protocol_block_replaces_verdict_box(self):
+        import build_index_site
+
+        p = product([case(version="1.0", harness="signing", check="blockchain-signature")], pid="chain")
+        p["measurement"] = "transaction-signatures"
+        p["protocol"] = {
+            "scheme": "ECDSA secp256k1",
+            "proposal": "BIP-361: Post Quantum Migration and Legacy Signature Sunset",
+            "proposal_status": "Draft (Informational)",
+            "proposal_source": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+        }
+        markup = build_index_site.protocol_fact_markup(p)
+        self.assertIn("Scheme", markup)
+        self.assertIn("ECDSA secp256k1", markup)
+        self.assertIn("BIP-361", markup)
+        self.assertIn("Draft (Informational)", markup)
+        self.assertIn("https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki", markup)
+        page = build_index.make_product_page(
+            p,
+            {},
+            [],
+            {"pq_doctor_version": "0.63.0", "stale_days": 30},
+            datetime(2026, 12, 29, tzinfo=timezone.utc),
+        )
+        self.assertIn("**Scheme:** `ECDSA secp256k1`", page)
+        self.assertIn("BIP-361", page)
+        self.assertNotIn("**Latest signature verdict:**", page)
+
     def test_headlines_and_first_ready_versions(self):
         p = product(
             [

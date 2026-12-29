@@ -12,6 +12,12 @@ check_command: bitcoin-cli signmessage <address> "test"
 version_command: bitcoind --version | head -n 1
 published: true
 added_at: '2026-12-29'
+protocol:
+  scheme: ECDSA secp256k1
+  proposal: "BIP-361: Post Quantum Migration and Legacy Signature Sunset"
+  proposal_status: Draft (Informational)
+  proposal_source: https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki
+
 cases:
 - version: '32.1'
   platform: docker.io/bitcoin/bitcoin:32.1

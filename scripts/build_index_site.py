@@ -2301,6 +2301,30 @@ def unique_result_values(version_results: list[dict[str, Any]], getter) -> str:
     return " / ".join(values) or "n/a"
 
 
+def protocol_fact_markup(product: dict[str, Any]) -> str:
+    protocol = product.get("protocol") or {}
+    scheme = str(protocol.get("scheme") or "n/a")
+    proposal = str(protocol.get("proposal") or "n/a")
+    status = str(protocol.get("proposal_status") or "n/a")
+    source = str(protocol.get("proposal_source") or "")
+    source_html = (
+        f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(source)}</a>'
+        if source
+        else "n/a"
+    )
+    proposal_html = (
+        f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(proposal)}</a>'
+        if source
+        else esc(proposal)
+    )
+    return (
+        f'<div class="fact"><dt>Scheme</dt><dd>{esc(scheme)}</dd></div>'
+        f'<div class="fact"><dt>Proposal</dt><dd>{proposal_html}</dd></div>'
+        f'<div class="fact"><dt>Proposal status</dt><dd>{esc(status)}</dd></div>'
+        f'<div class="fact"><dt>Source</dt><dd>{source_html}</dd></div>'
+    )
+
+
 def render_version(
     product: dict[str, Any],
     version: str,
@@ -2382,9 +2406,8 @@ def render_version(
             f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
             f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
             f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
-            f'<div class="fact"><dt>Signature scheme</dt><dd>{esc(str(info.get("signature") or "n/a"))}</dd></div>'
-            f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(info["headline"])}</dd></div>'
-            f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
+            + protocol_fact_markup(product)
+            + f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
         )
         extra_strips = ""
     else:
@@ -2766,9 +2789,8 @@ def render_product_page(
             facts = (
                 f'<div class="fact"><dt>Latest measured</dt><dd><a href="{esc(version_url(product, latest_version))}">{esc(version_rolling_label(product, latest_version, results))}</a>'
                 + lts_badge_for(product, latest_version, now) + eol_badge_for(product, latest_version, now) + '</dd></div>'
-                f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(latest_info["headline"])}</dd></div>'
-                f'<div class="fact"><dt>Signature scheme</dt><dd>{esc(str(latest_info.get("signature") or "n/a"))}</dd></div>'
-                f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
+                + protocol_fact_markup(product)
+                + f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
             )
         else:
             facts = (

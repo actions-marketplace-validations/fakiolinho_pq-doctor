@@ -523,20 +523,69 @@ def classify_client_failure(raw: str) -> tuple[str, str]:
     return "unknown", f"Could not test: {short}."
 
 
-def signature_harness_error_is_untestable(detail: str) -> bool:
-    """True when a server ML-DSA certificate test failed before a certificate verdict."""
+def signature_product_load_failure(detail: str) -> bool:
+    """True when the product itself could not parse or load an ML-DSA key/certificate."""
     lower = str(detail or "").lower()
     tokens = (
         "failed to parse private key",
+        "decode error",
         "failed to load cert/key pair",
-        "unable to get certificate",
-        "could not find server certificate private key",
         "failed to load certificate:",
         "cannot read certificate file",
+        "could not read server certificate private key",
+        "could not find server certificate private key",
+        "keyfactory not available",
+        "signature algorithm is not supported",
+        "unable to parse signature algorithm",
+        "unsupported algorithm",
+        "unable to get certificate",
         "failed to load certificate chain",
         "failed to create ssl context",
+        "no available authentication scheme",
     )
     return any(token in lower for token in tokens)
+
+
+def signature_harness_error_is_untestable(detail: str) -> bool:
+    """True when a server ML-DSA certificate test failed on path, permission or connection setup."""
+    lower = str(detail or "").lower()
+    tokens = (
+        "no such file",
+        "permission denied",
+        "connection refused",
+        "connection timed out",
+        "timed out",
+    )
+    return any(token in lower for token in tokens)
+
+
+def signature_product_load_detail(detail: str) -> str:
+    """Return a short, plain detail for an ML-DSA key or certificate load failure."""
+    lower = str(detail or "").lower()
+    if "keyfactory not available" in lower:
+        return "Java KeyFactory not available."
+    if "signature algorithm is not supported" in lower:
+        return "the signature algorithm is not supported."
+    if "unable to parse signature algorithm" in lower:
+        return "unable to parse signature algorithm."
+    if "unsupported algorithm" in lower or "pkey_set_type" in lower:
+        return "OpenSSL does not support ML-DSA."
+    if "decode error" in lower:
+        return "OpenSSL decode error."
+    if "failed to parse private key" in lower or "failed to load cert/key pair" in lower:
+        return "failed to parse private key."
+    if "server certificate private key" in lower:
+        return "OpenSSL could not load the ML-DSA-65 private key."
+    if "unable to get certificate" in lower:
+        return "could not load the ML-DSA-65 certificate and key."
+    if "failed to load certificate chain" in lower:
+        return "failed to load the ML-DSA-65 certificate chain."
+    if "failed to create ssl context" in lower:
+        return "failed to create an SSL context with the ML-DSA-65 keystore."
+    if "no available authentication scheme" in lower:
+        return "no available authentication scheme."
+    cleaned = short_error(str(detail or ""), 180).strip(" .:;-")
+    return (cleaned or "could not load the ML-DSA-65 key or certificate") + "."
 
 
 def is_pq_signature_name(name: str) -> bool:

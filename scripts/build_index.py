@@ -128,8 +128,17 @@ def make_product_page(
     if signing_product:
         latest = lib.latest_version(product)
         latest_info = lib.headline_for_version(product, latest, results) if latest else {"headline": lib.HEADLINE_UNTESTED, "signature": ""}
-        lines.append(f"**Latest signature verdict:** {verdict_label(latest_info['headline'])}  ")
-        lines.append(f"**Signature scheme:** {escape_code_inline(str(latest_info.get('signature') or 'n/a'))}  ")
+        protocol = product.get("protocol") or {}
+        lines.append(f"**Scheme:** {escape_code_inline(str(protocol.get('scheme') or latest_info.get('signature') or 'n/a'))}  ")
+        source = str(protocol.get("proposal_source") or "")
+        proposal = str(protocol.get("proposal") or "n/a")
+        lines.append(
+            f"**Proposal:** [{proposal}]({source}) ({protocol.get('proposal_status') or 'status n/a'})  "
+            if source
+            else f"**Proposal:** {proposal} ({protocol.get('proposal_status') or 'status n/a'})  "
+        )
+        if source:
+            lines.append(f"**Source:** {source}  ")
     else:
         lines.append(f"**First ready by default:** {first_default or not_ready_text}  ")
         lines.append(f"**First ready after configuration:** {first_any or not_ready_text}  ")
