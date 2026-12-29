@@ -611,7 +611,7 @@ def make_summary_page(
         "",
         "## Signatures",
         "",
-        f"On the latest measured version of each of {len(products)} products: {', '.join(latest_sig_parts)}. Across all {case_total} cases: {', '.join(sig_parts)}. Signatures are measured separately from the key-exchange verdicts above, and many measured products still present classical certificates. Server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, host-image rows test nginx with an ML-DSA-65 certificate, and SSH rows use the offered host-key algorithms. Cases where the harness cannot present an ML-DSA certificate are marked not measured.",
+        f"On the latest measured version of each of {len(products)} products: {', '.join(latest_sig_parts)}. Across all {case_total} cases: {', '.join(sig_parts)}. Signatures are measured separately from the key-exchange verdicts above, and many measured products still present classical certificates or classical transaction signatures. Server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, host-image rows test nginx with an ML-DSA-65 certificate, and SSH rows use the offered host-key algorithms. Cases where the harness cannot present an ML-DSA certificate are marked not measured.",
     ])
     not_ready = []
     for product in products:
