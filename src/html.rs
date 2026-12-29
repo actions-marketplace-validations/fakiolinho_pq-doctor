@@ -354,6 +354,7 @@ fn scope_title(scope: &str) -> &str {
         "probe" => "Endpoint probe",
         "signatures" => "Live signatures",
         "keys" => "Key inventory",
+        "blockchain" => "Blockchain signatures",
         "k8s" => "Kubernetes cluster",
         "docker" => "Docker containers",
         "pcap" => "Packet capture",

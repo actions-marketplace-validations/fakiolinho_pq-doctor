@@ -577,6 +577,22 @@ pub fn remedy(f: &Finding, os: &Os) -> Option<Remedy> {
                 verify: Some(format!("pq-doctor signatures {endpoint}")),
             }
         }
+        "blockchain-key" => Remedy {
+            summary: "This blockchain public key uses a classical signature algorithm.".into(),
+            steps: vec![
+                step("Use a product or wallet that supports a post-quantum transaction signature scheme (for example ML-DSA, SLH-DSA, XMSS, Falcon or SPHINCS+); a classical key cannot be upgraded in place."),
+                step("Plan the address, script and wallet migration before switching keys; consensus and client support decide when transactions signed with the new scheme are accepted."),
+            ],
+            verify: Some("pq-doctor blockchain .".into()),
+        },
+        "blockchain-signature" => Remedy {
+            summary: "This blockchain key or signature uses a classical signature algorithm.".into(),
+            steps: vec![
+                step("Replace secp256k1/ECDSA or Ed25519 signing keys with a post-quantum signature scheme only where the chain, wallets and verifiers already support it."),
+                step("Keep classical signatures where consensus still requires them and track the product's or chain's PQ roadmap; do not assume a held asset is protected by a PQ signature before migration is supported."),
+            ],
+            verify: Some("pq-doctor blockchain .".into()),
+        },
         "x509-cert" => Remedy {
             summary: "This certificate file uses a classical public key or certificate signature.".into(),
             steps: vec![
@@ -2207,8 +2223,15 @@ pub fn priority(f: &Finding, all: &[Finding]) -> Priority {
         "services" if f.items.is_empty() && !f.detail.contains("loopback only") => First,
         "services" => Optional,
         _ if c.starts_with("versions-") => Optional,
-        "browser" | "go-cli" | "ssh-keys" | "ssh-key" | "x509-cert" | "docker-hint"
-        | "tailscale" => Optional,
+        "browser"
+        | "go-cli"
+        | "ssh-keys"
+        | "ssh-key"
+        | "x509-cert"
+        | "docker-hint"
+        | "tailscale"
+        | "blockchain-key"
+        | "blockchain-signature" => Optional,
         // outbound-*, homebrew-openssl, ssh-client, java, cloudflared, vpn,
         // macos-tls, app, pcap.
         _ => Then,

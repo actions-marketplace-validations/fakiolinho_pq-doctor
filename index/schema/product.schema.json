@@ -285,10 +285,13 @@
           },
           "description": "Linux capabilities granted to the service container (for example NET_ADMIN for an IKE responder)."
         },
-        "signing_file": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Signing probe script under index/ for the signing harness."
+        "probe": {
+          "enum": [
+            "bitcoin",
+            "ethereum",
+            "solana"
+          ],
+          "description": "Local signing probe for the signing harness, run through `pq-doctor blockchain --probe <name>` inside the pinned image."
         }
       },
       "allOf": [

@@ -8,7 +8,6 @@ verdict, key exchange, signature and detail from pq-doctor's JSON report.
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import os
 import re
@@ -208,7 +207,7 @@ def case_command(case: dict[str, Any]) -> str:
         command = "mesh" if case.get("check") == "mesh" else "k8s"
         return f"pq-doctor {command} --json"
     if harness == "signing":
-        return f"sh {case.get('signing_file') or ''} (in {case.get('platform')})"
+        return f"pq-doctor blockchain --probe {case.get('probe') or ''} --json"
     return "pq-doctor scan --json"
 
 
@@ -501,113 +500,35 @@ pq-doctor probe https://127.0.0.1:443 --json --timeout 20 > /harness/tls/signatu
     }
 
 
-BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-
-
-def decode_base58(text: str) -> bytes:
-    number = 0
-    for char in str(text):
-        if char not in BASE58_ALPHABET:
-            return b""
-        number = number * 58 + BASE58_ALPHABET.index(char)
-    body = number.to_bytes((number.bit_length() + 7) // 8, "big") if number else b""
-    leading = len(str(text)) - len(str(text).lstrip("1"))
-    return b"\x00" * leading + body
-
-
-def classify_signing_output(raw: dict[str, Any]) -> tuple[str, str]:
-    scheme = str(raw.get("scheme") or "").strip()
-    public_hex = str(raw.get("public_key_hex") or "").lower()
-    signature_hex = str(raw.get("signature_hex") or "").lower()
-    signature_b64 = str(raw.get("signature_base64") or "")
-    public_b58 = str(raw.get("public_key_base58") or "")
-    signature_b58 = str(raw.get("signature_base58") or "")
-    if not scheme and len(public_hex) == 66 and public_hex[:2] in ("02", "03") and signature_b64:
-        try:
-            if len(base64.b64decode(signature_b64)) == 65:
-                scheme = "ECDSA secp256k1"
-        except Exception:  # noqa: BLE001
-            pass
-    if not scheme and len(public_hex) == 130 and public_hex.startswith("04") and len(signature_hex) == 130:
-        scheme = "ECDSA secp256k1"
-    if not scheme and public_b58 and signature_b58:
-        if len(decode_base58(public_b58)) == 32 and len(decode_base58(signature_b58)) == 64:
-            scheme = "Ed25519"
-    if not scheme:
-        return "", "unknown"
-    verdict = "ready" if lib.is_pq_signature_name(scheme) else "not_ready"
-    return scheme, verdict
-
-
 def harness_signing(
     product: dict[str, Any],
     case: dict[str, Any],
+    binary: Path,
     image: str,
-    script_file: str,
 ) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     pinned, digest = resolve_image(image)
     version_exact = image_version(pinned, product, case)
     meta = artifact_metadata(pinned, product)
-    script_path = lib.INDEX_DIR / script_file
-    if not script_path.exists():
-        raise RuntimeError(f"missing signing script: {script_path}")
+    probe = str(case.get("probe") or "")
+    if probe not in ("bitcoin", "ethereum", "solana"):
+        raise RuntimeError(f"missing or unknown signing probe: {probe!r}")
     proc = docker(
         "run", "--rm", "--network", "none",
-        "-v", f"{script_path.resolve()}:/harness/sign.sh:ro",
-        "--entrypoint", "sh", pinned, "/harness/sign.sh",
+        "-v", f"{binary.resolve()}:/pq-doctor:ro",
+        "--entrypoint", "/pq-doctor", pinned,
+        "blockchain", "--probe", probe, "--json",
         timeout=TIMEOUT_SERVICE, check=False,
     )
     if proc.returncode != 0:
         raise RuntimeError(
-            f"signing probe exited {proc.returncode}: {(proc.stdout + proc.stderr)[-2000:]}"
+            f"pq-doctor blockchain --probe {probe} failed ({proc.returncode}): {(proc.stdout + proc.stderr)[-2000:]}"
         )
     try:
-        raw = json.loads(proc.stdout.strip().splitlines()[-1])
-    except (json.JSONDecodeError, IndexError) as exc:
-        raise RuntimeError(f"signing probe did not return JSON: {proc.stdout[:1000]}") from exc
-    if not isinstance(raw, dict):
-        raise RuntimeError("signing probe output must be a JSON object")
-    if raw.get("verified") is False:
-        raise RuntimeError("signing probe reported signature verification failure")
-    scheme, verdict = classify_signing_output(raw)
-    if not scheme:
-        finding_status = "unknown"
-        detail = "Signing probe produced a signature, but its algorithm could not be classified."
-    else:
-        pq = verdict == "ready"
-        finding_status = "pq" if pq else "not_pq"
-        detail = (
-            f"Test message signed with {scheme} ({'post-quantum' if pq else 'classical'}); "
-            f"{'PQ ready' if pq else 'not PQ ready'}."
-        )
-    signature_detail = detail
-    finding: dict[str, Any] = {
-        "id": f"signing:{product['id']}:test-message",
-        "layer": f"{product['name']} signing",
-        "status": finding_status,
-        "detail": detail,
-        "check": "transaction-signatures",
-        "evidence": {
-            "protocol": "blockchain",
-            "signature": scheme,
-            "signature_verdict": verdict,
-            "signature_detail": signature_detail,
-            "signing_test": {
-                "message": raw.get("message") or "",
-                "public_key": raw.get("public_key_hex") or raw.get("public_key_base58") or "",
-                "signature": raw.get("signature_base64") or raw.get("signature_hex") or raw.get("signature_base58") or "",
-                "address": raw.get("address") or "",
-                "verified": raw.get("verified"),
-            },
-        },
-    }
-    report = {
-        "schema_version": "1.13",
-        "tool": "pq-doctor-index-signing",
-        "scope": "signing",
-        "asset": product["name"],
-        "findings": [finding],
-    }
+        report = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"blockchain probe did not return JSON: {proc.stdout[:1000]}") from exc
+    if not isinstance(report, dict):
+        raise RuntimeError("blockchain probe JSON must be an object")
     return report, version_exact, digest, meta, None, None
 
 
@@ -1438,7 +1359,7 @@ def main() -> int:
             report, version_exact, digest, meta, cnsa2_report, fips_report = harness_cluster(product, case, binary, out_dir)
         elif harness == "signing":
             report, version_exact, digest, meta, cnsa2_report, fips_report = harness_signing(
-                product, case, str(case["platform"]), str(case.get("signing_file") or "")
+                product, case, binary, str(case["platform"])
             )
         else:
             raise RuntimeError(f"unknown harness: {harness}")

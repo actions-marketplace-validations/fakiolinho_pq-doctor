@@ -4,6 +4,7 @@ mod apache;
 mod app;
 mod assessor;
 mod attestation;
+mod blockchain;
 mod bundle;
 mod cbom;
 mod cert;
@@ -710,6 +711,14 @@ impl Cli {
                 self.min_coverage = judge.min_coverage;
                 (None, None, None, None)
             }
+            (Some(Cmd::Blockchain { rows, judge, .. }), _) => {
+                self.cbom = rows.cbom;
+                self.brief = rows.brief;
+                self.fix = rows.fix;
+                self.strict = judge.strict;
+                self.min_coverage = judge.min_coverage;
+                (None, None, None, None)
+            }
             (
                 Some(Cmd::Signatures {
                     rows, judge, wait, ..
@@ -783,6 +792,14 @@ impl Cli {
             return Err(top.clone().error(
                 ErrorKind::ArgumentConflict,
                 "`pq-doctor keys` grades certificate and SSH key algorithms directly; --profile cnsa2 or fips is not applicable",
+            ));
+        }
+        if matches!(self.command, Some(Cmd::Blockchain { .. }))
+            && self.profile != profile::Profile::Pq
+        {
+            return Err(top.clone().error(
+                ErrorKind::ArgumentConflict,
+                "`pq-doctor blockchain` grades signature algorithms directly; --profile cnsa2 or fips is not applicable",
             ));
         }
         if matches!(self.command, Some(Cmd::Signatures { .. }))
@@ -1583,6 +1600,20 @@ enum Cmd {
         #[command(flatten)]
         judge: MergeJudge,
     },
+    /// Grade blockchain public keys and signatures (Bitcoin/Ethereum secp256k1, Solana/Ed25519, DER ECDSA and explicit post-quantum scheme names) in JSON signing reports and text files, or run a local signing probe (--probe bitcoin|ethereum|solana). Offline and read-only; never reads private keys.
+    #[command(display_order = 33)]
+    Blockchain {
+        /// Files or directories to scan (default: .)
+        #[arg(value_name = "PATH")]
+        paths: Vec<PathBuf>,
+        /// Run a local signing probe with the product's own CLI: bitcoin, ethereum or solana
+        #[arg(long, value_parser = ["bitcoin", "ethereum", "solana"], conflicts_with = "paths")]
+        probe: Option<String>,
+        #[command(flatten)]
+        rows: Rows,
+        #[command(flatten)]
+        judge: MergeJudge,
+    },
     /// Grade live TLS certificate/handshake signatures and SSH host-key algorithms for post-quantum readiness. Read-only handshakes; no application data; checks the presented certificate chain without trust-anchor validation.
     #[command(display_order = 32)]
     Signatures {
@@ -2258,6 +2289,23 @@ fn print_plan(cli: &Cli) -> Result<ExitCode> {
                 paths.iter().map(PathBuf::as_path).collect()
             };
             plan::files_only(&ctx, "keys", &refs)
+        }
+        Some(Cmd::Blockchain { paths, probe, .. }) => {
+            if let Some(probe) = probe {
+                let mut p = plan::files_only(&ctx, "blockchain", &[]);
+                p.runs.push(format!(
+                    "local {probe} signing probe: uses the product CLI with a throwaway key in a temporary directory"
+                ));
+                p
+            } else {
+                let default = [PathBuf::from(".")];
+                let refs: Vec<&std::path::Path> = if paths.is_empty() {
+                    default.iter().map(PathBuf::as_path).collect()
+                } else {
+                    paths.iter().map(PathBuf::as_path).collect()
+                };
+                plan::files_only(&ctx, "blockchain", &refs)
+            }
         }
         Some(Cmd::Signatures {
             targets,
@@ -3474,6 +3522,25 @@ fn run(cli: Cli, timeout: Duration) -> Result<ExitCode> {
             let scan = keys::scan(paths)?;
             let footer = keys::footer(&scan);
             emit(&cli, "keys", scan.findings, &footer, &heal::Os::detect())
+        }
+        Some(Cmd::Blockchain { paths, probe, .. }) => {
+            if let Some(kind) = probe {
+                let findings = blockchain::probe(kind)?;
+                let footer = format!(
+                    "Ran the local {kind} signing probe offline with a throwaway key in a temporary directory. Only the signature algorithm is graded; wallet key custody, consensus rules and live transaction security are outside this command."
+                );
+                emit(&cli, "blockchain", findings, &footer, &heal::Os::detect())
+            } else {
+                let scan = blockchain::scan(paths)?;
+                let footer = blockchain::footer(&scan);
+                emit(
+                    &cli,
+                    "blockchain",
+                    scan.findings,
+                    &footer,
+                    &heal::Os::detect(),
+                )
+            }
         }
         Some(Cmd::Signatures {
             targets,

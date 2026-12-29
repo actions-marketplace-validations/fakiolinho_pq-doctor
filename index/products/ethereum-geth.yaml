@@ -17,8 +17,8 @@ cases:
   platform: docker.io/ethereum/client-go:alltools-v1.17.12
   role: server
   harness: signing
-  signing_file: harness/signing/ethereum/sign.sh
-  check: transaction-signatures
+  probe: ethereum
+  check: blockchain-signature
   config: default
   variant: alltools
 asserted: []

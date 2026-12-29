@@ -100,7 +100,7 @@ Server-side TLS cases run a second start with an ML-DSA-65 test certificate and 
 
 ## Blockchain transaction signatures
 
-The Blockchain and cryptocurrency category measures the signature produced by a product's own signing code, not TLS key exchange. The signing harness starts the pinned official container with no network, generates a throwaway key inside the container, signs a fixed test message and records the public key and signature output in the raw report. The scheme is classified from the observed key and signature (for example ECDSA secp256k1 or Ed25519) and graded with the same signature verdicts as other cases. A product whose test signature is classical is Not PQ ready. This measures one signing path in the tested image; it does not audit consensus rules, wallet key custody, P2P transports or live transaction security. The roadmap lists products planned for measurement without a verdict.
+The Blockchain and cryptocurrency category measures the signature produced by a product's own signing code, not TLS key exchange. The signing harness starts the pinned official container with no network and runs the released `pq-doctor blockchain --probe <product> --json` binary inside it. The pq-doctor command generates a throwaway key, signs a fixed test message, verifies it and classifies the scheme; the index only stores the resulting report and presents the verdict. A product whose test signature is classical is Not PQ ready. This measures one signing path in the tested image; it does not audit consensus rules, wallet key custody, P2P transports or live transaction security. The roadmap lists products planned for measurement without a verdict.
 
 ## Automation and change control
 

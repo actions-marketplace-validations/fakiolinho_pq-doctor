@@ -17,8 +17,8 @@ cases:
   platform: docker.io/solanalabs/solana:v1.18.26
   role: server
   harness: signing
-  signing_file: harness/signing/solana/sign.sh
-  check: transaction-signatures
+  probe: solana
+  check: blockchain-signature
   config: default
   variant: cli
 asserted: []

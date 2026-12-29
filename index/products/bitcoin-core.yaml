@@ -17,16 +17,16 @@ cases:
   platform: docker.io/bitcoin/bitcoin:32.1
   role: server
   harness: signing
-  signing_file: harness/signing/bitcoin/sign.sh
-  check: transaction-signatures
+  probe: bitcoin
+  check: blockchain-signature
   config: default
   variant: debian
 - version: '31.3'
   platform: docker.io/bitcoin/bitcoin:31.3
   role: server
   harness: signing
-  signing_file: harness/signing/bitcoin/sign.sh
-  check: transaction-signatures
+  probe: bitcoin
+  check: blockchain-signature
   config: default
   variant: debian
 asserted: []
