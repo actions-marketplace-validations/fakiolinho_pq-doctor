@@ -32,13 +32,28 @@
         "client_stdout": "",
         "client_stderr": "",
         "client_exit_code": 0,
-        "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\n172.24.0.3 GET /cdn-cgi/trace -> 200 (kex=X25519MLKEM768, TLSv1.3)\n\n",
-        "build_flags": "--disable-shared --enable-static --disable-opensslall --disable-opensslextra --enable-mldsa"
+        "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\n172.18.0.3 GET /cdn-cgi/trace -> 200 (kex=X25519MLKEM768, TLSv1.3)\n\n",
+        "build_flags": "--disable-shared --enable-static --disable-opensslall --disable-opensslextra --enable-aescbc-length-checks --enable-curve25519 --enable-ed25519 --enable-ed25519-stream --disable-oldtls --enable-base64encode --enable-tlsx --enable-scrypt --enable-keygen --enable-mlkem --enable-mldsa"
       },
       "evidence": {
         "protocol": "tls",
         "key_exchange": "X25519MLKEM768"
       }
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "ready",
+    "signature_detail": "TLS handshake completed with an ML-DSA-65 test certificate (ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature).",
+    "certificate_key": "ML-DSA-65",
+    "certificate_signature": "ML-DSA-65"
+  },
+  "signature_evidence": {
+    "certificate_run": "ML-DSA-65 test certificate",
+    "client_command": "/usr/local/bin/pq-wolfssl-client https://subject:8443/cdn-cgi/trace",
+    "client_stdout": "",
+    "client_stderr": "",
+    "client_exit_code": 0,
+    "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\n172.18.0.3 GET /cdn-cgi/trace -> 200 (kex=X25519MLKEM768, TLSv1.3)\n\n",
+    "build_flags": "--disable-shared --enable-static --disable-opensslall --disable-opensslextra --enable-aescbc-length-checks --enable-curve25519 --enable-ed25519 --enable-ed25519-stream --disable-oldtls --enable-base64encode --enable-tlsx --enable-scrypt --enable-keygen --enable-mlkem --enable-mldsa"
+  }
 }

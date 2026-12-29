@@ -30,7 +30,7 @@
         "certificate_run": "ML-DSA-65 test certificate",
         "client_command": "bun /harness/clients/bun/request.js https://subject:8443/cdn-cgi/trace",
         "client_stdout": "",
-        "client_stderr": "TypeError: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?\n  path: \"https://subject:8443/cdn-cgi/trace\",\n errno: 0,\n  code: \"EPROTO\"\n\n\nBun v1.4.5 (Linux arm64)\n",
+        "client_stderr": "TypeError: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?\n  path: \"https://subject:8443/cdn-cgi/trace\",\n errno: 0,\n  code: \"EPROTO\"\n\n\nBun v1.4.5 (Linux x64)\n",
         "client_exit_code": 1,
         "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\nconnection dropped: peer is incompatible: NoSignatureSchemesInCommon\n\n",
         "build_flags": ""
@@ -40,5 +40,20 @@
         "key_exchange": "X25519MLKEM768"
       }
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "unknown",
+    "signature_detail": "Could not test: TLS handshake failed (EPROTO); server trace: peer is incompatible: NoSignatureSchemesInCommon, no client alert.",
+    "certificate_key": "ML-DSA-65",
+    "certificate_signature": "ML-DSA-65"
+  },
+  "signature_evidence": {
+    "certificate_run": "ML-DSA-65 test certificate",
+    "client_command": "bun /harness/clients/bun/request.js https://subject:8443/cdn-cgi/trace",
+    "client_stdout": "",
+    "client_stderr": "TypeError: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?\n  path: \"https://subject:8443/cdn-cgi/trace\",\n errno: 0,\n  code: \"EPROTO\"\n\n\nBun v1.4.5 (Linux x64)\n",
+    "client_exit_code": 1,
+    "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\nconnection dropped: peer is incompatible: NoSignatureSchemesInCommon\n\n",
+    "build_flags": ""
+  }
 }

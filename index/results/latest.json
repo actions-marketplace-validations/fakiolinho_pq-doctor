@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-29T20:13:22Z",
+  "generated_at": "2026-12-29T21:29:20Z",
   "pq_doctor_version": "0.64.0",
-  "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52604183029",
+  "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52617530728",
   "results": [
     {
       "key": "alpine/3.21/server/default/test-image",
@@ -785,8 +785,8 @@
       "detail": "TLS negotiated secp384r1",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T20:56:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T21:29:20Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52617530728",
       "raw_report": "index/results/raw/2026-12-29/bun-1.3-client-default-debian.json",
       "base_os": "Debian GNU/Linux 13 (trixie)",
       "tls_library": "Bun TLS stack (BoringSSL)",
@@ -800,7 +800,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "not_ready",
       "fips_detail": "TLS negotiated secp384r1; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "secp384r1"
+      "fips_key_exchange": "secp384r1",
+      "stale": false
     },
     {
       "key": "bun/1.4/client/default/debian",
@@ -827,8 +828,8 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T20:56:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T21:29:20Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52617530728",
       "raw_report": "index/results/raw/2026-12-29/bun-1.4-client-default-debian.json",
       "base_os": "Debian GNU/Linux 13 (trixie)",
       "tls_library": "Bun TLS stack (BoringSSL)",
@@ -842,7 +843,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "ready",
       "fips_detail": "TLS negotiated X25519MLKEM768; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "X25519MLKEM768"
+      "fips_key_exchange": "X25519MLKEM768",
+      "stale": false
     },
     {
       "key": "bun/1.5/client/default/debian",
@@ -12401,7 +12403,7 @@
       "version": "5.9",
       "version_exact": "5.9.4",
       "platform": "dockerfile:index/harness/clients/wolfssl/Dockerfile",
-      "platform_digest": "sha256:4e2a8fd7a974a2bcd617d8f8c9a9af3f629694ddf72ff38d08f736ac75dcab19",
+      "platform_digest": "sha256:b14a29f32c3b81b7cab5f67600a7929a6ca6c45cf6ae1b638861592544cc9abf",
       "base_image_digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
       "variant": "alpine",
       "role": "client",
@@ -12420,8 +12422,8 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T20:50:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T21:29:20Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52617530728",
       "raw_report": "index/results/raw/2026-12-29/wolfssl-5.9-client-default-alpine.json",
       "base_os": "Alpine Linux v3.25",
       "tls_library": "wolfSSL",
@@ -12435,7 +12437,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "ready",
       "fips_detail": "TLS negotiated X25519MLKEM768; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "X25519MLKEM768"
+      "fips_key_exchange": "X25519MLKEM768",
+      "stale": false
     },
     {
       "key": "wolfssl/5.9/client/default/alpine-mldsa",
@@ -12443,7 +12446,7 @@
       "version": "5.9",
       "version_exact": "5.9.4",
       "platform": "dockerfile:index/harness/clients/wolfssl/Dockerfile.mldsa",
-      "platform_digest": "sha256:0f8f3d42003d0d59acfc15e1b77ae31902f7bf4f12f8f1768601364e0af385b2",
+      "platform_digest": "sha256:24cadaa36b6ac1709995278c86e5b5511f024c9de066aba7db7f7f1f5b342a63",
       "base_image_digest": "sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e",
       "variant": "alpine-mldsa",
       "role": "client",
@@ -12462,8 +12465,8 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T20:55:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T21:29:20Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52617530728",
       "raw_report": "index/results/raw/2026-12-29/wolfssl-5.9-client-default-alpine-mldsa.json",
       "base_os": "Alpine Linux v3.25",
       "tls_library": "wolfSSL",
@@ -12477,7 +12480,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "ready",
       "fips_detail": "TLS negotiated X25519MLKEM768; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "X25519MLKEM768"
+      "fips_key_exchange": "X25519MLKEM768",
+      "stale": false
     }
   ]
 }
