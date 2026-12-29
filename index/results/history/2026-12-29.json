@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "generated_at": "2026-12-29T22:16:57Z",
+  "generated_at": "2026-12-29T22:40:42Z",
   "pq_doctor_version": "0.64.0",
-  "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52625462061",
+  "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52629267988",
   "results": [
     {
       "key": "alpine/3.21/server/default/test-image",
@@ -2540,8 +2540,8 @@
       "detail": "TLS negotiated secp384r1",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T22:40:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T22:40:42Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52629267988",
       "raw_report": "index/results/raw/2026-12-29/dart-3.12-client-default-debian.json",
       "base_os": "Debian GNU/Linux 13 (trixie)",
       "tls_library": "Dart SDK TLS stack",
@@ -2555,7 +2555,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "not_ready",
       "fips_detail": "TLS negotiated secp384r1; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "secp384r1"
+      "fips_key_exchange": "secp384r1",
+      "stale": false
     },
     {
       "key": "dart/3.13/client/default/debian",
@@ -2887,7 +2888,10 @@
         "ed25519",
         "rsa_pss_rsae_sha512",
         "rsa_pss_rsae_sha384",
-        "rsa_pss_rsae_sha256"
+        "rsa_pss_rsae_sha256",
+        "rsa_pkcs1_sha512",
+        "rsa_pkcs1_sha384",
+        "rsa_pkcs1_sha256"
       ],
       "mldsa_signature_algorithms": [],
       "signature_verdict": "not_ready",
@@ -2898,8 +2902,8 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T22:40:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T22:40:42Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52629267988",
       "raw_report": "index/results/raw/2026-12-29/deno-2.5-client-default-debian.json",
       "base_os": "Debian GNU/Linux 13 (trixie)",
       "tls_library": "Deno TLS stack",
@@ -2913,7 +2917,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "ready",
       "fips_detail": "TLS negotiated X25519MLKEM768; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "X25519MLKEM768"
+      "fips_key_exchange": "X25519MLKEM768",
+      "stale": false
     },
     {
       "key": "deno/2.6/client/default/debian",
@@ -2989,7 +2994,16 @@
       "signature_default": "",
       "signature_mldsa": "",
       "signature_algorithms": [
-        "ecdsa_secp384r1_sha384"
+        "ecdsa_secp384r1_sha384",
+        "ecdsa_secp256r1_sha256",
+        "ecdsa_secp521r1_sha512",
+        "ed25519",
+        "rsa_pss_rsae_sha512",
+        "rsa_pss_rsae_sha384",
+        "rsa_pss_rsae_sha256",
+        "rsa_pkcs1_sha512",
+        "rsa_pkcs1_sha384",
+        "rsa_pkcs1_sha256"
       ],
       "mldsa_signature_algorithms": [],
       "signature_verdict": "not_ready",
@@ -3000,8 +3014,8 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "finding_id": "tls:subject-8443",
       "pq_doctor_version": "0.64.0",
-      "tested_at": "2026-12-29T22:40:00Z",
-      "run_url": null,
+      "tested_at": "2026-12-29T22:40:42Z",
+      "run_url": "https://github.com/fakiolinho/pq-doctor/actions/runs/52629267988",
       "raw_report": "index/results/raw/2026-12-29/deno-2.7-client-default-debian.json",
       "base_os": "Debian GNU/Linux 13 (trixie)",
       "tls_library": "Deno TLS stack",
@@ -3015,7 +3029,8 @@
       "cnsa2_key_exchange": "",
       "fips_verdict": "ready",
       "fips_detail": "TLS negotiated X25519MLKEM768; FIPS 203 algorithm profile only; CMVP validation and an active FIPS provider are not verified [FIPS]",
-      "fips_key_exchange": "X25519MLKEM768"
+      "fips_key_exchange": "X25519MLKEM768",
+      "stale": false
     },
     {
       "key": "deno/2.8/client/default/debian",
