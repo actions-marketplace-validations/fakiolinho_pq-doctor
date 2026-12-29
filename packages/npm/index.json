@@ -1,8 +1,8 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-29T16:55:03Z",
-  "pq_doctor_version": "0.63.0",
+  "generated_at": "2026-12-29T19:33:00Z",
+  "pq_doctor_version": "0.64.0",
   "products": [
     {
       "id": "alpine",
@@ -41,7 +41,7 @@
             }
           ],
           "url": "https://postquantumindex.org/alpine/3.25/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.24",
@@ -59,7 +59,7 @@
             }
           ],
           "url": "https://postquantumindex.org/alpine/3.24/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.23",
@@ -77,7 +77,7 @@
             }
           ],
           "url": "https://postquantumindex.org/alpine/3.23/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.22",
@@ -95,7 +95,7 @@
             }
           ],
           "url": "https://postquantumindex.org/alpine/3.22/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.21",
@@ -113,7 +113,7 @@
             }
           ],
           "url": "https://postquantumindex.org/alpine/3.21/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -219,7 +219,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -271,7 +271,7 @@
             }
           ],
           "url": "https://postquantumindex.org/amazon-linux/2023/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -285,7 +285,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default policy.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -360,7 +360,7 @@
             }
           ],
           "url": "https://postquantumindex.org/arch-linux/rolling/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -426,7 +426,7 @@
             }
           ],
           "url": "https://postquantumindex.org/centos-stream/10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9",
@@ -444,7 +444,7 @@
             }
           ],
           "url": "https://postquantumindex.org/centos-stream/9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -481,7 +481,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default policy.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -556,7 +556,7 @@
             }
           ],
           "url": "https://postquantumindex.org/debian/13/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "12",
@@ -574,7 +574,7 @@
             }
           ],
           "url": "https://postquantumindex.org/debian/12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -611,7 +611,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -663,7 +663,7 @@
             }
           ],
           "url": "https://postquantumindex.org/fedora/45/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "44",
@@ -681,7 +681,7 @@
             }
           ],
           "url": "https://postquantumindex.org/fedora/44/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "43",
@@ -699,7 +699,7 @@
             }
           ],
           "url": "https://postquantumindex.org/fedora/43/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "42",
@@ -717,7 +717,7 @@
             }
           ],
           "url": "https://postquantumindex.org/fedora/42/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -800,7 +800,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -852,7 +852,7 @@
             }
           ],
           "url": "https://postquantumindex.org/opensuse-leap/16.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "16.0",
@@ -870,7 +870,7 @@
             }
           ],
           "url": "https://postquantumindex.org/opensuse-leap/16.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "15.6",
@@ -888,7 +888,7 @@
             }
           ],
           "url": "https://postquantumindex.org/opensuse-leap/15.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -948,7 +948,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -1000,7 +1000,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rocky-linux/10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9",
@@ -1018,7 +1018,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rocky-linux/9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8",
@@ -1036,7 +1036,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rocky-linux/8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -1073,7 +1073,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default policy.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -1119,7 +1119,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL does not support ML-DSA.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:0609E09C:digital envelope routines:pkey_set_type:unsupported algorithm error:0B09406F:x509 certificate routines:x509_pubkey_decode:unsupported algorithm error:14",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -1171,7 +1171,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ubuntu/26.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "26.04",
@@ -1189,7 +1189,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ubuntu/26.04/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "24.04",
@@ -1207,7 +1207,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ubuntu/24.04/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "22.04",
@@ -1225,7 +1225,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ubuntu/22.04/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -1285,7 +1285,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -1308,7 +1308,7 @@
           "key_exchange": "",
           "signature": "",
           "signature_verdict": "not_ready",
-          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: OpenSSL decode error.",
+          "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. failed (SSL: error:03000072:digital envelope routines::decode error error:0A00018F:SSL routines::ee key too small)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -1360,7 +1360,7 @@
             }
           ],
           "url": "https://postquantumindex.org/wolfi/rolling/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -1426,7 +1426,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.9",
@@ -1444,7 +1444,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.7",
@@ -1462,7 +1462,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.6",
@@ -1480,7 +1480,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.3",
@@ -1498,7 +1498,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.1",
@@ -1516,7 +1516,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.0",
@@ -1534,7 +1534,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/9.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.8",
@@ -1552,7 +1552,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssh/8.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -1779,7 +1779,7 @@
             }
           ],
           "url": "https://postquantumindex.org/gnutls/3.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -1845,7 +1845,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/4.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.0",
@@ -1863,7 +1863,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/4.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.6",
@@ -1881,7 +1881,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.5",
@@ -1899,7 +1899,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.4",
@@ -1917,7 +1917,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.3",
@@ -1935,7 +1935,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.2",
@@ -1953,7 +1953,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.1",
@@ -1971,7 +1971,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.0",
@@ -1989,7 +1989,7 @@
             }
           ],
           "url": "https://postquantumindex.org/openssl/3.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2446,7 +2446,7 @@
             }
           ],
           "url": "https://postquantumindex.org/aws-lc/5.14/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2512,7 +2512,7 @@
             }
           ],
           "url": "https://postquantumindex.org/boringssl/f24cd3c/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2578,7 +2578,7 @@
             }
           ],
           "url": "https://postquantumindex.org/libressl/4.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2644,7 +2644,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rust/0.23/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "0.22",
@@ -2662,7 +2662,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rust/0.22/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2751,7 +2751,7 @@
             }
           ],
           "url": "https://postquantumindex.org/wolfssl/5.9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -2823,7 +2823,7 @@
             }
           ],
           "url": "https://postquantumindex.org/apache-httpd/2.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -3004,7 +3004,7 @@
             }
           ],
           "url": "https://postquantumindex.org/caddy/2.11/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.10",
@@ -3022,7 +3022,7 @@
             }
           ],
           "url": "https://postquantumindex.org/caddy/2.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.9",
@@ -3040,7 +3040,7 @@
             }
           ],
           "url": "https://postquantumindex.org/caddy/2.9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -3152,7 +3152,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.40/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.39",
@@ -3170,7 +3170,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.39/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.38",
@@ -3188,7 +3188,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.38/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.37",
@@ -3206,7 +3206,7 @@
             }
           ],
           "url": "https://postquantumindex.org/envoy/1.37/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -3347,7 +3347,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.4",
@@ -3371,7 +3371,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.3",
@@ -3395,7 +3395,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.2",
@@ -3419,7 +3419,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.1",
@@ -3443,7 +3443,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.0",
@@ -3467,7 +3467,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/3.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.8",
@@ -3491,7 +3491,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/2.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.6",
@@ -3515,7 +3515,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/2.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.4",
@@ -3539,7 +3539,7 @@
             }
           ],
           "url": "https://postquantumindex.org/haproxy/2.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -4002,7 +4002,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nginx/1.31/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.30",
@@ -4026,7 +4026,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nginx/1.30/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.29",
@@ -4050,7 +4050,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nginx/1.29/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.28",
@@ -4074,7 +4074,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nginx/1.28/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.27",
@@ -4098,7 +4098,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nginx/1.27/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -4110,7 +4110,7 @@
           "variant": "debian",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "ML_DSA_65",
+          "signature": "RSA_PSS_SHA512",
           "signature_verdict": "ready",
           "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
           "certificate_key": "ML-DSA-65",
@@ -4133,7 +4133,7 @@
           "variant": "alpine",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "ML_DSA_65",
+          "signature": "RSA_PSS_SHA512",
           "signature_verdict": "ready",
           "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
           "certificate_key": "ML-DSA-65",
@@ -4371,7 +4371,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.7",
@@ -4379,7 +4379,7 @@
           "state": "ready",
           "headline": "PQ ready by default",
           "key_exchange": "X25519MLKEM768",
-          "signature_verdict": "unknown",
+          "signature_verdict": "ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4389,7 +4389,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.6",
@@ -4397,7 +4397,7 @@
           "state": "ready",
           "headline": "PQ ready by default",
           "key_exchange": "X25519MLKEM768",
-          "signature_verdict": "unknown",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4407,7 +4407,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.5",
@@ -4415,7 +4415,7 @@
           "state": "ready",
           "headline": "PQ ready by default",
           "key_exchange": "X25519MLKEM768",
-          "signature_verdict": "unknown",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4425,7 +4425,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.4",
@@ -4433,7 +4433,7 @@
           "state": "ready",
           "headline": "PQ ready by default",
           "key_exchange": "X25519MLKEM768",
-          "signature_verdict": "unknown",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4443,7 +4443,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.3",
@@ -4451,7 +4451,7 @@
           "state": "not_ready",
           "headline": "Not PQ ready",
           "key_exchange": "X25519",
-          "signature_verdict": "unknown",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4461,7 +4461,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -4496,11 +4496,11 @@
           "variant": "alpine",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "",
-          "signature_verdict": "unknown",
-          "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe reached a default RSA certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "signature": "RSA_PSS_SHA512",
+          "signature_verdict": "ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
+          "certificate_key": "ML-DSA-65",
+          "certificate_signature": "ML-DSA-65",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.27.5",
           "evidence_level": "negotiated",
@@ -4519,11 +4519,11 @@
           "variant": "alpine",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "",
-          "signature_verdict": "unknown",
-          "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe reached a default RSA certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "signature": "RSA_PSS_SHA512",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. certificate key RSA-2048 (classical); certificate signed with sha256WithRSAEncryption (classical); handshake signature RSA_PSS_SHA512 (classical); classical certificate key and signature; not PQ ready",
+          "certificate_key": "RSA-2048",
+          "certificate_signature": "sha256WithRSAEncryption",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.26.5",
           "evidence_level": "negotiated",
@@ -4542,11 +4542,11 @@
           "variant": "alpine",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "",
-          "signature_verdict": "unknown",
-          "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe reached a default RSA certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "signature": "RSA_PSS_SHA512",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. certificate key RSA-2048 (classical); certificate signed with sha256WithRSAEncryption (classical); handshake signature RSA_PSS_SHA512 (classical); classical certificate key and signature; not PQ ready",
+          "certificate_key": "RSA-2048",
+          "certificate_signature": "sha256WithRSAEncryption",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.24.10",
           "evidence_level": "negotiated",
@@ -4565,11 +4565,11 @@
           "variant": "alpine",
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
-          "signature": "",
-          "signature_verdict": "unknown",
-          "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe reached a default RSA certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "signature": "RSA_PSS_SHA512",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. certificate key RSA-2048 (classical); certificate signed with sha256WithRSAEncryption (classical); handshake signature RSA_PSS_SHA512 (classical); classical certificate key and signature; not PQ ready",
+          "certificate_key": "RSA-2048",
+          "certificate_signature": "sha256WithRSAEncryption",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.24.5",
           "evidence_level": "negotiated",
@@ -4588,11 +4588,11 @@
           "variant": "alpine",
           "verdict": "not_ready",
           "key_exchange": "X25519",
-          "signature": "",
-          "signature_verdict": "unknown",
-          "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe reached a default RSA certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "signature": "RSA_PSS_SHA512",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. certificate key RSA-2048 (classical); certificate signed with sha256WithRSAEncryption (classical); handshake signature RSA_PSS_SHA512 (classical); classical certificate key and signature; not PQ ready",
+          "certificate_key": "RSA-2048",
+          "certificate_signature": "sha256WithRSAEncryption",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.23.8",
           "evidence_level": "negotiated",
@@ -4642,7 +4642,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.24/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.23",
@@ -4660,7 +4660,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.23/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.22",
@@ -4678,7 +4678,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.22/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.21",
@@ -4696,7 +4696,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.21/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.20",
@@ -4714,7 +4714,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.20/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.19",
@@ -4732,7 +4732,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.19/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.18",
@@ -4750,7 +4750,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.18/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.17",
@@ -4768,7 +4768,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.17/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.16",
@@ -4786,7 +4786,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.16/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.15",
@@ -4804,7 +4804,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.15/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.14",
@@ -4822,7 +4822,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.14/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.13",
@@ -4840,7 +4840,7 @@
             }
           ],
           "url": "https://postquantumindex.org/curl/8.13/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -5159,7 +5159,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/13.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "13.0",
@@ -5177,7 +5177,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/13.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "12.3",
@@ -5201,7 +5201,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/12.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "11.8",
@@ -5219,7 +5219,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/11.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "11.4",
@@ -5237,7 +5237,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/11.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "10.11",
@@ -5255,7 +5255,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mariadb/10.11/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -5344,7 +5344,7 @@
           "tls_library": "OpenSSL",
           "tls_library_version": "3.5.10",
           "evidence_level": "negotiated",
-          "base_image_digest": "sha256:c9c58e39ea77d246ada50b887e55f8be3faca6e275651a7c9bb768b28c1b714e",
+          "base_image_digest": "sha256:0c2492ac59e83b0960d5752037777773c85305c4de72effcdc95a7163e63bd62",
           "cnsa2_verdict": "not_ready",
           "fips_verdict": "not_ready",
           "test_certificate": true,
@@ -5459,7 +5459,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mongodb/9.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.3",
@@ -5483,7 +5483,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mongodb/8.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.0",
@@ -5501,7 +5501,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mongodb/8.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "7.0",
@@ -5519,7 +5519,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mongodb/7.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -5677,7 +5677,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mysql/26.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "26.7",
@@ -5695,7 +5695,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mysql/26.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.7",
@@ -5713,7 +5713,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mysql/9.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.4",
@@ -5731,7 +5731,7 @@
             }
           ],
           "url": "https://postquantumindex.org/mysql/8.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -5745,7 +5745,7 @@
           "key_exchange": "X25519MLKEM768",
           "signature": "RSA_PSS_SHA256",
           "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default configuration.",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -5768,7 +5768,7 @@
           "key_exchange": "X25519MLKEM768",
           "signature": "RSA_PSS_SHA256",
           "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default configuration.",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -5791,7 +5791,7 @@
           "key_exchange": "secp256r1",
           "signature": "RSA_PSS_SHA256",
           "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default configuration.",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -5814,7 +5814,7 @@
           "key_exchange": "secp256r1",
           "signature": "RSA_PSS_SHA512",
           "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Handshake failed with an ML-DSA certificate under the default configuration.",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. TLS handshake failed: server refused every PQ group (handshake_failure)",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
@@ -5872,7 +5872,7 @@
             }
           ],
           "url": "https://postquantumindex.org/postgresql/19/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "18",
@@ -5896,7 +5896,7 @@
             }
           ],
           "url": "https://postquantumindex.org/postgresql/18/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "17",
@@ -5920,7 +5920,7 @@
             }
           ],
           "url": "https://postquantumindex.org/postgresql/17/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "16",
@@ -5944,7 +5944,7 @@
             }
           ],
           "url": "https://postquantumindex.org/postgresql/16/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "15",
@@ -5968,7 +5968,7 @@
             }
           ],
           "url": "https://postquantumindex.org/postgresql/15/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -6333,7 +6333,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.10",
@@ -6351,7 +6351,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.8",
@@ -6369,7 +6369,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.6",
@@ -6387,7 +6387,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.4",
@@ -6405,7 +6405,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.2",
@@ -6423,7 +6423,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/8.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "7.4",
@@ -6441,7 +6441,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/7.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "7.2",
@@ -6459,7 +6459,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/7.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "6.2",
@@ -6477,7 +6477,7 @@
             }
           ],
           "url": "https://postquantumindex.org/redis/6.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -6727,7 +6727,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/9.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.1",
@@ -6745,7 +6745,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/9.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "9.0",
@@ -6763,7 +6763,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/9.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.1",
@@ -6781,7 +6781,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/8.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.0",
@@ -6799,7 +6799,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/8.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "7.2",
@@ -6817,7 +6817,7 @@
             }
           ],
           "url": "https://postquantumindex.org/valkey/7.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -6998,7 +6998,7 @@
             }
           ],
           "url": "https://postquantumindex.org/cassandra/5.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.1",
@@ -7016,7 +7016,7 @@
             }
           ],
           "url": "https://postquantumindex.org/cassandra/4.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.0",
@@ -7034,7 +7034,7 @@
             }
           ],
           "url": "https://postquantumindex.org/cassandra/4.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7048,7 +7048,7 @@
           "key_exchange": "X25519",
           "signature": "RSA_PSS_SHA256",
           "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: unable to use the ML-DSA-65 test keystore for TLS authentication.",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: no. Unable to find key material for auth method(s): [ECDHE_ECDSA, ECDHE_ECDSA, ECDHE_RSA, ECDHE_RSA, ECDHE_RSA, ECDHE_RSA, RSA, RSA, RSA]",
           "certificate_key": "ML-DSA-65",
           "certificate_signature": "ML-DSA-65",
           "tls_library": "SunJSSE",
@@ -7146,7 +7146,7 @@
             }
           ],
           "url": "https://postquantumindex.org/clickhouse/26.12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "26.10",
@@ -7164,7 +7164,7 @@
             }
           ],
           "url": "https://postquantumindex.org/clickhouse/26.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "26.8",
@@ -7182,7 +7182,7 @@
             }
           ],
           "url": "https://postquantumindex.org/clickhouse/26.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7294,7 +7294,7 @@
             }
           ],
           "url": "https://postquantumindex.org/vault/2.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.1",
@@ -7312,7 +7312,7 @@
             }
           ],
           "url": "https://postquantumindex.org/vault/2.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.0",
@@ -7330,7 +7330,7 @@
             }
           ],
           "url": "https://postquantumindex.org/vault/2.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.21",
@@ -7348,7 +7348,7 @@
             }
           ],
           "url": "https://postquantumindex.org/vault/1.21/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7483,7 +7483,7 @@
             }
           ],
           "url": "https://postquantumindex.org/etcd/3.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.6",
@@ -7501,7 +7501,7 @@
             }
           ],
           "url": "https://postquantumindex.org/etcd/3.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.5",
@@ -7519,7 +7519,7 @@
             }
           ],
           "url": "https://postquantumindex.org/etcd/3.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7631,7 +7631,7 @@
             }
           ],
           "url": "https://postquantumindex.org/consul/2.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.0",
@@ -7649,7 +7649,7 @@
             }
           ],
           "url": "https://postquantumindex.org/consul/2.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.21",
@@ -7667,7 +7667,7 @@
             }
           ],
           "url": "https://postquantumindex.org/consul/1.21/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7779,7 +7779,7 @@
             }
           ],
           "url": "https://postquantumindex.org/kafka/4.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.3",
@@ -7797,7 +7797,7 @@
             }
           ],
           "url": "https://postquantumindex.org/kafka/4.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.2",
@@ -7815,7 +7815,7 @@
             }
           ],
           "url": "https://postquantumindex.org/kafka/4.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -7927,7 +7927,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nats/2.15/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.14",
@@ -7945,7 +7945,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nats/2.14/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.12",
@@ -7963,7 +7963,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nats/2.12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.11",
@@ -7981,7 +7981,7 @@
             }
           ],
           "url": "https://postquantumindex.org/nats/2.11/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8116,7 +8116,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rabbitmq/4.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "4.3",
@@ -8134,7 +8134,7 @@
             }
           ],
           "url": "https://postquantumindex.org/rabbitmq/4.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8169,11 +8169,11 @@
           "variant": "ubuntu2404",
           "verdict": "not_ready",
           "key_exchange": "X25519",
-          "signature": "",
+          "signature": "RSA_PSS_SHA512",
           "signature_verdict": "unknown",
           "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe did not receive a TLS certificate.",
-          "certificate_key": "",
-          "certificate_signature": "",
+          "certificate_key": "ML-DSA-65",
+          "certificate_signature": "ML-DSA-65",
           "tls_library": "OpenSSL",
           "tls_library_version": "3.5.10",
           "evidence_level": "negotiated",
@@ -8223,7 +8223,7 @@
             }
           ],
           "url": "https://postquantumindex.org/strongswan/6.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8289,7 +8289,7 @@
             }
           ],
           "url": "https://postquantumindex.org/wireguard/1.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8355,7 +8355,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dotnet/11/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "10",
@@ -8379,7 +8379,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dotnet/10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8",
@@ -8397,7 +8397,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dotnet/8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8532,7 +8532,7 @@
             }
           ],
           "url": "https://postquantumindex.org/bun/1.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.4",
@@ -8550,7 +8550,7 @@
             }
           ],
           "url": "https://postquantumindex.org/bun/1.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.3",
@@ -8568,7 +8568,7 @@
             }
           ],
           "url": "https://postquantumindex.org/bun/1.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8680,7 +8680,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dart/3.14/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.13",
@@ -8698,7 +8698,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dart/3.13/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.12",
@@ -8716,7 +8716,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dart/3.12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -8828,7 +8828,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.8",
@@ -8846,7 +8846,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.7",
@@ -8864,7 +8864,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.7/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.6",
@@ -8882,7 +8882,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.5",
@@ -8900,7 +8900,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.4",
@@ -8918,7 +8918,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "2.3",
@@ -8936,7 +8936,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -9140,7 +9140,7 @@
             }
           ],
           "url": "https://postquantumindex.org/elixir/1.20/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.19",
@@ -9158,7 +9158,7 @@
             }
           ],
           "url": "https://postquantumindex.org/elixir/1.19/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.18",
@@ -9176,7 +9176,7 @@
             }
           ],
           "url": "https://postquantumindex.org/elixir/1.18/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.17",
@@ -9194,7 +9194,7 @@
             }
           ],
           "url": "https://postquantumindex.org/elixir/1.17/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.16",
@@ -9212,7 +9212,7 @@
             }
           ],
           "url": "https://postquantumindex.org/elixir/1.16/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -9370,7 +9370,7 @@
             }
           ],
           "url": "https://postquantumindex.org/erlang/29/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "28",
@@ -9388,7 +9388,7 @@
             }
           ],
           "url": "https://postquantumindex.org/erlang/28/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "27",
@@ -9412,7 +9412,7 @@
             }
           ],
           "url": "https://postquantumindex.org/erlang/27/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -9553,7 +9553,7 @@
             }
           ],
           "url": "https://postquantumindex.org/go/1.27/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.26",
@@ -9577,7 +9577,7 @@
             }
           ],
           "url": "https://postquantumindex.org/go/1.26/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.25",
@@ -9601,7 +9601,7 @@
             }
           ],
           "url": "https://postquantumindex.org/go/1.25/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.24",
@@ -9625,7 +9625,7 @@
             }
           ],
           "url": "https://postquantumindex.org/go/1.24/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "1.23",
@@ -9649,7 +9649,7 @@
             }
           ],
           "url": "https://postquantumindex.org/go/1.23/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -9922,7 +9922,7 @@
             }
           ],
           "url": "https://postquantumindex.org/java/27/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "26",
@@ -9940,7 +9940,7 @@
             }
           ],
           "url": "https://postquantumindex.org/java/26/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "25",
@@ -9958,7 +9958,7 @@
             }
           ],
           "url": "https://postquantumindex.org/java/25/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "21",
@@ -9976,7 +9976,7 @@
             }
           ],
           "url": "https://postquantumindex.org/java/21/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "17",
@@ -9994,7 +9994,7 @@
             }
           ],
           "url": "https://postquantumindex.org/java/17/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -10158,7 +10158,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/26/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "25",
@@ -10182,7 +10182,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/25/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "24",
@@ -10206,7 +10206,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/24/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "23",
@@ -10230,7 +10230,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/23/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "22",
@@ -10254,7 +10254,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/22/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "20",
@@ -10278,7 +10278,7 @@
             }
           ],
           "url": "https://postquantumindex.org/node/20/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -10597,7 +10597,7 @@
             }
           ],
           "url": "https://postquantumindex.org/perl/5.44/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "5.42",
@@ -10615,7 +10615,7 @@
             }
           ],
           "url": "https://postquantumindex.org/perl/5.42/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "5.40",
@@ -10633,7 +10633,7 @@
             }
           ],
           "url": "https://postquantumindex.org/perl/5.40/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "5.38",
@@ -10651,7 +10651,7 @@
             }
           ],
           "url": "https://postquantumindex.org/perl/5.38/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "5.36",
@@ -10669,7 +10669,7 @@
             }
           ],
           "url": "https://postquantumindex.org/perl/5.36/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -10833,7 +10833,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.6/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.5",
@@ -10857,7 +10857,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.5/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.4",
@@ -10881,7 +10881,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.3",
@@ -10905,7 +10905,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.2",
@@ -10929,7 +10929,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.1",
@@ -10953,7 +10953,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "8.0",
@@ -10977,7 +10977,7 @@
             }
           ],
           "url": "https://postquantumindex.org/php/8.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -11348,7 +11348,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.15/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.14",
@@ -11372,7 +11372,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.14/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.13",
@@ -11396,7 +11396,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.13/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.12",
@@ -11420,7 +11420,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.12/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.11",
@@ -11444,7 +11444,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.11/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.10",
@@ -11468,7 +11468,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.10/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.9",
@@ -11492,7 +11492,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.9/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.8",
@@ -11516,7 +11516,7 @@
             }
           ],
           "url": "https://postquantumindex.org/python/3.8/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [
@@ -11933,7 +11933,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ruby/4.0/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.4",
@@ -11957,7 +11957,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ruby/3.4/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.3",
@@ -11981,7 +11981,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ruby/3.3/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.2",
@@ -12005,7 +12005,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ruby/3.2/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         },
         {
           "version": "3.1",
@@ -12029,7 +12029,7 @@
             }
           ],
           "url": "https://postquantumindex.org/ruby/3.1/",
-          "last_tested": "2026-12-29T08:02:28+00:00"
+          "last_tested": "2026-12-29T19:33:00+00:00"
         }
       ],
       "cases": [

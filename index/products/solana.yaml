@@ -20,6 +20,16 @@ protocol:
       source: https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0759-typed-transaction-signers.md
       checked: '2026-12-29'
 
+node_transport:
+  - transport: QUIC (TPU)
+    scheme: TLS 1.3 over QUIC
+    proposal: No post-quantum QUIC transport proposal found
+    proposal_status: Not specified
+    checked: '2026-12-29'
+    source: https://docs.anza.xyz/operations/requirements
+    evidence: protocol-defined
+    note: Agave test-validator exposes QUIC TPU sockets; the fresh-VM pq-doctor 0.64.0 QUIC probe timed out waiting for ServerHello, so this row is protocol-defined, not a handshake verdict.
+
 cases:
 - version: '4.5'
   platform: dockerfile:index/harness/signing/agave/Dockerfile.4.5.2

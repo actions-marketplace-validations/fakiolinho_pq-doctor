@@ -634,6 +634,23 @@ def make_summary_page(
                 lines.append(
                     f"| [{lib.markdown_cell(product['name'])}]({product['id']}.md) | {lib.markdown_cell(case.get('version', ''))} | {lib.markdown_cell(result.get('signature') or 'n/a')} | {lib.markdown_cell(lib.VERDICT_LABELS.get(str(result.get('signature_verdict') or 'not_measured'), 'Not measured'))} |"
                 )
+        transport_rows = []
+        for product in sorted(blockchain_products, key=lambda item: str(item.get("name") or item["id"]).lower()):
+            for row in product.get("node_transport") or []:
+                transport_rows.append(
+                    f"| [{lib.markdown_cell(product['name'])}]({product['id']}.md) | {lib.markdown_cell(row.get('transport', ''))} | {lib.markdown_cell(row.get('scheme', ''))} | {lib.markdown_cell(row.get('proposal', ''))} | {lib.markdown_cell(row.get('proposal_status', ''))} | {lib.markdown_cell(row.get('checked', ''))} | {lib.markdown_cell(row.get('source', ''))} |"
+                )
+        if transport_rows:
+            lines.extend([
+                "",
+                "### Node transports (protocol-defined)",
+                "",
+                "Protocol-defined rows from linked specifications, checked on the shown date. They are not handshake measurements and are excluded from the transport totals.",
+                "",
+                "| Product | Transport | Scheme | Proposal | Proposal status | Checked | Source |",
+                "|---|---|---|---|---|---|---|",
+                *transport_rows,
+            ])
     not_ready = []
     for product in standard_products:
         info = lib.product_status_summary(product, results)

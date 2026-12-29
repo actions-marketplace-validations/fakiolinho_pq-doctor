@@ -145,6 +145,25 @@
       },
       "description": "Upstream tracker answers or tickets that validate the measured behavior."
     },
+    "node_transport": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["transport", "scheme", "proposal", "proposal_status", "checked", "source", "evidence", "note"],
+        "properties": {
+          "transport": {"type": "string", "minLength": 1},
+          "scheme": {"type": "string", "minLength": 1},
+          "proposal": {"type": "string", "minLength": 1},
+          "proposal_status": {"type": "string", "minLength": 1},
+          "checked": {"type": "string", "format": "date"},
+          "source": {"type": "string", "format": "uri"},
+          "evidence": {"type": "string", "enum": ["protocol-defined"]},
+          "note": {"type": "string", "minLength": 1}
+        }
+      },
+      "description": "Protocol-defined node transport rows shown in the blockchain category; not handshake measurements."
+    },
     "check_command": {
       "type": "string",
       "minLength": 1,

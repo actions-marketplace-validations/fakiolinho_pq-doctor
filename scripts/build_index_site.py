@@ -2345,6 +2345,33 @@ def protocol_fact_markup(product: dict[str, Any]) -> str:
     return "".join(parts)
 
 
+def node_transport_callout(product: dict[str, Any]) -> str:
+    rows = product.get("node_transport") or []
+    if not rows:
+        return ""
+    items = []
+    for row in rows:
+        transport = str(row.get("transport") or "n/a")
+        scheme = str(row.get("scheme") or "n/a")
+        proposal = str(row.get("proposal") or "n/a")
+        status = str(row.get("proposal_status") or "n/a")
+        checked = str(row.get("checked") or "n/a")
+        source = str(row.get("source") or "")
+        note = str(row.get("note") or "")
+        source_html = (
+            f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(source)}</a>'
+            if source else "n/a"
+        )
+        items.append(
+            f'<li><strong>{esc(transport)}</strong>: {esc(scheme)}. Proposal: {esc(proposal)} '
+            f'({esc(status)}), checked {esc(checked)}. Source: {source_html}. {esc(note)}</li>'
+        )
+    return (
+        '<div class="callout node-transport-callout"><strong>Node transport (protocol-defined):</strong>'
+        f'<ul>{"".join(items)}</ul></div>'
+    )
+
+
 def upstream_callout(product: dict[str, Any]) -> str:
     items = product.get("upstream") or []
     if not items:
@@ -2508,6 +2535,7 @@ def render_version(
             f'{inline_md(product["cause"])}</div>'
         )
     parts.append(upstream_callout(product))
+    parts.append(node_transport_callout(product))
     if tls_stack_callout(product):
         parts.append(tls_stack_callout(product))
     related = reports_for_product(product["id"])
@@ -2854,6 +2882,7 @@ def render_product_page(
             f'<div class="callout cause-callout"><strong>What decides this:</strong> {inline_md(product["cause"])}</div>'
         )
     parts.append(upstream_callout(product))
+    parts.append(node_transport_callout(product))
     if tls_stack_callout(product):
         parts.append(tls_stack_callout(product))
     related = reports_for_product(product["id"])
@@ -3071,6 +3100,29 @@ def render_summary(
                     f'<td>{esc(str(result.get("signature_detail") or result.get("detail") or ""))}</td></tr>'
                 )
         parts.append('</tbody></table></div>')
+        transport_rows = []
+        for product in sorted(blockchain_products, key=lambda p: p.get("name", p["id"]).lower()):
+            for row in product.get("node_transport") or []:
+                source = str(row.get("source") or "")
+                source_html = (
+                    f'<a href="{esc(source)}" target="_blank" rel="noopener">source</a>'
+                    if source else "n/a"
+                )
+                transport_rows.append(
+                    f'<tr><td><a href="{esc(product_latest_url(product))}"><strong>{esc(product["name"])}</strong></a></td>'
+                    f'<td>{esc(str(row.get("transport") or "n/a"))}</td>'
+                    f'<td><code>{esc(str(row.get("scheme") or "n/a"))}</code></td>'
+                    f'<td>{esc(str(row.get("proposal") or "n/a"))}</td>'
+                    f'<td>{esc(str(row.get("proposal_status") or "n/a"))}</td>'
+                    f'<td>{esc(str(row.get("checked") or "n/a"))}</td>'
+                    f'<td>{source_html}</td></tr>'
+                )
+        if transport_rows:
+            parts.append('<h3>Node transports (protocol-defined)</h3>')
+            parts.append('<p class="section-lead">Protocol-defined rows from linked specifications, checked on the shown date. They are not handshake measurements and are excluded from the transport totals.</p>')
+            parts.append('<div class="table-wrap"><table><thead><tr><th>Product</th><th>Transport</th><th>Scheme</th><th>Proposal</th><th>Proposal status</th><th>Checked</th><th>Source</th></tr></thead><tbody>')
+            parts.extend(transport_rows)
+            parts.append('</tbody></table></div>')
     parts.append('<div class="page-break"></div>')
     parts.append('<h2>Five questions to ask a vendor</h2>')
     parts.append(
