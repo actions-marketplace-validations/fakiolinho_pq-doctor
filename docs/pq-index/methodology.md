@@ -52,7 +52,7 @@ The index reuses pq-doctor's end-to-end infrastructure and never invents a verdi
 Common rules:
 
 1. Two containers on a private network for every server test: subject and prober. Nothing is exposed to the internet and no public host is contacted.
-2. One test CA and leaf certificate are generated per run: RSA-2048, subject `subject` with `localhost` and loopback SANs. It is classical on purpose, so only key exchange varies between cases; its expiry and hostname checks are labelled as harness noise and excluded from the verdict.
+2. One test CA and leaf certificate are generated per run: RSA-2048, subject `subject` with `localhost` and loopback SANs. It is classical on purpose for the key-exchange run, so only key exchange varies between cases; its expiry and hostname checks are labelled as harness noise and excluded from the verdict. A separate ML-DSA-65 test certificate is used for the signature measurement.
 3. TLS is enabled with the smallest change: each product has one `enable-tls` file under `index/harness/server-tls/<id>/`. It may set certificate paths and turn TLS on; it may not set groups, curves, ciphers or protocol versions. Those belong to named configurations.
 4. Images are pinned by digest at run time. The harness resolves the tag, records the digest and runs that digest.
 5. The prober is the released pq-doctor binary named in `index/config.yaml`, never a build from `main`.
@@ -67,10 +67,10 @@ Container images can differ from installer and cloud images. The host harness re
 
 **Field availability:** `tls_library_version` is the parsed version of the measured TLS/SSH library and is present on every result record. The other optional fields depend on the harness:
 
-- `server-tls` (negotiated TLS report): `signature` is present when the probe reports a handshake signature, and `test_certificate` is true because the service uses the harness's ephemeral test certificate.
-- `server-ssh` (SSH key exchange): `signature` may be empty because the SSH probe reads the server's key-exchange offer and host-key list, not a negotiated handshake signature; `test_certificate` is true.
-- `client-tls` (outbound runtime): `signature` is omitted because the reference server logs the negotiated group and the runtime's client command only reads the trace response; `test_certificate` is true.
-- `host` (local scan): `signature` is omitted and `test_certificate` is false because no test TLS handshake is performed; rows come from the local OpenSSL, configuration or policy scan.
+- `server-tls` (negotiated TLS report): `signature` is present when the probe reports a handshake signature, and `test_certificate` is true because the service uses the harness's ephemeral test certificate. The signature verdict comes from a separate start with an ML-DSA-65 test certificate.
+- `server-ssh` (SSH key exchange): `signature` may be empty because the SSH probe reads the server's key-exchange offer and host-key list, not a negotiated handshake signature; `test_certificate` is true. The signature verdict uses the offered host-key algorithms.
+- `client-tls` (outbound runtime): `signature` is omitted from the main key-exchange report because the reference server logs the negotiated group and the runtime's client command only reads the trace response; `test_certificate` is true. The signature verdict comes from a separate handshake against an ML-DSA-65 test certificate.
+- `host` (local scan): `signature` is omitted and `test_certificate` is false because no test TLS handshake is performed; rows come from the local OpenSSL, configuration or policy scan. Host TLS rows whose harness test certificate is RSA are marked Not measured for signatures.
 
 A configured row (host or library read from configuration/policy) has `evidence_level: configured`; a negotiated row has `evidence_level: negotiated`.
 

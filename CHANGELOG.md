@@ -6,7 +6,7 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ### Added
 
-- **Signature measurement in the index.** Client results now record a separate signature verdict and detail from the presented TLS certificate key and signature, handshake signature, or SSH host keys. Client-side TLS cases run a second handshake with an ML-DSA-65 test certificate to measure client signature support, and a third handshake against a pure ML-KEM-1024 server to measure the CNSA 2.0 client profile. The v1 JSON and product pages expose the signature fields alongside the key-exchange verdict. Protocols where the probe does not present a certificate remain Not measured.
+- **Signature measurement in the index.** Client and server TLS results now record a separate signature verdict and detail from the presented TLS certificate key and signature, handshake signature, or SSH host keys. Client-side TLS cases run a second handshake with an ML-DSA-65 test certificate to measure client signature support, and a third handshake against a pure ML-KEM-1024 server to measure the CNSA 2.0 client profile. Server-side TLS cases run a second start with an ML-DSA-65 test certificate and record whether the server serves an ML-DSA certificate. Host-image cases whose harness test certificate is RSA are marked Not measured, while SSH host keys remain the product's offered algorithms. The v1 JSON and product pages expose the signature fields alongside the key-exchange verdict. Protocols where the probe does not present a certificate remain Not measured.
 
 ### Fixed
 

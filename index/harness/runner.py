@@ -495,6 +495,22 @@ def harness_server_tls(
         # Measure whether the server serves an ML-DSA-65 certificate. This is
         # a separate start with the ML-DSA test certificate mounted at the
         # same paths the enable script already uses.
+        harness_uses_tls_mount = any(
+            "/harness/tls" in path.read_text(encoding="utf-8", errors="ignore")
+            for path in product_src.rglob("*")
+            if path.is_file()
+        )
+        if not harness_uses_tls_mount:
+            signature = {
+                "signature_verdict": "not_measured",
+                "signature_detail": "Not measured: the product enable-tls script generates its own classical test certificate instead of using the harness certificate.",
+                "certificate_key": "",
+                "certificate_signature": "",
+            }
+            (out_dir / "signature.json").write_text(
+                json.dumps(signature, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+            )
+            return report, version_exact, digest, meta, cnsa2_report, fips_report
         server_ip = container_ip(name)
         docker("rm", "-f", name, check=False)
         mldsa_src = lib.INDEX_DIR / "harness" / "tls" / "mldsa"
@@ -530,26 +546,44 @@ def harness_server_tls(
             args2 += ["--entrypoint", "sh", image, "/harness/product/enable-tls.sh"]
             docker(*args2)
             try:
-                sig_report, _ = wait_for_probe(binary, network, target, timeout=25, container=name)
+                sig_report, _ = wait_for_probe(binary, network, target, timeout=TIMEOUT_SERVICE, container=name)
                 sig_finding = lib.select_finding(sig_report, case)
-                sig_info = lib.signature_measurement(sig_finding, sig_report, case, True)
-                if sig_info["signature_verdict"] == "ready":
+                sig_info = lib.signature_measurement(sig_finding, sig_report, case, False)
+                cert_key = str(sig_info.get("certificate_key") or "")
+                serves_mldsa = lib.is_pq_signature_name(cert_key)
+                verdict = sig_info["signature_verdict"]
+                if serves_mldsa and verdict == "ready":
                     signature = {
                         "signature_verdict": "ready",
                         "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
-                        "certificate_key": sig_info["certificate_key"] or "ML-DSA-65",
+                        "certificate_key": cert_key or "ML-DSA-65",
+                        "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+                    }
+                elif serves_mldsa and verdict == "partial":
+                    signature = {
+                        "signature_verdict": "partial",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: yes. " + sig_info["signature_detail"],
+                        "certificate_key": cert_key or "ML-DSA-65",
+                        "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+                    }
+                elif verdict == "not_ready":
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + sig_info["signature_detail"],
+                        "certificate_key": cert_key or "ML-DSA-65",
                         "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
                     }
                 else:
                     signature = {
-                        "signature_verdict": "not_ready",
-                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + sig_info["signature_detail"],
-                        "certificate_key": "ML-DSA-65",
-                        "certificate_signature": "ML-DSA-65",
+                        "signature_verdict": "unknown",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: could not judge. " + sig_info["signature_detail"],
+                        "certificate_key": cert_key or "ML-DSA-65",
+                        "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
                     }
             except Exception as exc:  # noqa: BLE001
                 logs2 = docker("logs", name, check=False, timeout=30)
-                detail = lib.short_error(str(exc) + " " + logs2.stdout + " " + logs2.stderr, 180)
+                log_text = (logs2.stdout + " " + logs2.stderr).strip()
+                detail = lib.short_error(log_text or str(exc), 180)
                 signature = {
                     "signature_verdict": "not_ready",
                     "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,

@@ -380,16 +380,51 @@ def short_error(raw: str, limit: int = 180) -> str:
     text = text.replace("https://subject:8443/cdn-cgi/trace", "the test endpoint")
     text = text.replace("subject:8443", "the test endpoint")
     text = text.replace("/cdn-cgi/trace", "")
-    cleaned = " ".join(text.split())
+    messages: list[str] = []
+    for line in text.splitlines():
+        candidate = line.strip()
+        if not candidate:
+            continue
+        if candidate.startswith("{"):
+            try:
+                obj = json.loads(candidate)
+            except (json.JSONDecodeError, ValueError):
+                match = re.search(r'"msg"\s*:\s*"((?:\\.|[^"\\])*)"', candidate)
+                if not match:
+                    continue
+                try:
+                    candidate = json.loads('"' + match.group(1) + '"')
+                except (json.JSONDecodeError, ValueError):
+                    candidate = match.group(1)
+            else:
+                if not isinstance(obj, dict):
+                    continue
+                parts = []
+                for key in ("msg", "message", "error"):
+                    value = obj.get(key)
+                    if isinstance(value, str) and value.strip():
+                        parts.append(value.strip())
+                attr = obj.get("attr")
+                if isinstance(attr, dict):
+                    for key in ("error", "message"):
+                        value = attr.get(key)
+                        if isinstance(value, str) and value.strip():
+                            parts.append(value.strip())
+                if not parts:
+                    continue
+                candidate = ": ".join(dict.fromkeys(parts))
+        messages.append(candidate)
+    cleaned = " ".join(" ".join(messages).split())
     lower = cleaned.lower()
     positions = [
         lower.find(token)
-        for token in ("error", "failed", "emerg", "not supported", "unable", "cannot", "refused")
+        for token in ("error: ", "failed to ", "failed with ", "emerg", "not supported", "unable to ", "cannot ", "refused")
         if lower.find(token) >= 0
     ]
     if positions:
         cleaned = cleaned[min(positions) :]
-    return cleaned[:limit].strip(" .:;-") or "no error output"
+    cleaned = re.split(r'["{}]', cleaned)[0]
+    return cleaned[:limit].strip(" .:;-, ") or "no error output"
 
 
 def classify_client_failure(raw: str) -> tuple[str, str]:

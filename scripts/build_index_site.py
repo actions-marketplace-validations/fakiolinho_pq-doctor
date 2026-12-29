@@ -833,8 +833,8 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
         'not pinned artifacts, so a result can change when the operator changes its TLS configuration.</p>',
         f'<div class="callout"><strong>Vantage point:</strong> {esc(vantage)}. '
         'A different network path, edge, load balancer or region can negotiate a different group.</div>',
-        '<div class="callout"><strong>Scope:</strong> transport key exchange only for this endpoint dataset. '
-        'Certificate and handshake signatures are measured separately on product index cases where the probe presents them. '
+        '<div class="callout"><strong>Scope:</strong> the verdict column grades transport key exchange. '
+        'The Signatures column reports the presented certificate key, certificate signature and handshake signature separately. '
         'Results describe the endpoint as reached on the test date, not every edge or region of the service.</div>',
     ]
     second_path = ROOT / "index" / "results" / "evidence" / "endpoints-second-tool.json"

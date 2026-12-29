@@ -241,6 +241,15 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(verdict, "not_ready")
         self.assertEqual(detail, "TLS alert: handshake failure.")
         self.assertNotIn("\x1b", detail)
+        detail = lib.short_error(
+            '{"level":"error","ts":123,"msg":"loading initial config: failed to parse private key: x509: unsupported"}'
+        )
+        self.assertEqual(detail, "failed to parse private key: x509: unsupported")
+        detail = lib.short_error(
+            'Error: Cannot read certificate file {"attr":{"error":"digital envelope routines::decode error"}}'
+        )
+        self.assertTrue(detail.startswith("Error: Cannot read certificate file"))
+        self.assertNotIn("{", detail)
 
     def test_headlines_and_first_ready_versions(self):
         p = product(
