@@ -636,6 +636,20 @@ def signature_measurement(
             ),
             "ssh_host_keys": [],
         }
+    if case.get("harness") == "signing":
+        scheme = str(evidence.get("signature") or "")
+        if scheme:
+            pq = is_pq_signature_name(scheme)
+            return {
+                "signature_verdict": "ready" if pq else "not_ready",
+                "signature_detail": (
+                    f"Test message signed with {scheme} ({'post-quantum' if pq else 'classical'}); "
+                    f"{'PQ ready' if pq else 'not PQ ready'}."
+                ),
+                "certificate_key": "",
+                "certificate_signature": "",
+                "ssh_host_keys": [],
+            }
     if not (evidence.get("cert") or evidence.get("signature") or evidence.get("ssh_host_keys")):
         for candidate in (report or {}).get("findings") or []:
             if not isinstance(candidate, dict):

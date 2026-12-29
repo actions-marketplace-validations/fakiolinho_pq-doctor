@@ -82,29 +82,63 @@
     "protocol": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scheme", "proposal", "proposal_status", "proposal_source"],
+      "required": ["scheme", "proposals"],
       "properties": {
         "scheme": {
           "type": "string",
           "minLength": 1,
           "description": "Measured signature scheme for transaction-signature products."
         },
-        "proposal": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Proposal that would change the signature scheme."
-        },
-        "proposal_status": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Status of the proposal at the time recorded."
-        },
-        "proposal_source": {
-          "type": "string",
-          "format": "uri",
-          "description": "Official source for the proposal and its status."
+        "proposals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "status", "source"],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Proposal that would change the signature scheme."
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Status field of the proposal at the time recorded."
+              },
+              "source": {
+                "type": "string",
+                "format": "uri",
+                "description": "Official source for the proposal and its status."
+              }
+            }
+          }
         }
       }
+    },
+    "upstream": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "url"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Upstream tracker answers or tickets that validate the measured behavior."
     },
     "check_command": {
       "type": "string",

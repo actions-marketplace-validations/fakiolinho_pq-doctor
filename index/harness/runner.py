@@ -797,13 +797,19 @@ def harness_server_tls(
                 else:
                     detail = sig_info["signature_detail"]
                     if not (cert_key or sig_info.get("certificate_signature")):
-                        detail = "The service did not present a TLS certificate with the ML-DSA test certificate configured."
-                    signature = {
-                        "signature_verdict": "not_ready",
-                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
-                        "certificate_key": "ML-DSA-65",
-                        "certificate_signature": "ML-DSA-65",
-                    }
+                        signature = {
+                            "signature_verdict": "unknown",
+                            "signature_detail": "Could not test: the harness did not present the ML-DSA-65 test certificate; the probe did not receive a TLS certificate.",
+                            "certificate_key": "ML-DSA-65",
+                            "certificate_signature": "ML-DSA-65",
+                        }
+                    else:
+                        signature = {
+                            "signature_verdict": "not_ready",
+                            "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
+                            "certificate_key": "ML-DSA-65",
+                            "certificate_signature": "ML-DSA-65",
+                        }
             except Exception as exc:  # noqa: BLE001
                 logs2 = docker("logs", name, check=False, timeout=30)
                 log_text = (logs2.stdout + "\n" + logs2.stderr).strip()

@@ -130,15 +130,17 @@ def make_product_page(
         latest_info = lib.headline_for_version(product, latest, results) if latest else {"headline": lib.HEADLINE_UNTESTED, "signature": ""}
         protocol = product.get("protocol") or {}
         lines.append(f"**Scheme:** {escape_code_inline(str(protocol.get('scheme') or latest_info.get('signature') or 'n/a'))}  ")
-        source = str(protocol.get("proposal_source") or "")
-        proposal = str(protocol.get("proposal") or "n/a")
-        lines.append(
-            f"**Proposal:** [{proposal}]({source}) ({protocol.get('proposal_status') or 'status n/a'})  "
-            if source
-            else f"**Proposal:** {proposal} ({protocol.get('proposal_status') or 'status n/a'})  "
-        )
-        if source:
-            lines.append(f"**Source:** {source}  ")
+        for proposal in protocol.get("proposals") or []:
+            title = str(proposal.get("title") or "n/a")
+            source = str(proposal.get("source") or "")
+            status = str(proposal.get("status") or "status n/a")
+            lines.append(
+                f"**Proposal:** [{title}]({source}) ({status})  "
+                if source
+                else f"**Proposal:** {title} ({status})  "
+            )
+            if source:
+                lines.append(f"**Source:** {source}  ")
     else:
         lines.append(f"**First ready by default:** {first_default or not_ready_text}  ")
         lines.append(f"**First ready after configuration:** {first_any or not_ready_text}  ")
@@ -155,6 +157,14 @@ def make_product_page(
 
     if product.get("summary"):
         lines.append(str(product["summary"]))
+        lines.append("")
+    if product.get("upstream"):
+        for item in product["upstream"]:
+            label = str(item.get("label") or "Upstream")
+            url = str(item.get("url") or "")
+            note = str(item.get("note") or "")
+            link = f"[{label}]({url})" if url else label
+            lines.append(f"**Upstream:** {link}" + (f": {note}" if note else "") + "  ")
         lines.append("")
 
     # Version table, grouped by version and role.

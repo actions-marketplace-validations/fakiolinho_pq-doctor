@@ -2304,24 +2304,46 @@ def unique_result_values(version_results: list[dict[str, Any]], getter) -> str:
 def protocol_fact_markup(product: dict[str, Any]) -> str:
     protocol = product.get("protocol") or {}
     scheme = str(protocol.get("scheme") or "n/a")
-    proposal = str(protocol.get("proposal") or "n/a")
-    status = str(protocol.get("proposal_status") or "n/a")
-    source = str(protocol.get("proposal_source") or "")
-    source_html = (
-        f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(source)}</a>'
-        if source
-        else "n/a"
-    )
-    proposal_html = (
-        f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(proposal)}</a>'
-        if source
-        else esc(proposal)
-    )
+    parts = [f'<div class="fact"><dt>Scheme</dt><dd>{esc(scheme)}</dd></div>']
+    for proposal in protocol.get("proposals") or []:
+        title = str(proposal.get("title") or "n/a")
+        status = str(proposal.get("status") or "n/a")
+        source = str(proposal.get("source") or "")
+        source_html = (
+            f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(source)}</a>'
+            if source
+            else "n/a"
+        )
+        title_html = (
+            f'<a href="{esc(source)}" target="_blank" rel="noopener">{esc(title)}</a>'
+            if source
+            else esc(title)
+        )
+        parts.append(f'<div class="fact"><dt>Proposal</dt><dd>{title_html}</dd></div>')
+        parts.append(f'<div class="fact"><dt>Proposal status</dt><dd>{esc(status)}</dd></div>')
+        parts.append(f'<div class="fact"><dt>Source</dt><dd>{source_html}</dd></div>')
+    return "".join(parts)
+
+
+def upstream_callout(product: dict[str, Any]) -> str:
+    items = product.get("upstream") or []
+    if not items:
+        return ""
+    rows = []
+    for item in items:
+        label = str(item.get("label") or "Upstream")
+        url = str(item.get("url") or "")
+        note = str(item.get("note") or "")
+        link = (
+            f'<a href="{esc(url)}" target="_blank" rel="noopener">{esc(label)}</a>'
+            if url
+            else esc(label)
+        )
+        suffix = f": {esc(note)}" if note else ""
+        rows.append(f"<li>{link}{suffix}</li>")
     return (
-        f'<div class="fact"><dt>Scheme</dt><dd>{esc(scheme)}</dd></div>'
-        f'<div class="fact"><dt>Proposal</dt><dd>{proposal_html}</dd></div>'
-        f'<div class="fact"><dt>Proposal status</dt><dd>{esc(status)}</dd></div>'
-        f'<div class="fact"><dt>Source</dt><dd>{source_html}</dd></div>'
+        '<div class="callout upstream-callout"><strong>Upstream:</strong>'
+        f'<ul>{"".join(rows)}</ul></div>'
     )
 
 
@@ -2465,6 +2487,7 @@ def render_version(
             f'<div class="callout cause-callout"><strong>What decides this:</strong> '
             f'{inline_md(product["cause"])}</div>'
         )
+    parts.append(upstream_callout(product))
     if tls_stack_callout(product):
         parts.append(tls_stack_callout(product))
     related = reports_for_product(product["id"])
@@ -2810,6 +2833,7 @@ def render_product_page(
         parts.append(
             f'<div class="callout cause-callout"><strong>What decides this:</strong> {inline_md(product["cause"])}</div>'
         )
+    parts.append(upstream_callout(product))
     if tls_stack_callout(product):
         parts.append(tls_stack_callout(product))
     related = reports_for_product(product["id"])

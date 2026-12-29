@@ -164,6 +164,21 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(ssh["signature_verdict"], "not_ready")
         self.assertEqual(ssh["ssh_host_keys"], ["ssh-ed25519", "rsa-sha2-512"])
+        signing_product = product([case(harness="signing", check="blockchain-signature")])
+        signing = lib.build_result(
+            signing_product,
+            signing_product["cases"][0],
+            {
+                "findings": [{
+                    "id": "blockchain-signature:demo", "check": "blockchain-signature", "status": "not_pq",
+                    "detail": "Demo test message signed with Ed25519",
+                    "evidence": {"protocol": "blockchain", "signature": "Ed25519"},
+                }]
+            },
+            **base,
+        )
+        self.assertEqual(signing["signature_verdict"], "not_ready")
+        self.assertEqual(signing["signature_detail"], "Test message signed with Ed25519 (classical); not PQ ready.")
         override = lib.build_result(
             p,
             p["cases"][0],
@@ -299,16 +314,36 @@ class IndexTests(unittest.TestCase):
         p["measurement"] = "transaction-signatures"
         p["protocol"] = {
             "scheme": "ECDSA secp256k1",
-            "proposal": "BIP-361: Post Quantum Migration and Legacy Signature Sunset",
-            "proposal_status": "Draft (Informational)",
-            "proposal_source": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+            "proposals": [
+                {
+                    "title": "BIP-360: Pay-to-Merkle-Root (P2MR)",
+                    "status": "Draft",
+                    "source": "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki",
+                },
+                {
+                    "title": "BIP-361: Post Quantum Migration and Legacy Signature Sunset",
+                    "status": "Draft",
+                    "source": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+                },
+            ],
         }
+        p["upstream"] = [{
+            "label": "Example tracker issue",
+            "url": "https://example.invalid/issues/1",
+            "note": "Maintainer confirmed the measured behavior.",
+        }]
         markup = build_index_site.protocol_fact_markup(p)
         self.assertIn("Scheme", markup)
         self.assertIn("ECDSA secp256k1", markup)
+        self.assertIn("BIP-360", markup)
         self.assertIn("BIP-361", markup)
-        self.assertIn("Draft (Informational)", markup)
+        self.assertIn("Proposal status", markup)
+        self.assertIn("https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki", markup)
         self.assertIn("https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki", markup)
+        upstream = build_index_site.upstream_callout(p)
+        self.assertIn("Example tracker issue", upstream)
+        self.assertIn("https://example.invalid/issues/1", upstream)
+        self.assertIn("Maintainer confirmed the measured behavior.", upstream)
         page = build_index.make_product_page(
             p,
             {},
@@ -317,7 +352,9 @@ class IndexTests(unittest.TestCase):
             datetime(2026, 12, 29, tzinfo=timezone.utc),
         )
         self.assertIn("**Scheme:** `ECDSA secp256k1`", page)
+        self.assertIn("BIP-360", page)
         self.assertIn("BIP-361", page)
+        self.assertIn("Example tracker issue", page)
         self.assertNotIn("**Latest signature verdict:**", page)
 
     def test_headlines_and_first_ready_versions(self):
@@ -634,12 +671,12 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(json.loads((pypi_dir / "pq_index_data" / "data.json").read_text()), expected)
         npm_pkg = json.loads((npm_dir / "package.json").read_text())
         self.assertEqual(npm_pkg["name"], "postquantumindex-data")
-        self.assertEqual(npm_pkg["version"], "1.0.5")
+        self.assertEqual(npm_pkg["version"], "1.0.6")
         pyproject = (pypi_dir / "pyproject.toml").read_text()
         self.assertIn('name = "postquantumindex-data"', pyproject)
-        self.assertIn('version = "1.0.5"', pyproject)
+        self.assertIn('version = "1.0.6"', pyproject)
         init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
-        self.assertIn('__version__ = "1.0.5"', init)
+        self.assertIn('__version__ = "1.0.6"', init)
         self.assertIn("def get(", init)
 
     def test_plan_chunks_matrix_under_github_job_limit(self):
