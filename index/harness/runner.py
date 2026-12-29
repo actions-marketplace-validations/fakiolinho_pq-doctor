@@ -396,8 +396,10 @@ if [ -n "${PQ_INDEX_CONFIG:-}" ] && [ -f "$PQ_INDEX_CONFIG" ]; then
 fi
 found=""
 for conf in $(grep -rl "ssl_certificate" /etc/nginx /etc/nginx.conf 2>/dev/null || true); do
-  cert=$(grep -oE 'ssl_certificate[[:space:]]+[^;]+' "$conf" | awk '{print $2}' | head -n 1 || true)
-  key=$(grep -oE 'ssl_certificate_key[[:space:]]+[^;]+' "$conf" | awk '{print $2}' | head -n 1 || true)
+  cert_line=$(grep -v '^[[:space:]]*#' "$conf" | grep -oE 'ssl_certificate[[:space:]]+[^;]+' | head -n 1 || true)
+  key_line=$(grep -v '^[[:space:]]*#' "$conf" | grep -oE 'ssl_certificate_key[[:space:]]+[^;]+' | head -n 1 || true)
+  cert=$(printf '%s' "$cert_line" | awk '{print $2}' | tr -d '";')
+  key=$(printf '%s' "$key_line" | awk '{print $2}' | tr -d '";')
   if [ -n "$cert" ] && [ -n "$key" ]; then
     cp /harness/tls/tls.crt "$cert"
     cp /harness/tls/tls.key "$key"
