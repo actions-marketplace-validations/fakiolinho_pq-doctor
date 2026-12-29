@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-29T22:16:57Z",
+  "generated_at": "2026-12-29T22:40:42Z",
   "pq_doctor_version": "0.64.0",
   "products": [
     {
@@ -9996,7 +9996,7 @@
             }
           ],
           "url": "https://postquantumindex.org/dart/3.12/",
-          "last_tested": "2026-12-29T22:40:00+00:00"
+          "last_tested": "2026-12-29T22:40:42+00:00"
         }
       ],
       "cases": [
@@ -10172,7 +10172,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.7/",
-          "last_tested": "2026-12-29T22:40:00+00:00"
+          "last_tested": "2026-12-29T22:40:42+00:00"
         },
         {
           "version": "2.6",
@@ -10208,7 +10208,7 @@
             }
           ],
           "url": "https://postquantumindex.org/deno/2.5/",
-          "last_tested": "2026-12-29T22:40:00+00:00"
+          "last_tested": "2026-12-29T22:40:42+00:00"
         },
         {
           "version": "2.4",
@@ -10337,7 +10337,16 @@
           "signature_verdict": "not_ready",
           "signature_detail": "Client hello offers no ML-DSA signature algorithm; server: no suitable signature algorithm",
           "signature_algorithms": [
-            "ecdsa_secp384r1_sha384"
+            "ecdsa_secp384r1_sha384",
+            "ecdsa_secp256r1_sha256",
+            "ecdsa_secp521r1_sha512",
+            "ed25519",
+            "rsa_pss_rsae_sha512",
+            "rsa_pss_rsae_sha384",
+            "rsa_pss_rsae_sha256",
+            "rsa_pkcs1_sha512",
+            "rsa_pkcs1_sha384",
+            "rsa_pkcs1_sha256"
           ],
           "mldsa_signature_algorithms": [],
           "certificate_key": "",
@@ -10406,7 +10415,10 @@
             "ed25519",
             "rsa_pss_rsae_sha512",
             "rsa_pss_rsae_sha384",
-            "rsa_pss_rsae_sha256"
+            "rsa_pss_rsae_sha256",
+            "rsa_pkcs1_sha512",
+            "rsa_pkcs1_sha384",
+            "rsa_pkcs1_sha256"
           ],
           "mldsa_signature_algorithms": [],
           "certificate_key": "",
