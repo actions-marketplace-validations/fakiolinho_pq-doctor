@@ -414,15 +414,18 @@ def short_error(raw: str, limit: int = 180) -> str:
                     continue
                 candidate = ": ".join(dict.fromkeys(parts))
         lower = candidate.lower()
-        is_noise = any(tag in lower for tag in ("[warning]", "[warn]", "[info]", "[note]", " info ", " warn ", " debug "))
+        is_noise = any(tag in lower for tag in ("[warning]", "[warn]", "[info]", "[note]", "[system]", " info ", " warn ", " debug "))
         if is_noise and not any(tok in lower for tok in ("fatal", "error", "exception")):
             continue
         score = 0
         if any(tok in lower for tok in ("fatal", "exception", "error", "emerg")):
             score += 3
-        if any(tok in lower for tok in ("failed", "cannot", "unable", "unsupported", "not supported", "invalid value", "refused")):
+        if any(tok in lower for tok in ("failed", "cannot", "could not", "unable", "unsupported", "not supported", "invalid value", "refused")):
             score += 1
-        if any(tok in lower for tok in ("certificate", "private key", "public key", "signature algorithm", "keystore", "tls", "ssl", "x509")):
+        if score and re.search(
+            r"(certificate|private key|public key|signature algorithm|keystore|\btls\b|\bssl\b|\bx509\b|\bkey\b)",
+            lower,
+        ):
             score += 4
         if score:
             candidates.append((score, candidate))
