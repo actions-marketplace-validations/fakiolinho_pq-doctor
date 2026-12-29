@@ -156,5 +156,13 @@
       "port": 9042,
       "why": "probe"
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "not_ready",
+    "signature_detail": "Serves an ML-DSA-65 test certificate: no. Unable to find key material for auth method(s): [ECDHE_ECDSA, ECDHE_ECDSA, ECDHE_RSA, ECDHE_RSA, ECDHE_RSA, ECDHE_RSA, RSA, RSA, RSA]",
+    "signature_default": "RSA_PSS_SHA256",
+    "signature_mldsa": "",
+    "certificate_key": "",
+    "certificate_signature": ""
+  }
 }

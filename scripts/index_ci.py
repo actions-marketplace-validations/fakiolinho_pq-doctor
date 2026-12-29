@@ -77,6 +77,61 @@ def validate_results(
         raise SystemExit("result validation failed:\n  - " + "\n  - ".join(errors))
 
 
+def _raw_strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        out: list[str] = []
+        for item in value.values():
+            out.extend(_raw_strings(item))
+        return out
+    if isinstance(value, list):
+        out = []
+        for item in value:
+            out.extend(_raw_strings(item))
+        return out
+    return []
+
+
+def validate_signature_evidence(results_path: Path = lib.LATEST_PATH) -> None:
+    data = lib.load_results(results_path)
+    errors: list[str] = []
+    for row in data.get("results", []):
+        if row.get("signature_verdict") != "not_ready":
+            continue
+        key = str(row.get("key") or "")
+        detail = str(row.get("signature_detail") or "").strip()
+        if not detail:
+            errors.append(f"{key}: not_ready signature row has an empty detail")
+            continue
+        raw_rel = row.get("raw_report")
+        raw_path = ROOT / str(raw_rel) if raw_rel else None
+        if not raw_path or not raw_path.exists():
+            errors.append(f"{key}: not_ready signature row has no raw report")
+            continue
+        try:
+            raw = json.loads(raw_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            errors.append(f"{key}: raw report is not readable JSON")
+            continue
+        raw_text = raw_path.read_text(encoding="utf-8")
+        if detail not in _raw_strings(raw) and detail not in raw_text:
+            errors.append(f"{key}: signature detail not found in raw report")
+        if "ML-DSA-65 test certificate handshake failed" in detail:
+            errors.append(f"{key}: not_ready usage uses a generic default string")
+        role = str(row.get("role") or "")
+        if role == "client":
+            if "load an ML-DSA key" in detail.lower():
+                errors.append(f"{key}: client signature detail uses server load wording")
+            if not detail.startswith("Cannot verify an ML-DSA certificate:"):
+                errors.append(f"{key}: client not_ready detail does not use certificate verification wording")
+            if "default build does not include ML-DSA" in detail:
+                if "ca load failed" not in raw_text.lower() or "no --enable-mldsa" not in raw_text:
+                    errors.append(f"{key}: default-build client refusal is not backed by the captured CA load failure and build flags")
+    if errors:
+        raise SystemExit("signature evidence validation failed:\n  - " + "\n  - ".join(errors))
+
+
 def parse_products_arg(value: str | None) -> list[str] | None:
     if not value:
         return None
@@ -87,6 +142,7 @@ def parse_products_arg(value: str | None) -> list[str] | None:
 def cmd_validate(args: argparse.Namespace) -> int:
     products = validate_products(Path(args.products_dir), Path(args.schema))
     validate_results(Path(args.results), Path(args.result_schema))
+    validate_signature_evidence(Path(args.results))
     print(f"validated {len(products)} product files and {args.results}")
     return 0
 

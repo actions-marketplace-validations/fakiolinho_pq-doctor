@@ -1,0 +1,86 @@
+{
+  "format": "postquantumindex-endpoint-region-check/1",
+  "checked_at": "2026-12-29T21:22:32Z",
+  "host": "mainnet.infura.io",
+  "port": 443,
+  "outcome": "varies_by_edge",
+  "regions": [
+    {
+      "location": "Athens, Greece (local workstation, outside CI)",
+      "openssl_version": "OpenSSL 3.6.1 27 Jan 2026 (Library: OpenSSL 3.6.1 27 Jan 2026)",
+      "commands": [
+        {
+          "label": "default",
+          "command": "/opt/homebrew/opt/openssl@3.6/bin/openssl s_client -connect mainnet.infura.io:443 -servername mainnet.infura.io -tls1_3",
+          "exit_code": 0,
+          "observed": [
+            "CONNECTED(00000006)",
+            "closed",
+            "Negotiated TLS1.3 group: <NULL>",
+            "New, (NONE), Cipher is (NONE)",
+            "Protocol: TLSv1.3",
+            "Connecting to 3.76.75.0"
+          ]
+        },
+        {
+          "label": "hybrid_only",
+          "command": "/opt/homebrew/opt/openssl@3.6/bin/openssl s_client -connect mainnet.infura.io:443 -servername mainnet.infura.io -tls1_3 -groups X25519MLKEM768",
+          "exit_code": 0,
+          "observed": [
+            "CONNECTED(00000006)",
+            "closed",
+            "Negotiated TLS1.3 group: <NULL>",
+            "New, (NONE), Cipher is (NONE)",
+            "Protocol: TLSv1.3",
+            "Connecting to 63.186.164.118"
+          ]
+        },
+        {
+          "label": "x25519_only",
+          "command": "/opt/homebrew/opt/openssl@3.6/bin/openssl s_client -connect mainnet.infura.io:443 -servername mainnet.infura.io -tls1_3 -groups X25519",
+          "exit_code": 0,
+          "observed": [
+            "CONNECTED(00000006)",
+            "closed",
+            "Negotiated TLS1.3 group: <NULL>",
+            "New, (NONE), Cipher is (NONE)",
+            "Protocol: TLSv1.3",
+            "Connecting to 3.79.82.127"
+          ]
+        }
+      ]
+    },
+    {
+      "location": "AWS EC2 us-west-2 (Oregon), Ubuntu 24.04.5, Docker alpine:3.25",
+      "openssl_version": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+      "commands": [
+        {
+          "label": "default",
+          "command": "openssl s_client -connect mainnet.infura.io:443 -servername mainnet.infura.io -tls1_3",
+          "exit_code": null,
+          "observed": [
+            "Connecting to 54.146.195.111",
+            "CONNECTED(00000003)",
+            "Peer Temp Key: X25519, 253 bits",
+            "New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256",
+            "Protocol: TLSv1.3"
+          ]
+        },
+        {
+          "label": "hybrid_only",
+          "command": "openssl s_client -connect mainnet.infura.io:443 -servername mainnet.infura.io -tls1_3 -groups X25519MLKEM768",
+          "exit_code": null,
+          "observed": [
+            "Connecting to 34.193.37.20",
+            "CONNECTED(00000003)",
+            "closed",
+            "Negotiated TLS1.3 group: <NULL>",
+            "New, (NONE), Cipher is (NONE)",
+            "Protocol: TLSv1.3"
+          ]
+        }
+      ]
+    }
+  ],
+  "note": "The default handshake differs by region/edge: us-west-2 negotiated classical X25519, while the edge reached from Athens closed the connection before presenting a certificate, even with X25519 only. The hybrid-only offer was closed from both locations. The row is marked varies by edge and is not counted as not ready."
+}

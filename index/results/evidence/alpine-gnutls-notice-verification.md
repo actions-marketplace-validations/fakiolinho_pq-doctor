@@ -21,6 +21,17 @@ Searches used the public GitLab API for `alpine/aports` issues on 2026-12-29:
 
 No existing Alpine aports issue matching the finding was found.
 
+## Alpine GnuTLS APKBUILD check
+
+Fetched `https://gitlab.alpinelinux.org/alpine/aports/-/raw/master/main/gnutls/APKBUILD` on
+2026-12-29 (5123 bytes, 167 lines). Searches for `mldsa`, `ml-kem`, `mlkem`, `leancrypto`,
+`quantum` and `dilithium` returned no matches. The `build()` function runs `./configure` with
+`--build`, `--host`, `--prefix`, `--sysconfdir`, `--mandir`, `--infodir`, `$_enable_ktls`,
+`--disable-openssl-compatibility`, `--disable-rpath`, `--disable-static` and
+`--disable-valgrind-tests`; it has no ML-KEM or leancrypto option. The notice therefore asks
+whether enabling ML-KEM is planned instead of asserting a reason the package maintainers have
+not stated.
+
 ## Fresh VM reproduction transcript
 
 Step 1: Launch a fresh Ubuntu 24.04.5 LTS VM (`ami-0effa751368f23f99`, instance
@@ -69,15 +80,12 @@ Step 5: Compare the observed output with the prepared notice sentence by sentenc
 
 | Notice sentence | Transcript step | Match |
 |---|---|---|
-| The Post-Quantum Index measured the gnutls 3.8.14 package on Alpine Linux 3.25 (the pinned alpine:3.25 image). | Step 3 image digest `sha256:deacde...` matches the Dockerfile; Step 4 `GnuTLS=gnutls-cli 3.8.14` | Confirmed |
-| The build's supported group list contains no ML-KEM groups | Step 4 `Groups:` line lists only classical/ECC/FFDHE groups and no ML-KEM group | Confirmed |
-| the documented priority string `+X25519MLKEM768` is rejected with a syntax error | Step 4 `Syntax error at: +X25519MLKEM768` | Confirmed |
-| so the measured package cannot negotiate hybrid ML-KEM by configuration | Step 4 group list and rejected priority string | Confirmed |
-| We verified the group list and priority-string behavior independently with gnutls-cli | Step 4 fresh-VM `gnutls-cli` commands and output | Confirmed |
-| the raw pq-doctor report is linked from the report | `index/reports/configuration-limits-kafka-gnutls-java21.md` and its published evidence link | Confirmed in the report |
-| A build with ML-KEM support could change this result | Conditional statement; not a measurement claim | Kept as conditional |
-| Report: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-java21/ | Link check returned HTTP 200 on 2026-12-29 | Confirmed |
-| If a newer package or a build with leancrypto changes this, please reply in the Alpine package tracker. | Conditional request; not a measurement claim | Kept as conditional |
+| The Post-Quantum Index measured the gnutls 3.8.14 package on Alpine Linux 3.25 (`alpine:3.25@sha256:deacde...`). | Step 3 pinned digest matches the Dockerfile; Step 4 `GnuTLS=gnutls-cli 3.8.14` and package output on the same image | Confirmed |
+| The group list printed by `gnutls-cli --list` has no ML-KEM entry | Step 4 `Groups:` line lists only classical, ECC, X25519/X448 and FFDHE groups; no ML-KEM group appears | Confirmed |
+| `gnutls-cli --priority 'NORMAL:+X25519MLKEM768' --list` prints `Syntax error at: +X25519MLKEM768` | Step 4 equivalent command with the same priority string prints `Syntax error at: +X25519MLKEM768` | Confirmed |
+| Exact commands block (`gnutls-cli --version`, `--list`, priority `--list`) | Step 4 ran these commands in the fresh VM inside the pinned Alpine image | Confirmed |
+| Is enabling ML-KEM in the package planned, and is there a reason it's off? | Question only; APKBUILD check above shows no ML-KEM option and found no stated reason | Kept as question, no claim |
+| Report with the raw report and fresh-VM transcript: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-java21/ | Link check returned HTTP 200 on 2026-12-29; report links raw pq-doctor report and this record | Confirmed |
 | Marios Fakiolas / Post-Quantum Index | Notice signature | Attribution only |
 
 The fresh VM confirms the prepared Alpine packaging notice is ready to send after authorization.

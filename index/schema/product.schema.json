@@ -335,6 +335,15 @@
           "minLength": 1,
           "description": "Repository path (relative to index/ or the repository root) for a non-default configuration."
         },
+        "build_flags": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Build or configure flags that decide the measured capability."
+        },
+        "mldsa_enabled": {
+          "type": "boolean",
+          "description": "Whether the measured client build enables ML-DSA at compile time."
+        },
         "config_doc": {
           "type": "string",
           "format": "uri",

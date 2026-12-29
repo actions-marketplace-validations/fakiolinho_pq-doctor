@@ -53,6 +53,29 @@ CRYPTO_POLICY_REPORT_SLUG = "default-crypto-policy-blocks-mlkem"
 ENDPOINTS_REPORT_SLUG = "public-endpoints-readiness"
 
 
+def endpoint_run_stats() -> dict[str, Any]:
+    path = lib.INDEX_DIR / "endpoints" / "latest.json"
+    if not path.exists():
+        return {"ready": 0, "not_ready": 0, "total": 0, "date": "", "pq_doctor_version": ""}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {"ready": 0, "not_ready": 0, "total": 0, "date": "", "pq_doctor_version": ""}
+    rows = data.get("results") or []
+    return {
+        "ready": sum(1 for row in rows if row.get("verdict") == "ready"),
+        "not_ready": sum(1 for row in rows if row.get("verdict") == "not_ready"),
+        "total": len(rows),
+        "date": str(data.get("generated_at") or "")[:10],
+        "pq_doctor_version": str(data.get("pq_doctor_version") or ""),
+    }
+
+
+def transport_case_counts(results: dict[str, dict[str, Any]]) -> tuple[int, int]:
+    standard = [r for r in results.values() if r.get("evidence_level") != "protocol-defined"]
+    return sum(1 for r in standard if r.get("verdict") == "not_ready"), len(standard)
+
+
 def esc(value: Any) -> str:
     return html.escape("" if value is None else str(value), quote=True)
 
@@ -142,14 +165,18 @@ def social_card_svgs(products: list[dict[str, Any]], results: dict[str, dict[str
                            19, "#6e7681", 400, "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
         bottom_right=False,
     )
+    ep_stats = endpoint_run_stats()
+    standard_total = len(standard)
+    standard_not_ready = sum(1 for r in standard.values() if r.get("verdict") == "not_ready")
+    ep_date = ep_stats.get("date") or "latest run"
     endpoints_report = social_card_shell(
-        social_card_text(80, 190, "VERIFIED REPORT", 26, "#b39ddb", 700,
+        social_card_text(80, 190, f"VERIFIED REPORT · {ep_date}", 26, "#b39ddb", 700,
                          "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-        + social_card_text(80, 280, "30 of 34", 84, weight=700)
+        + social_card_text(80, 280, f"{ep_stats['ready']} of {ep_stats['total']}", 84, weight=700)
         + social_card_text(80, 345, "public TLS services are PQ ready", 38, "#cbd5e1")
-        + social_card_text(80, 455, "90 of 291", 84, weight=700)
+        + social_card_text(80, 455, f"{standard_not_ready} of {standard_total}", 84, weight=700)
         + social_card_text(80, 520, "measured product cases are not PQ ready", 38, "#cbd5e1")
-        + social_card_text(80, 596, "postquantumindex.org/reports/public-endpoints-readiness/",
+        + social_card_text(80, 596, "postquantumindex.org/endpoints/",
                            19, "#6e7681", 400, "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
         bottom_right=False,
     )
@@ -871,10 +898,25 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
                 f'on {esc(str(second.get("checked_at") or "")[:10])}. '
                 '<a href="/data/evidence/endpoints-second-tool.json">Transcript</a>.</div>'
             )
+    infra_path = ROOT / "index" / "results" / "evidence" / "endpoints-infura-second-tool.json"
+    if infra_path.exists():
+        try:
+            infra = json.loads(infra_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            infra = {}
+        if infra.get("outcome") == "varies_by_edge":
+            parts.append(
+                '<div class="callout"><strong>Infura region check:</strong> '
+                f'<code>{esc(infra.get("host") or "mainnet.infura.io")}</code> varies by edge: '
+                'us-west-2 negotiated classical X25519 while the Athens edge closed the default handshake; '
+                'the hybrid-only offer was closed from both locations. The row is marked <strong>Varies by edge</strong> '
+                'and is not counted as not ready. '
+                '<a href="/data/evidence/endpoints-infura-second-tool.json">Transcript</a>.</div>'
+            )
     if not results:
         parts.append('<div class="empty-state">No public endpoint run has been published yet.</div>')
     else:
-        counts = {"ready": 0, "not_ready": 0, "partial": 0, "unknown": 0}
+        counts = {"ready": 0, "not_ready": 0, "partial": 0, "unknown": 0, "varies_by_edge": 0}
         for row in results:
             verdict = str(row.get("verdict") or "unknown")
             counts[verdict] = counts.get(verdict, 0) + 1
@@ -886,7 +928,12 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
             f'<div class="stat-card"><div class="stat-value">{counts.get("ready", 0)}</div><div class="stat-label">PQ ready</div></div>'
             f'<div class="stat-card"><div class="stat-value">{counts.get("not_ready", 0)}</div><div class="stat-label">Not PQ ready</div></div>'
             f'<div class="stat-card"><div class="stat-value">{counts.get("unknown", 0)}</div><div class="stat-label">Could not test</div></div>'
-            '</div>'
+            + (
+                f'<div class="stat-card"><div class="stat-value">{counts["varies_by_edge"]}</div><div class="stat-label">Varies by edge</div></div>'
+                if counts.get("varies_by_edge")
+                else ""
+            )
+            + '</div>'
         )
         meta = [
             f'<span class="meta-chip">Last run <strong>{esc(generated[:16].replace("T", " ") + " UTC" if generated else "n/a")}</strong></span>',
@@ -897,7 +944,7 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
             meta.append(f'<span class="meta-chip"><a href="{esc(run_url)}" target="_blank" rel="noopener">CI run</a></span>')
         parts.append('<div class="meta-row">' + "".join(meta) + '</div>')
         parts.append('<h2 id="latest">Latest results</h2>')
-        parts.append('<div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Category</th><th>Verdict</th><th>Key exchange</th><th>Signatures</th><th>Tested</th><th>Evidence</th></tr></thead><tbody>')
+        parts.append('<div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>Category</th><th>Kind</th><th>Verdict</th><th>Key exchange</th><th>Signatures</th><th>Tested</th><th>Evidence</th></tr></thead><tbody>')
         history_by_id: dict[str, list[dict[str, Any]]] = {}
         for run in history:
             for row in run.get("results") or []:
@@ -923,7 +970,8 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
                 f'<tr><td><a href="{esc(row.get("target") or "#")}" target="_blank" rel="noopener"><strong>{esc(row.get("name") or row.get("id") or "")}</strong></a>'
                 f'<div class="small muted"><code>{esc(row.get("target") or "")}</code></div></td>'
                 f'<td>{esc(row.get("category") or "")}</td>'
-                f'<td>{status_pill(verdict)}</td>'
+                f'<td>{esc(row.get("kind") or "n/a")}</td>'
+                f'<td>{status_pill(verdict, "Varies by edge" if verdict == "varies_by_edge" else None)}</td>'
                 f'<td>{f"<code>{esc(kex)}</code>" if kex else "<span class=muted>none offered</span>"}</td>'
                 f'<td>{status_pill(row.get("signature_verdict") or "not_measured")}</td>'
                 f'<td>{esc(str(row.get("tested_at") or "")[:10])}</td>'
@@ -947,7 +995,7 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
                 raw_cell = f'<a href="/data/{esc(raw)}">Raw report</a>' if raw else '<span class="muted">n/a</span>'
                 kex = f'<code>{esc(item["key_exchange"])}</code>' if item["key_exchange"] else '<span class="muted">n/a</span>'
                 history_rows.append(
-                    f'<tr><td>{esc(item["tested_at"][:10])}</td><td>{status_pill(item["verdict"])}</td>'
+                    f'<tr><td>{esc(item["tested_at"][:10])}</td><td>{status_pill(item["verdict"], "Varies by edge" if item["verdict"] == "varies_by_edge" else None)}</td>'
                     f'<td>{kex}</td><td>{raw_cell}</td></tr>'
                 )
             parts.append(
@@ -1061,11 +1109,21 @@ def render_overview(
     featured_reports = [r for r in load_reports() if r.get("featured")]
     if featured_reports:
         lead = featured_reports[0]
-        parts.append(
-            f'<div class="callout"><strong>{esc(report_status_label(lead["status"]))}:</strong> '
-            f'<a href="/reports/{esc(lead["slug"])}/">{esc(lead["title"])}</a> '
-            f'<a class="table-action" href="/reports/{esc(lead["slug"])}/">Read →</a></div>'
-        )
+        if lead["slug"] == ENDPOINTS_REPORT_SLUG:
+            ep_stats = endpoint_run_stats()
+            missing_cases, standard_total = transport_case_counts(results)
+            parts.append(
+                f'<div class="callout"><strong>Public endpoints (latest run {esc(ep_stats["date"]) or "n/a"}):</strong> '
+                f'<a href="/endpoints/">{ep_stats["ready"]} of {ep_stats["total"]} public TLS services are PQ ready</a>; '
+                f'{missing_cases} of {standard_total} measured product cases are not PQ ready. '
+                f'<a class="table-action" href="/reports/{esc(lead["slug"])}/">Dated report →</a></div>'
+            )
+        else:
+            parts.append(
+                f'<div class="callout"><strong>{esc(report_status_label(lead["status"]))}:</strong> '
+                f'<a href="/reports/{esc(lead["slug"])}/">{esc(lead["title"])}</a> '
+                f'<a class="table-action" href="/reports/{esc(lead["slug"])}/">Read →</a></div>'
+            )
     parts.append(
         '<div class="callout"><strong>How to read a verdict.</strong> '
         "PQ ready means a real handshake negotiated hybrid ML-KEM (or sntrup761x25519 for SSH). "
@@ -1326,13 +1384,15 @@ def render_case_evidence(
     protocol = evidence.get("protocol") or ("tls" if cnsa_override else "")
     protocol_version = evidence.get("version") or ("1.3" if cnsa_override else "")
     key_exchange = (result.get("key_exchange") if cnsa_override else evidence.get("key_exchange")) or result.get("key_exchange") or ""
-    signature = evidence.get("signature") or result.get("signature") or ""
+    signature = evidence.get("signature") or result.get("signature_default") or result.get("signature") or ""
+    signature_mldsa = result.get("signature_mldsa") or ""
     signature_verdict = result.get("signature_verdict") or "not_measured"
     signature_detail = result.get("signature_detail") or ""
     certificate_key = result.get("certificate_key") or ""
     certificate_signature = result.get("certificate_signature") or ""
     if signature_verdict == "unknown" or str(signature_detail).startswith("Could not test"):
         signature = ""
+        signature_mldsa = ""
         certificate_key = ""
         certificate_signature = ""
     command = str(result.get("command") or "").strip() or str(
@@ -1434,7 +1494,7 @@ def render_case_evidence(
             ("Key exchange", key_exchange or "n/a"),
             ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
             ("Signature verdict", verdict_label(signature_verdict)),
-            ("Handshake signature", signature or "n/a"),
+            ("Handshake signature", signature_mldsa or "n/a"),
             ("Certificate key", certificate_key or "n/a"),
             ("Certificate signature", certificate_signature or "n/a"),
             *(([("Signature detail", signature_detail)]) if signature_detail else []),
@@ -1444,6 +1504,7 @@ def render_case_evidence(
             ),
             ("Platform", platform),
             ("Image variant", str(result.get("variant") or lib.case_variant(case))),
+            *(([("Build flags", str(result.get("build_flags")))]) if result.get("build_flags") else []),
             *(([("Runtime version", str(result.get("runtime_version")))]) if result.get("runtime_version") else []),
             ("Upstream image", base_image_digest or "n/a"),
             ("Tested fixture", digest or "n/a"),
@@ -3789,7 +3850,10 @@ def render_report(
             "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy."
             if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
             else (
-                "Verified report: 30 of 34 public TLS services are PQ ready; 90 of 291 measured product cases are not."
+                (lambda stats, counts: (
+                    f"Verified report: {stats['ready']} of {stats['total']} public TLS services are PQ ready "
+                    f"in the {stats['date']} run; {counts[0]} of {counts[1]} measured product cases are not."
+                ))(endpoint_run_stats(), transport_case_counts(results))
                 if report["slug"] == ENDPOINTS_REPORT_SLUG
                 else ("Post-Quantum Index self-check" if status == "self-check" else "Post-Quantum Index verified report")
             )

@@ -31,5 +31,13 @@
         "key_exchange": "secp384r1"
       }
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "not_ready",
+    "signature_detail": "Cannot verify an ML-DSA certificate: handshake failure.",
+    "signature_default": "",
+    "signature_mldsa": "",
+    "certificate_key": "",
+    "certificate_signature": ""
+  }
 }

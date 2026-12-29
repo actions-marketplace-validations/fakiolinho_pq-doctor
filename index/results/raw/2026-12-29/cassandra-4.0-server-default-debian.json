@@ -156,5 +156,13 @@
       "port": 9042,
       "why": "probe"
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "not_ready",
+    "signature_detail": "Serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: failed to create an SSL context with the ML-DSA-65 keystore.",
+    "signature_default": "RSA_PSS_SHA256",
+    "signature_mldsa": "",
+    "certificate_key": "",
+    "certificate_signature": ""
+  }
 }

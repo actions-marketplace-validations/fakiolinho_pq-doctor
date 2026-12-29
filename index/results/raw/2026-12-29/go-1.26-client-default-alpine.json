@@ -31,5 +31,13 @@
         "key_exchange": "X25519MLKEM768"
       }
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "not_ready",
+    "signature_detail": "Cannot verify an ML-DSA certificate: handshake failure.",
+    "signature_default": "",
+    "signature_mldsa": "",
+    "certificate_key": "",
+    "certificate_signature": ""
+  }
 }

@@ -135,7 +135,16 @@
           "type": "string"
         },
         "signature": {
-          "type": "string"
+          "type": "string",
+          "description": "Handshake signature for the measured certificate run; for ML-DSA certificate tests this is the ML-DSA run value when it completed."
+        },
+        "signature_default": {
+          "type": "string",
+          "description": "Handshake signature from the default RSA test certificate run."
+        },
+        "signature_mldsa": {
+          "type": "string",
+          "description": "Handshake signature from the ML-DSA-65 test certificate run; empty when that run did not complete."
         },
         "detail": {
           "type": "string"
@@ -271,6 +280,10 @@
         "signature_detail": {
           "type": "string",
           "description": "Plain-language explanation of the signature measurement."
+        },
+        "build_flags": {
+          "type": "string",
+          "description": "Build/configure flags relevant to the measured signature capability."
         },
         "certificate_key": {
           "type": "string",

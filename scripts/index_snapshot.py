@@ -43,10 +43,9 @@ def published_data_files() -> dict[str, bytes]:
             files[f"raw/{rel}"] = path.read_bytes()
     evidence_dir = lib.RESULTS_DIR / "evidence"
     if evidence_dir.exists():
-        for path in sorted(evidence_dir.rglob("*.json")):
-            rel = path.relative_to(evidence_dir).as_posix()
-            files[f"evidence/{rel}"] = path.read_bytes()
-        for path in sorted(evidence_dir.rglob("*.md")):
+        for path in sorted(evidence_dir.rglob("*")):
+            if not path.is_file():
+                continue
             rel = path.relative_to(evidence_dir).as_posix()
             files[f"evidence/{rel}"] = path.read_bytes()
     usage_dir = lib.INDEX_DIR / "usage"

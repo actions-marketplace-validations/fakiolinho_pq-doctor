@@ -19,13 +19,22 @@
       "status": "not_pq",
       "detail": "TLS negotiated secp384r1",
       "check": "outbound-tls",
-      "signature_verdict": "not_ready",
-      "signature_detail": "Cannot load an ML-DSA key: ML-DSA-65 test certificate handshake failed.",
+      "signature_verdict": "unknown",
+      "signature_detail": "Could not test: connection refused; server trace: peer is incompatible: NoSignatureSchemesInCommon, no client alert.",
       "certificate_key": "ML-DSA-65",
       "certificate_signature": "ML-DSA-65",
       "cnsa2_verdict": "unknown",
       "cnsa2_detail": "Could not test: connection refused.",
       "cnsa2_key_exchange": "",
+      "signature_evidence": {
+        "certificate_run": "ML-DSA-65 test certificate",
+        "client_command": "bun /harness/clients/bun/request.js https://subject:8443/cdn-cgi/trace",
+        "client_stdout": "",
+        "client_stderr": "error: Unable to connect. Is the computer able to access the url?\n  path: \"https://subject:8443/cdn-cgi/trace\",\n errno: 0,\n  code: \"ConnectionRefused\"\n\n\nBun v1.3.14 (Linux arm64)\n",
+        "client_exit_code": 1,
+        "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\nconnection dropped: peer is incompatible: NoSignatureSchemesInCommon\n\n",
+        "build_flags": ""
+      },
       "evidence": {
         "protocol": "tls",
         "key_exchange": "secp384r1"

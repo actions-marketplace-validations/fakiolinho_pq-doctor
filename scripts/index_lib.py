@@ -841,6 +841,8 @@ def build_result(
         "evidence_level": "negotiated",
         "key_exchange": "",
         "signature": "",
+        "signature_default": "",
+        "signature_mldsa": "",
         "signature_verdict": "not_measured",
         "signature_detail": "",
         "certificate_key": "",
@@ -857,6 +859,7 @@ def build_result(
         "tls_library_version": tls_library_version({"tls_library": tls_library, "tls_version": tls_version}),
         "tls_version": tls_version,
         "command": command,
+        "build_flags": str(case.get("build_flags") or ""),
         "test_certificate": bool(test_certificate),
         "cnsa2_verdict": "not_measured",
         "cnsa2_detail": "",
@@ -885,12 +888,31 @@ def build_result(
     signature_info = signature_measurement(finding, report, case, bool(test_certificate))
     if signature_override:
         signature_info.update(signature_override)
+    default_signature = str(evidence.get("signature") or "")
+    mldsa_markers = " ".join(
+        str(signature_info.get(field) or "")
+        for field in ("signature_verdict", "signature_detail", "certificate_key", "certificate_signature")
+    ) + " " + default_signature + " " + detail
+    is_ml_dsa_cert_run = (
+        case.get("harness") in ("server-tls", "client-tls", "host")
+        and not signature_info.get("ssh_host_keys")
+        and (
+            bool(finding.get("signature_verdict") or evidence.get("signature_verdict"))
+            or "ML-DSA" in mldsa_markers
+            or signature_info["signature_verdict"] in ("ready", "partial")
+        )
+    )
+    mldsa_signature = ""
+    if is_ml_dsa_cert_run and signature_info["signature_verdict"] in ("ready", "partial"):
+        mldsa_signature = str(signature_info.get("signature_mldsa") or "") or "ML-DSA-65"
     result.update(
         {
             "verdict": verdict_from_status(str(finding.get("status", "unknown"))),
             "evidence_level": evidence_level_for(finding, case.get("harness", ""), key_exchange),
             "key_exchange": key_exchange,
-            "signature": str(evidence.get("signature") or ""),
+            "signature": default_signature,
+            "signature_default": default_signature,
+            "signature_mldsa": mldsa_signature if is_ml_dsa_cert_run else "",
             "signature_verdict": signature_info["signature_verdict"],
             "signature_detail": signature_info["signature_detail"],
             "certificate_key": signature_info["certificate_key"],
@@ -900,8 +922,26 @@ def build_result(
             "finding_id": finding.get("id"),
         }
     )
+    if is_ml_dsa_cert_run:
+        if signature_info["signature_verdict"] in ("ready", "partial"):
+            result["signature"] = mldsa_signature or "ML-DSA-65"
+            result["certificate_key"] = signature_info["certificate_key"] or "ML-DSA-65"
+            result["certificate_signature"] = signature_info["certificate_signature"] or "ML-DSA-65"
+        else:
+            result["signature"] = ""
+            result["certificate_key"] = ""
+            result["certificate_signature"] = ""
+    if result["signature_verdict"] == "not_ready":
+        signature_detail = str(result["signature_detail"] or "").strip()
+        generic_handshake = "ML-DSA-65 test certificate handshake failed" in signature_detail
+        captured_tokens = ("alert", "handshake_failure", "handshake failure", "ssl routines", "error:")
+        client_wrong_phrase = str(case.get("role") or "") == "client" and "load an ML-DSA key" in signature_detail.lower()
+        if not signature_detail or (generic_handshake and not any(t in signature_detail.lower() for t in captured_tokens)) or client_wrong_phrase:
+            result["signature_verdict"] = "unknown"
+            result["signature_detail"] = "Could not test: no captured signature failure evidence."
     if result["signature_verdict"] == "unknown" or str(result["signature_detail"]).startswith("Could not test"):
         result["signature"] = ""
+        result["signature_mldsa"] = ""
         result["certificate_key"] = ""
         result["certificate_signature"] = ""
     if finding.get("cnsa2_verdict"):

@@ -367,6 +367,21 @@ def wait_for_probe(
     raise RuntimeError(f"service did not become probeable within {timeout}s: {last_output[-2000:]}")
 
 
+def wait_tcp_ready(network: str, host: str, port: int, timeout: int = 20) -> None:
+    """Wait until a TCP endpoint accepts connections before starting a client."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        proc = docker(
+            "run", "--rm", "--network", network, "--entrypoint", "sh", PROBER_IMAGE,
+            "-c", f"nc -z -w 1 {host} {port}",
+            check=False, timeout=10,
+        )
+        if proc.returncode == 0:
+            return
+        time.sleep(0.25)
+    raise RuntimeError(f"TCP endpoint {host}:{port} was not ready within {timeout}s")
+
+
 def wait_for_mldsa_signature_probe(
     binary: Path,
     network: str,
@@ -1056,6 +1071,7 @@ def harness_client_tls(
                 "trace-server did not start listening: "
                 + (logs.stdout + logs.stderr)[-2000:]
             )
+        wait_tcp_ready(network, "subject", 8443)
         server_ip = container_ip(server)
         client_command = case.get("client_command")
         if not client_command:
@@ -1145,6 +1161,7 @@ def harness_client_tls(
             if not listening:
                 signature_detail = "ML-DSA test trace-server did not start listening."
             else:
+                wait_tcp_ready(network, "subject", 8443)
                 proc_mldsa = docker(
                     "run", "--rm", "--network", network,
                     "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
@@ -1166,23 +1183,29 @@ def harness_client_tls(
                     )
                 else:
                     failure_text = proc_mldsa.stderr + " " + proc_mldsa.stdout
-                    lower_failure = failure_text.lower()
                     lower_server = mldsa_log_text.lower()
-                    if "no signature schemes in common" in lower_server:
+                    client_verdict, client_detail = lib.classify_client_failure(failure_text)
+                    if client_verdict == "not_ready":
+                        alert = client_detail.removeprefix("TLS alert: ").rstrip(".")
                         signature_verdict = "not_ready"
-                        signature_detail = "Cannot load an ML-DSA key: no signature scheme in common with the ML-DSA-65 test certificate."
-                    elif "ca load failed" in lower_failure:
+                        signature_detail = f"Cannot verify an ML-DSA certificate: {alert}."
+                    elif "ca load failed" in failure_text.lower() and case.get("mldsa_enabled") is False:
                         signature_verdict = "not_ready"
-                        signature_detail = "Cannot load an ML-DSA key: CA load failed."
-                    elif proc_mldsa.returncode != 0 and (
-                        "connectionrefused" in lower_failure
-                        or "e proto" in lower_failure
-                        or "eproto" in lower_failure
-                    ):
-                        signature_verdict = "not_ready"
-                        signature_detail = "Cannot load an ML-DSA key: ML-DSA-65 test certificate handshake failed."
+                        signature_detail = "Cannot verify an ML-DSA certificate: CA load failed; default build does not include ML-DSA."
                     else:
-                        signature_verdict, signature_detail = lib.classify_client_failure(failure_text)
+                        reason = client_detail.removeprefix("Could not test: ").rstrip(".")
+                        server_reason = ""
+                        if "no suitable signature algorithm" in lower_server:
+                            server_reason = "no suitable signature algorithm"
+                        elif "nosignatureschemesincommon" in lower_server:
+                            server_reason = "peer is incompatible: NoSignatureSchemesInCommon"
+                        if server_reason:
+                            signature_verdict = "unknown"
+                            signature_detail = (
+                                f"Could not test: {reason}; server trace: {server_reason}, no client alert."
+                            )
+                        else:
+                            signature_verdict, signature_detail = client_verdict, client_detail
         except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
             signature_verdict = "unknown"
             signature_detail = f"ML-DSA signature handshake could not be measured: {exc}"
@@ -1220,7 +1243,7 @@ def harness_client_tls(
                     break
                 time.sleep(0.2)
             if cnsa_ready:
-                time.sleep(1)
+                wait_tcp_ready(network, "subject", 8443)
                 proc_cnsa = docker(
                     "run", "--rm", "--network", network,
                     "-v", f"{tls_dir.resolve()}:/harness/tls:ro",
@@ -1259,6 +1282,15 @@ def harness_client_tls(
             "cnsa2_verdict": cnsa_verdict,
             "cnsa2_detail": cnsa_detail,
             "cnsa2_key_exchange": cnsa_key_exchange,
+            "signature_evidence": {
+                "certificate_run": "ML-DSA-65 test certificate",
+                "client_command": str(client_command),
+                "client_stdout": str(proc_mldsa.stdout if "proc_mldsa" in locals() else ""),
+                "client_stderr": str(proc_mldsa.stderr if "proc_mldsa" in locals() else ""),
+                "client_exit_code": proc_mldsa.returncode if "proc_mldsa" in locals() else None,
+                "server_log": mldsa_log_text[-8000:] if "mldsa_log_text" in locals() else "",
+                "build_flags": str(case.get("build_flags") or ""),
+            },
             "evidence": {"protocol": "tls", "key_exchange": kex},
         }
         report = {
@@ -1468,9 +1500,6 @@ def main() -> int:
         else:
             raise RuntimeError(f"unknown harness: {harness}")
         assert report is not None
-        (out_dir / "raw.json").write_text(
-            json.dumps(report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
-        )
         if cnsa2_report is not None:
             (out_dir / "raw-cnsa2.json").write_text(
                 json.dumps(cnsa2_report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
@@ -1489,6 +1518,24 @@ def main() -> int:
                     signature_override = loaded_signature
             except json.JSONDecodeError:
                 signature_override = None
+        if signature_override is not None:
+            report["signature_test"] = signature_override
+        else:
+            finding_records = [f for f in (report.get("findings") or []) if isinstance(f, dict)]
+            for finding_record in finding_records:
+                if finding_record.get("signature_verdict") or finding_record.get("signature_detail"):
+                    report["signature_test"] = {
+                        "signature_verdict": finding_record.get("signature_verdict", ""),
+                        "signature_detail": finding_record.get("signature_detail", ""),
+                        "certificate_key": finding_record.get("certificate_key", ""),
+                        "certificate_signature": finding_record.get("certificate_signature", ""),
+                    }
+                    if finding_record.get("signature_evidence"):
+                        report["signature_evidence"] = finding_record["signature_evidence"]
+                    break
+        (out_dir / "raw.json").write_text(
+            json.dumps(report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+        )
         write_result(
             out_dir,
             product,

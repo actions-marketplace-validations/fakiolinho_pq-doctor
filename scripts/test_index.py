@@ -275,6 +275,74 @@ class IndexTests(unittest.TestCase):
             "TLS handshake failed: handshake_failure",
         )
 
+    def test_no_client_row_says_load_an_mldsa_key(self):
+        for row in lib.load_results()["results"]:
+            if row.get("role") != "client":
+                continue
+            detail = str(row.get("signature_detail") or "")
+            self.assertNotIn("load an ML-DSA key", detail, row.get("key"))
+            if row.get("signature_verdict") == "not_ready":
+                self.assertTrue(detail.startswith("Cannot verify an ML-DSA certificate:"), row.get("key"))
+
+    def test_signature_not_ready_requires_captured_evidence(self):
+        p = product([case()])
+        base = dict(
+            version_exact="1.0.1",
+            platform_digest="sha256:abc",
+            tested_at="2027-01-04T05:00:00Z",
+            run_url="https://example.invalid/run",
+            raw_report="index/results/raw/2027-01-04/demo.json",
+            pq_doctor_version="0.64.0",
+        )
+        for detail in ("", "   ", "ML-DSA-65 test certificate handshake failed."):
+            result = lib.build_result(
+                p,
+                p["cases"][0],
+                {"findings": [{
+                    "id": "tls:subject-443", "check": "tls", "status": "not_pq",
+                    "detail": "TLS 1.3, X25519",
+                    "signature_verdict": "not_ready",
+                    "signature_detail": detail,
+                    "evidence": {"key_exchange": "X25519"},
+                }]},
+                **base,
+            )
+            self.assertEqual(result["signature_verdict"], "unknown")
+            self.assertTrue(result["signature_detail"].startswith("Could not test:"))
+        client_product = product([case(role="client", harness="client-tls", check="outbound-tls")])
+        client = lib.build_result(
+            client_product,
+            client_product["cases"][0],
+            {"findings": [{
+                "id": "tls:subject-443", "check": "outbound-tls", "status": "not_pq",
+                "detail": "TLS 1.3, X25519",
+                "signature_verdict": "not_ready",
+                "signature_detail": "Cannot load an ML-DSA key: ML-DSA-65 test certificate handshake failed.",
+                "evidence": {"key_exchange": "X25519"},
+            }]},
+            **base,
+        )
+        self.assertEqual(client["signature_verdict"], "unknown")
+        self.assertNotIn("load an ML-DSA key", client["signature_detail"])
+
+    def test_no_mldsa_certificate_with_classical_handshake_signature(self):
+        results = lib.load_results()["results"]
+        self.assertEqual(len(results), 296)
+        for row in results:
+            if row.get("certificate_key") == "ML-DSA-65":
+                handshake = str(row.get("signature") or "")
+                mldsa = str(row.get("signature_mldsa") or "")
+                self.assertTrue(
+                    not handshake or lib.is_pq_signature_name(handshake),
+                    f"{row.get('key')}: classical handshake signature {handshake!r} with ML-DSA certificate",
+                )
+                self.assertTrue(
+                    not mldsa or lib.is_pq_signature_name(mldsa),
+                    f"{row.get('key')}: classical ML-DSA handshake signature {mldsa!r}",
+                )
+            self.assertIn("signature_default", row)
+            self.assertIn("signature_mldsa", row)
+
     def test_signature_load_failure_classification(self):
         for detail in (
             "failed to parse private key",
@@ -598,6 +666,36 @@ class IndexTests(unittest.TestCase):
             methodology = (out_dir / "methodology.md").read_text()
             self.assertEqual(methodology, "# Methodology\n")
 
+    def test_endpoint_rows_have_kind_and_stats_follow_data(self):
+        import build_index_site
+
+        endpoints = yaml.safe_load((lib.INDEX_DIR / "endpoints.yaml").read_text())["endpoints"]
+        self.assertGreaterEqual(len(endpoints), 40)
+        for endpoint in endpoints:
+            self.assertTrue(str(endpoint.get("kind") or "").strip(), endpoint.get("id"))
+        latest = json.loads((lib.INDEX_DIR / "endpoints" / "latest.json").read_text())
+        for row in latest["results"]:
+            self.assertTrue(str(row.get("kind") or "").strip(), row.get("id"))
+        rendered = build_index_site.render_endpoints_page([], "https://postquantumindex.org/")
+        self.assertIn("<th>Kind</th>", rendered)
+        self.assertIn("Varies by edge", rendered)
+        with tempfile.TemporaryDirectory() as tmp:
+            index_dir = Path(tmp)
+            (index_dir / "endpoints").mkdir()
+            (index_dir / "endpoints" / "latest.json").write_text(json.dumps({
+                "generated_at": "2027-01-02T00:00:00Z",
+                "pq_doctor_version": "0.64.0",
+                "results": [
+                    {"verdict": "ready"}, {"verdict": "ready"},
+                    {"verdict": "not_ready"}, {"verdict": "varies_by_edge"},
+                ],
+            }))
+            with mock.patch.object(lib, "INDEX_DIR", index_dir):
+                stats = build_index_site.endpoint_run_stats()
+            self.assertEqual(stats, {
+                "ready": 2, "not_ready": 1, "total": 4, "date": "2027-01-02", "pq_doctor_version": "0.64.0",
+            })
+
     def test_social_cards_use_index_branding_and_counts(self):
         import build_index_site
 
@@ -606,13 +704,19 @@ class IndexTests(unittest.TestCase):
             "demo/1.0/server/default/docker": {"verdict": "ready"},
             "demo/2.0/server/default/docker": {"verdict": "not_ready"},
         }
-        cards = build_index_site.social_card_svgs([p], results)
+        with mock.patch.object(
+            build_index_site,
+            "endpoint_run_stats",
+            return_value={"ready": 7, "not_ready": 1, "total": 8, "date": "2027-01-01", "pq_doctor_version": "0.64.0"},
+        ):
+            cards = build_index_site.social_card_svgs([p], results)
         self.assertIn("1 products.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("2 measured cases.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("1 PQ ready by default. 1 not PQ ready.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("leave ML-KEM off", cards[build_index_site.SOCIAL_CARD_REPORT_CRYPTO_POLICY])
-        self.assertIn("30 of 34", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
-        self.assertIn("90 of 291", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
+        self.assertIn("7 of 8", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
+        self.assertIn("2027-01-01", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
+        self.assertIn("1 of 2", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
         for svg in cards.values():
             self.assertNotIn("fakiolinho.github.io/pq-doctor", svg)
             self.assertIn("POST-QUANTUM INDEX", svg)
@@ -677,12 +781,12 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(json.loads((pypi_dir / "pq_index_data" / "data.json").read_text()), expected)
         npm_pkg = json.loads((npm_dir / "package.json").read_text())
         self.assertEqual(npm_pkg["name"], "postquantumindex-data")
-        self.assertEqual(npm_pkg["version"], "1.0.7")
+        self.assertEqual(npm_pkg["version"], "1.0.8")
         pyproject = (pypi_dir / "pyproject.toml").read_text()
         self.assertIn('name = "postquantumindex-data"', pyproject)
-        self.assertIn('version = "1.0.7"', pyproject)
+        self.assertIn('version = "1.0.8"', pyproject)
         init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
-        self.assertIn('__version__ = "1.0.7"', init)
+        self.assertIn('__version__ = "1.0.8"', init)
         self.assertIn("def get(", init)
 
     def test_plan_chunks_matrix_under_github_job_limit(self):
@@ -703,7 +807,7 @@ class IndexTests(unittest.TestCase):
             values = dict(
                 line.split("=", 1) for line in out.read_text().splitlines()
             )
-            self.assertEqual(values["count"], "295")
+            self.assertEqual(values["count"], "296")
             self.assertEqual(values["has_cases"], "true")
             matrix = json.loads(values["matrix"])
             self.assertLessEqual(len(matrix["include"]), 256)
@@ -712,8 +816,8 @@ class IndexTests(unittest.TestCase):
                 for chunk in matrix["include"]
                 for item in json.loads(chunk["cases"])
             ]
-            self.assertEqual(len(cases), 295)
-            self.assertEqual(len({item["key"] for item in cases}), 295)
+            self.assertEqual(len(cases), 296)
+            self.assertEqual(len({item["key"] for item in cases}), 296)
 
     def test_home_featured_report_is_public_endpoints(self):
         import build_index_site

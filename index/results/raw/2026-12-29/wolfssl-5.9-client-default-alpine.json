@@ -20,16 +20,40 @@
       "detail": "TLS negotiated X25519MLKEM768",
       "check": "outbound-tls",
       "signature_verdict": "not_ready",
-      "signature_detail": "Cannot load an ML-DSA key: CA load failed.",
+      "signature_detail": "Cannot verify an ML-DSA certificate: CA load failed; default build does not include ML-DSA.",
       "certificate_key": "ML-DSA-65",
       "certificate_signature": "ML-DSA-65",
       "cnsa2_verdict": "unknown",
       "cnsa2_detail": "Could not test: handshake failed.",
       "cnsa2_key_exchange": "",
+      "signature_evidence": {
+        "certificate_run": "ML-DSA-65 test certificate",
+        "client_command": "/usr/local/bin/pq-wolfssl-client https://subject:8443/cdn-cgi/trace",
+        "client_stdout": "",
+        "client_stderr": "CA load failed\n",
+        "client_exit_code": 1,
+        "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\n\n",
+        "build_flags": "Alpine package 5.9.4 APKBUILD configure flags: --disable-opensslall --disable-opensslextra --enable-curve25519 --enable-ed25519 --enable-wolfssh; no --enable-mldsa or --enable-dilithium"
+      },
       "evidence": {
         "protocol": "tls",
         "key_exchange": "X25519MLKEM768"
       }
     }
-  ]
+  ],
+  "signature_test": {
+    "signature_verdict": "not_ready",
+    "signature_detail": "Cannot verify an ML-DSA certificate: CA load failed; default build does not include ML-DSA.",
+    "certificate_key": "ML-DSA-65",
+    "certificate_signature": "ML-DSA-65"
+  },
+  "signature_evidence": {
+    "certificate_run": "ML-DSA-65 test certificate",
+    "client_command": "/usr/local/bin/pq-wolfssl-client https://subject:8443/cdn-cgi/trace",
+    "client_stdout": "",
+    "client_stderr": "CA load failed\n",
+    "client_exit_code": 1,
+    "server_log": "pq-doctor trace-server: listening on 0.0.0.0:8443 (Ctrl-C stops it)\n  Trace URL: https://<this host's address>:8443/cdn-cgi/trace\n  Certificate SHA-256: D1:69:B6:C0:6C:71:3A:A9:94:24:22:FA:5B:B1:C1:66:84:A5:C9:66:61:D7:C2:C0:17:55:20:30:D9:35:1A:E8\n  On each client: pq-doctor scan --trace-url https://<this host's address>:8443/cdn-cgi/trace\nconnection dropped: unexpected end of file\n\n",
+    "build_flags": "Alpine package 5.9.4 APKBUILD configure flags: --disable-opensslall --disable-opensslextra --enable-curve25519 --enable-ed25519 --enable-wolfssh; no --enable-mldsa or --enable-dilithium"
+  }
 }
