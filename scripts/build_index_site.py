@@ -4605,7 +4605,7 @@ def main() -> int:
         evidence_dst = SITE / "data" / "evidence"
         evidence_dst.mkdir(parents=True, exist_ok=True)
         for path in sorted(evidence_src.rglob("*")):
-            if path.is_file() and path.suffix in (".json", ".md"):
+            if path.is_file():
                 target = evidence_dst / path.relative_to(evidence_src)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, target)
