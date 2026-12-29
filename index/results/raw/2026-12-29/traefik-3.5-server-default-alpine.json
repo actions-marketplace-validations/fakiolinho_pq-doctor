@@ -1,12 +1,12 @@
 {
   "schema_version": "1.13",
   "tool": "pq-doctor",
-  "version": "0.63.0",
-  "generated_at_unix": 1798532001,
+  "version": "0.64.0",
+  "generated_at_unix": 1798573225,
   "scope": "probe",
   "profile": "pq",
   "asset": "subject:443",
-  "hostname": "af09aba40b92",
+  "hostname": "d9cf608036c5",
   "os": "Alpine Linux 3.22.8",
   "counts": {
     "pq": 1,
@@ -50,7 +50,7 @@
             "serverAuth"
           ],
           "sans": [
-            "615653a9296c32439ad36ba96d5908b0.2ad1d9e5ef7d896e9a4c82b01e3d73fb.traefik.default"
+            "e7af95a53a2e5990963452aef3ae1d5f.d9a64e8ef30673429f7da6be420e7c3d.traefik.default"
           ],
           "key_usage": [
             "digitalSignature",
@@ -59,9 +59,9 @@
             "keyAgreement"
           ],
           "is_ca": false,
-          "not_before_unix": 1798532001,
-          "not_after_unix": 1830068001,
-          "sha256": "0bdf59626dbbfbe7bffe1ff7fa47dac64d1b5816a7b82ad66a839bfda19d4d2f",
+          "not_before_unix": 1798573223,
+          "not_after_unix": 1830109223,
+          "sha256": "52589f5bc76573a79d377b2c81f20da1abf802c2e41f294b232cc13170944d2f",
           "pq": false
         },
         "chain": [
@@ -75,7 +75,7 @@
               "serverAuth"
             ],
             "sans": [
-              "615653a9296c32439ad36ba96d5908b0.2ad1d9e5ef7d896e9a4c82b01e3d73fb.traefik.default"
+              "e7af95a53a2e5990963452aef3ae1d5f.d9a64e8ef30673429f7da6be420e7c3d.traefik.default"
             ],
             "key_usage": [
               "digitalSignature",
@@ -84,9 +84,9 @@
               "keyAgreement"
             ],
             "is_ca": false,
-            "not_before_unix": 1798532001,
-            "not_after_unix": 1830068001,
-            "sha256": "0bdf59626dbbfbe7bffe1ff7fa47dac64d1b5816a7b82ad66a839bfda19d4d2f",
+            "not_before_unix": 1798573223,
+            "not_after_unix": 1830109223,
+            "sha256": "52589f5bc76573a79d377b2c81f20da1abf802c2e41f294b232cc13170944d2f",
             "pq": false,
             "ca": false,
             "self_signed": true,
@@ -140,8 +140,8 @@
         "key": "RSA-2048",
         "family": "RSA",
         "signature_algorithm": "sha256WithRSAEncryption",
-        "not_after_unix": 1830068001,
-        "id": "0bdf59626dbbfbe7bffe1ff7fa47dac64d1b5816a7b82ad66a839bfda19d4d2f",
+        "not_after_unix": 1830109223,
+        "id": "52589f5bc76573a79d377b2c81f20da1abf802c2e41f294b232cc13170944d2f",
         "rows": [
           "tls:subject-443"
         ]
