@@ -307,6 +307,8 @@ def report_has_pq_contradiction(report: dict[str, Any]) -> bool:
         evidence = finding.get("evidence") or {}
         if not isinstance(evidence, dict):
             continue
+        if str(evidence.get("protocol") or "") != "tls":
+            continue
         kex = str(evidence.get("key_exchange") or "").upper()
         if ("MLKEM" in kex or "ML-KEM" in kex) and not evidence.get("pq_key_exchange"):
             return True

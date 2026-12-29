@@ -250,6 +250,10 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(detail, "Cannot read certificate file")
         self.assertNotIn("{", detail)
+        self.assertEqual(
+            lib.short_error("Error: The signature algorithm is not supported"),
+            "Error: The signature algorithm is not supported",
+        )
         self.assertEqual(lib.short_error("[Warning] Failed to validate certificate"), "no error output")
         self.assertEqual(
             lib.extract_probe_detail('service did not become probeable: {"detail": "TLS handshake failed: handshake_failure"}'),

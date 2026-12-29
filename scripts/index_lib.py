@@ -422,6 +422,8 @@ def short_error(raw: str, limit: int = 180) -> str:
             score += 3
         if any(tok in lower for tok in ("failed", "cannot", "unable", "unsupported", "not supported", "invalid value", "refused")):
             score += 1
+        if any(tok in lower for tok in ("certificate", "private key", "public key", "signature algorithm", "keystore", "tls", "ssl", "x509")):
+            score += 4
         if score:
             candidates.append((score, candidate))
     if not candidates:
@@ -430,7 +432,7 @@ def short_error(raw: str, limit: int = 180) -> str:
     cleaned = " ".join(next(c for score, c in candidates if score == best_score).split())
     lower = cleaned.lower()
     for token in (
-        "failed to ", "cannot ", "unable to ", "not supported", "unsupported",
+        "failed to ", "cannot ", "could not ", "unable to ",
         "invalid value", "error: ", "failed with ", "failed", "refused",
     ):
         index = lower.find(token)
