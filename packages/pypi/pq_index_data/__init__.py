@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 _DATA = json.loads(Path(__file__).with_name("data.json").read_text(encoding="utf-8"))
 
 def all_products():
