@@ -98,6 +98,10 @@ Each index case has two separate measurements. The main verdict grades transport
 
 Server-side TLS cases run a second start with an ML-DSA-65 test certificate and record whether the server serves an ML-DSA certificate: yes or no. Host-image cases test the image's nginx with an ML-DSA-65 test certificate. Cassandra loads a PKCS12 test keystore built from the ML-DSA-65 test certificate. SSH host keys remain the product's own offered algorithms. Client-side TLS cases run a second handshake against an ML-DSA-65 test certificate to measure whether the client completes authentication with a post-quantum certificate and signature, and a third handshake against a server restricted to pure ML-KEM-1024 to measure the CNSA 2.0 client profile. Protocols where the probe does not present a certificate, such as WireGuard, and IKEv2 authentication not exchanged by the probe remain **Not measured**. Every measured signature verdict links to the same raw pq-doctor report and signed receipt as the key-exchange result.
 
+## Blockchain transaction signatures
+
+The Blockchain and cryptocurrency category measures the signature produced by a product's own signing code, not TLS key exchange. The signing harness starts the pinned official container with no network, generates a throwaway key inside the container, signs a fixed test message and records the public key and signature output in the raw report. The scheme is classified from the observed key and signature (for example ECDSA secp256k1 or Ed25519) and graded with the same signature verdicts as other cases. A product whose test signature is classical is Not PQ ready. This measures one signing path in the tested image; it does not audit consensus rules, wallet key custody, P2P transports or live transaction security. The roadmap lists products planned for measurement without a verdict.
+
 ## Automation and change control
 
 `.github/workflows/index.yml` runs every Monday at 05:00 UTC and can be dispatched by hand with an optional product subset. Pull requests touching `index/` run only the cases of changed product definitions plus the harness self tests, and show results in the job summary without committing them.
@@ -121,7 +125,7 @@ When an index pull request is merged to `main`, the docs site is rebuilt and dep
 ## Publishing and limits
 
 - Results are measurements of third-party software using official container images and defaults. They describe the tested day, image digest and configuration; they are not a statement about every deployment of that product.
-- Browsers, CDNs, managed cloud services, mobile operating systems, hardware security modules and any verdict on signatures or PKI are out of scope for version 1.
+- Browsers, CDNs, managed cloud services, mobile operating systems, hardware security modules and any verdict on signatures or PKI are out of scope for version 1. For blockchain products, only the measured signing probe is in scope; wallet key custody, consensus rules, P2P transports and live transaction security are not.
 - A product that is built but not yet verified stays out of the public pages; `published: false` hides a definition.
 - The generated pages are rebuilt from `index/results/latest.json`; no generated page is committed.
 

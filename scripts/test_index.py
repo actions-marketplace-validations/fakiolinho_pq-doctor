@@ -302,7 +302,7 @@ class IndexTests(unittest.TestCase):
 
     def test_line_depth_is_declared_per_product(self):
         products = {p["id"]: p for p in lib.load_products()}
-        self.assertEqual(len(products), 54)
+        self.assertEqual(len(products), 57)
         for pid, p in products.items():
             self.assertIn(p.get("line_depth"), (1, 2), pid)
         for pid in ("python", "alpine", "go", "ruby", "erlang", "php"):
@@ -572,12 +572,12 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(json.loads((pypi_dir / "pq_index_data" / "data.json").read_text()), expected)
         npm_pkg = json.loads((npm_dir / "package.json").read_text())
         self.assertEqual(npm_pkg["name"], "postquantumindex-data")
-        self.assertEqual(npm_pkg["version"], "1.0.3")
+        self.assertEqual(npm_pkg["version"], "1.0.4")
         pyproject = (pypi_dir / "pyproject.toml").read_text()
         self.assertIn('name = "postquantumindex-data"', pyproject)
-        self.assertIn('version = "1.0.3"', pyproject)
+        self.assertIn('version = "1.0.4"', pyproject)
         init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
-        self.assertIn('__version__ = "1.0.3"', init)
+        self.assertIn('__version__ = "1.0.4"', init)
         self.assertIn("def get(", init)
 
     def test_plan_chunks_matrix_under_github_job_limit(self):
@@ -598,7 +598,7 @@ class IndexTests(unittest.TestCase):
             values = dict(
                 line.split("=", 1) for line in out.read_text().splitlines()
             )
-            self.assertEqual(values["count"], "291")
+            self.assertEqual(values["count"], "295")
             self.assertEqual(values["has_cases"], "true")
             matrix = json.loads(values["matrix"])
             self.assertLessEqual(len(matrix["include"]), 256)
@@ -607,8 +607,8 @@ class IndexTests(unittest.TestCase):
                 for chunk in matrix["include"]
                 for item in json.loads(chunk["cases"])
             ]
-            self.assertEqual(len(cases), 291)
-            self.assertEqual(len({item["key"] for item in cases}), 291)
+            self.assertEqual(len(cases), 295)
+            self.assertEqual(len({item["key"] for item in cases}), 295)
 
     def test_home_featured_report_is_crypto_policy_not_self_check(self):
         import build_index_site

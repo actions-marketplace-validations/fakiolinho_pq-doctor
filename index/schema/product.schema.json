@@ -165,6 +165,14 @@
       ],
       "default": 1,
       "description": "Number of version components that define a breaking release line: 1 for major-only lines such as 8.x, 2 for major.minor lines such as 3.8.x (Python, Go, Alpine, Ruby, Erlang, PHP and similar schemes)."
+    },
+    "measurement": {
+      "enum": [
+        "key-exchange",
+        "transaction-signatures"
+      ],
+      "default": "key-exchange",
+      "description": "Primary dimension measured for this product. Transaction-signatures is used by blockchain signing probes that do not measure TLS key exchange."
     }
   },
   "$defs": {
@@ -212,7 +220,8 @@
             "server-ssh",
             "client-tls",
             "os-runner",
-            "cluster"
+            "cluster",
+            "signing"
           ]
         },
         "target": {
@@ -275,6 +284,11 @@
             "minLength": 1
           },
           "description": "Linux capabilities granted to the service container (for example NET_ADMIN for an IKE responder)."
+        },
+        "signing_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Signing probe script under index/ for the signing harness."
         }
       },
       "allOf": [

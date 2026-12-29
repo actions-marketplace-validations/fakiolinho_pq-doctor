@@ -972,6 +972,7 @@ def render_overview(
     categories: dict[str, list[dict[str, Any]]] = {}
     for product in sorted(products, key=lib.category_sort_key):
         categories.setdefault(product["category"], []).append(product)
+    roadmap = lib.load_roadmap()
 
     search_items: list[dict[str, Any]] = []
     for product in sorted(products, key=lib.category_sort_key):
@@ -987,6 +988,8 @@ def render_overview(
                 meta_bits.append(f"tested as {exact}")
             if info.get("key_exchange"):
                 meta_bits.append(str(info["key_exchange"]))
+            elif info.get("signature"):
+                meta_bits.append(str(info["signature"]))
             search_items.append({
                 "product": product["id"],
                 "name": product["name"],
@@ -1007,8 +1010,8 @@ def render_overview(
     parts.append('<div class="eyebrow">Measured post-quantum readiness</div>')
     parts.append("<h1>Does your stack negotiate post-quantum key exchange?</h1>")
     parts.append(
-        '<p class="lede">One verdict per product version, measured with real handshakes against pinned artifacts. '
-        "Each row names the exact image, base OS and TLS library behind the result.</p>"
+        '<p class="lede">One verdict per product version, measured with real handshakes or signing tests against pinned artifacts. '
+        "Each row names the exact image, base OS and library or signing scheme behind the result.</p>"
     )
     parts.append(
         '<section class="home-search-hero" aria-label="Search the index">'
@@ -1106,11 +1109,12 @@ def render_overview(
         )
         parts.append('<div class="product-list">')
         for product in cat_products:
+            signing_product = lib.measurement_kind(product) == "transaction-signatures"
             version = lib.latest_version(product)
             info = (
                 lib.headline_for_version(product, version, results)
                 if version
-                else {"headline": lib.HEADLINE_UNTESTED, "last_tested": None, "key_exchange": ""}
+                else {"headline": lib.HEADLINE_UNTESTED, "last_tested": None, "key_exchange": "", "signature": ""}
             )
             first_default, first_any = lib.first_ready_versions(product, results)
             last_tested = info.get("last_tested")
@@ -1136,8 +1140,23 @@ def render_overview(
                 for c in (lib.cases_for_version(product, version) if version else [])
             ]
             version_results = [r for r in version_results if r]
-            tls_label = unique_result_values(version_results, lib.tls_library_display) if version_results else "n/a"
-            if first_default:
+            tls_label = (
+                unique_result_values(version_results, lambda r: r.get("signature") or "")
+                if signing_product and version_results
+                else (unique_result_values(version_results, lib.tls_library_display) if not signing_product and version_results else "n/a")
+            )
+            if signing_product and not version_results and version:
+                tls_label = str(info.get("signature") or "n/a")
+            if signing_product:
+                if info["headline"] == lib.HEADLINE_READY_DEFAULT:
+                    first_text = "Signs test messages with a post-quantum signature"
+                elif info["headline"] == lib.HEADLINE_NOT_READY:
+                    first_text = "Signs test messages with classical signatures"
+                elif info["headline"] == lib.HEADLINE_UNKNOWN:
+                    first_text = "Could not test: harness failed"
+                else:
+                    first_text = "Untested"
+            elif first_default:
                 first_text = (
                     "Tested image PQ ready by default"
                     if first_default in ("latest", "rolling")
@@ -1155,17 +1174,20 @@ def render_overview(
                 first_text = "Could not test: harness failed"
             else:
                 first_text = "Untested"
-            kex = str(info.get("key_exchange") or "")
-            meta_bits = [tls_label]
-            if kex:
+            kex = str(info.get("signature") if signing_product else info.get("key_exchange") or "")
+            meta_bits = [tls_label if tls_label != "n/a" else (kex or "n/a")]
+            if tls_label != "n/a" and kex and kex != tls_label:
                 meta_bits.append(kex)
-            usage_info = usage_for(product, results, load_usage())
-            shares = usage_info["shares"]
-            usage_line = (
-                f'<div class="product-usage" title="{esc("Usage-weighted share" if usage_info["weighted"] else "Share of measured versions, equal-weighted")}">'
-                f'{shares.get("ready", 0.0)}% ready · {shares.get("after_config", 0.0)}% after config · '
-                f'{shares.get("not_ready", 0.0)}% not ready</div>'
-            )
+            if signing_product:
+                usage_line = ""
+            else:
+                usage_info = usage_for(product, results, load_usage())
+                shares = usage_info["shares"]
+                usage_line = (
+                    f'<div class="product-usage" title="{esc("Usage-weighted share" if usage_info["weighted"] else "Share of measured versions, equal-weighted")}">'
+                    f'{shares.get("ready", 0.0)}% ready · {shares.get("after_config", 0.0)}% after config · '
+                    f'{shares.get("not_ready", 0.0)}% not ready</div>'
+                )
             parts.append(
                 f'<a class="product-row" data-search-item data-product="{esc(product["id"])}" href="{esc(product_latest_url(product))}">'
                 f'<div><div class="product-name">{esc(product["name"])}'
@@ -1178,7 +1200,24 @@ def render_overview(
                 f'<span class="row-evidence">evidence: {esc(evidence_label)}</span>'
                 f'<span>{tested_markup}</span></div></a>'
             )
-        parts.append("</div></section>")
+        parts.append("</div>")
+        pending = roadmap.get(category) or []
+        if pending:
+            parts.append('<div class="callout roadmap"><strong>Roadmap for this category:</strong> ')
+            parts.append('<ul>')
+            for entry in pending:
+                if not isinstance(entry, dict):
+                    continue
+                name = str(entry.get("name") or "").strip()
+                note = str(entry.get("note") or "").strip()
+                status = str(entry.get("status") or "pending").replace("-", " ")
+                parts.append(
+                    f'<li><strong>{esc(name)}</strong> <span class="status status-unknown">{esc(status)}</span>'
+                    + (f' <span class="muted">{esc(note)}</span>' if note else "")
+                    + '</li>'
+                )
+            parts.append('</ul></div>')
+        parts.append("</section>")
     parts.append(
         '<div class="empty-state" id="search-empty" hidden>No products match that search.</div>'
     )
@@ -1295,18 +1334,30 @@ def render_case_evidence(
     receipt_slug = key.replace("/", "-")
     links.append(f'<a href="/data/signed/results/{esc(receipt_slug)}.json">Signed receipt</a>')
 
+    signing_product = lib.measurement_kind(product) == "transaction-signatures"
     terminal = [f"$ {line}" for line in command.splitlines() if line.strip()]
     terminal += [
         f"[{verdict_label(verdict)}] {layer}",
         detail,
-        f"protocol={protocol or 'n/a'} version={protocol_version or 'n/a'}",
-        f"key_exchange={key_exchange or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
-        f"base_os={base_os or 'n/a'}",
-        f"tls_library={tls_display}",
-        f"platform={platform}",
-        f"digest={digest or 'n/a'}",
-        f"pq_doctor_version={result.get('pq_doctor_version', 'n/a')} tested_at={result.get('tested_at', 'n/a')}",
     ]
+    if signing_product:
+        terminal += [
+            f"protocol={protocol or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
+            f"base_os={base_os or 'n/a'}",
+            f"platform={platform}",
+            f"digest={digest or 'n/a'}",
+            f"pq_doctor_version={result.get('pq_doctor_version', 'n/a')} tested_at={result.get('tested_at', 'n/a')}",
+        ]
+    else:
+        terminal += [
+            f"protocol={protocol or 'n/a'} version={protocol_version or 'n/a'}",
+            f"key_exchange={key_exchange or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
+            f"base_os={base_os or 'n/a'}",
+            f"tls_library={tls_display}",
+            f"platform={platform}",
+            f"digest={digest or 'n/a'}",
+            f"pq_doctor_version={result.get('pq_doctor_version', 'n/a')} tested_at={result.get('tested_at', 'n/a')}",
+        ]
     terminal_id = f"term-{key.replace('/', '-')}"
     variant_label = base_os or str(result.get("variant") or lib.case_variant(case)) or "artifact"
     config_label = "default" if case.get("config") == "default" else str(case.get("config_label") or case.get("config"))
@@ -1321,38 +1372,54 @@ def render_case_evidence(
         f'<code class="evidence-layer">{esc(layer)}</code>{summary_links}</div>'
         f'<div class="evidence-summary-side">{status_pill(verdict)}</div></summary>',
         '<div class="evidence-body">',
-        f'<div class="terminal"><div class="terminal-bar">actual command and pq-doctor output</div>'
+        f'<div class="terminal"><div class="terminal-bar">actual command and {"signing" if signing_product else "pq-doctor"} output</div>'
         f'<button class="copy-btn" type="button" data-copy-target="{esc(terminal_id)}" aria-label="Copy terminal output">Copy</button>'
         f'<pre><code id="{esc(terminal_id)}">{highlight_terminal(terminal)}</code></pre></div>',
     ]
-    facts = [
-        ("Measured artifact", artifact),
-        ("Base OS", base_os or "n/a"),
-        (
-            "SSH implementation"
-            if is_ssh_product(product, [case])
-            else ("VPN implementation" if str(product.get("category") or "") == "vpn" else "TLS library"),
-            tls_display,
-        ),
-        ("Key exchange", key_exchange or "n/a"),
-        ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
-        ("Signature verdict", verdict_label(signature_verdict)),
-        ("Handshake signature", signature or "n/a"),
-        ("Certificate key", certificate_key or "n/a"),
-        ("Certificate signature", certificate_signature or "n/a"),
-        *(([("Signature detail", signature_detail)]) if signature_detail else []),
-        (
-            "CNSA 2.0 key exchange",
-            f"{cnsa2_result_summary(result)['label']}: {cnsa2_result_summary(result)['reason']}",
-        ),
-        ("Platform", platform),
-        ("Image variant", str(result.get("variant") or lib.case_variant(case))),
-        *(([("Runtime version", str(result.get("runtime_version")))]) if result.get("runtime_version") else []),
-        ("Digest", digest or "n/a"),
-        ("Evidence level", str(result.get("evidence_level") or "n/a")),
-        ("Finding id", str(result.get("finding_id") or "n/a")),
-        ("Tested", str(result.get("tested_at") or "n/a")),
-    ]
+    if signing_product:
+        facts = [
+            ("Measured artifact", artifact),
+            ("Base OS", base_os or "n/a"),
+            ("Protocol", protocol or "n/a"),
+            ("Signature scheme", signature or "n/a"),
+            ("Signature verdict", verdict_label(signature_verdict)),
+            *(([("Signature detail", signature_detail)]) if signature_detail else []),
+            ("Platform", platform),
+            ("Image variant", str(result.get("variant") or lib.case_variant(case))),
+            ("Digest", digest or "n/a"),
+            ("Evidence level", str(result.get("evidence_level") or "n/a")),
+            ("Finding id", str(result.get("finding_id") or "n/a")),
+            ("Tested", str(result.get("tested_at") or "n/a")),
+        ]
+    else:
+        facts = [
+            ("Measured artifact", artifact),
+            ("Base OS", base_os or "n/a"),
+            (
+                "SSH implementation"
+                if is_ssh_product(product, [case])
+                else ("VPN implementation" if str(product.get("category") or "") == "vpn" else "TLS library"),
+                tls_display,
+            ),
+            ("Key exchange", key_exchange or "n/a"),
+            ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
+            ("Signature verdict", verdict_label(signature_verdict)),
+            ("Handshake signature", signature or "n/a"),
+            ("Certificate key", certificate_key or "n/a"),
+            ("Certificate signature", certificate_signature or "n/a"),
+            *(([("Signature detail", signature_detail)]) if signature_detail else []),
+            (
+                "CNSA 2.0 key exchange",
+                f"{cnsa2_result_summary(result)['label']}: {cnsa2_result_summary(result)['reason']}",
+            ),
+            ("Platform", platform),
+            ("Image variant", str(result.get("variant") or lib.case_variant(case))),
+            *(([("Runtime version", str(result.get("runtime_version")))]) if result.get("runtime_version") else []),
+            ("Digest", digest or "n/a"),
+            ("Evidence level", str(result.get("evidence_level") or "n/a")),
+            ("Finding id", str(result.get("finding_id") or "n/a")),
+            ("Tested", str(result.get("tested_at") or "n/a")),
+        ]
     parts.append('<dl class="evidence-facts">')
     for label, value in facts:
         dd_class = ' class="digest-value"' if label == "Digest" else ""
@@ -1769,6 +1836,15 @@ def version_sentence(product: dict[str, Any], version: str, results: dict[str, d
     exact = version_exact_labels(product, version, results)
     label = lib.artifact_label(product, version, exact)
     headline = info["headline"]
+    if lib.measurement_kind(product) == "transaction-signatures":
+        scheme = str(info.get("signature") or "").strip()
+        if headline == lib.HEADLINE_READY_DEFAULT:
+            return f"{label} signs test messages with a post-quantum signature scheme ({scheme or 'PQ signature'})."
+        if headline == lib.HEADLINE_NOT_READY:
+            return f"{label} signs test messages with {scheme or 'a classical signature scheme'}; not PQ ready."
+        if headline == lib.HEADLINE_UNKNOWN:
+            return f"{label} could not be tested; the harness did not produce a verdict."
+        return f"{label} has not been measured yet."
     configured = any(
         str((results.get(lib.case_key(product, c)) or {}).get("evidence_level") or "") == "configured"
         for c in lib.cases_for_version(product, version)
@@ -2223,6 +2299,7 @@ def render_version(
     site_base: str,
 ) -> str:
     stale_days = int(config.get("stale_days", 30))
+    signing_product = lib.measurement_kind(product) == "transaction-signatures"
     name = product["name"]
     pq_version = str(config.get("pq_doctor_version", ""))
     info = lib.headline_for_version(product, version, results)
@@ -2254,7 +2331,10 @@ def render_version(
     vpn_product = str(product.get("category") or "") == "vpn"
     wireguard_product = vpn_product and str(product.get("tls_library") or "").lower() == "wireguard"
     stack_label = "SSH implementation" if ssh_product else ("VPN implementation" if vpn_product else "TLS library")
-    if ssh_product:
+    if signing_product:
+        stack_label = "Signature scheme"
+        scope_text = "Transaction-signature verdict; the harness generates a throwaway key and signs a test message with the product."
+    elif ssh_product:
         scope_text = "SSH key exchange verdict; offered host-key signature algorithms are measured separately."
     elif wireguard_product:
         scope_text = "WireGuard handshake key exchange only. WireGuard does not use certificates or signatures."
@@ -2272,7 +2352,7 @@ def render_version(
     eol_status = version_eol_status(product, version, now)
 
     packaged_html = render_distro_packaging_table(product, products, results)
-    remediation_html = render_remediation_card(product, version, results)
+    remediation_html = "" if signing_product else render_remediation_card(product, version, results)
     toc = [("glance", "At a glance"), ("versions", "Versions")]
     if packaged_html:
         toc.append(("packaged", "Distro packages"))
@@ -2284,6 +2364,48 @@ def render_version(
         ("watch", "Watch this product"),
         ("changes", "Verdict changes"),
     ]
+    if signing_product:
+        fact_markup = (
+            f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
+            f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
+            f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
+            f'<div class="fact"><dt>Signature scheme</dt><dd>{esc(str(info.get("signature") or "n/a"))}</dd></div>'
+            f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(info["headline"])}</dd></div>'
+            f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
+        )
+        extra_strips = ""
+    else:
+        fact_markup = (
+            f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
+            f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
+            + (
+                f'<div class="fact"><dt>Runtime</dt><dd>{esc(runtime_display)}</dd></div>'
+                if runtime_display != "n/a"
+                else ""
+            )
+            + f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
+            f'<div class="fact"><dt>{esc(stack_label)}</dt><dd>{esc(tls_display)}</dd></div>'
+            f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or ("none offered" if info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))}</dd></div>'
+            f'<div class="fact"><dt>Signatures</dt><dd>{esc(verdict_label(lib.signature_state_for_version(product, version, results)))}</dd></div>'
+            f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
+            f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
+        )
+        extra_strips = (
+            '<div class="cnsa-strip">'
+            '<span class="cnsa-strip-label">CNSA 2.0 key exchange</span>'
+            f'<span class="cnsa-tag {esc(cnsa2["class"])}">{esc(cnsa2["label"])}</span>'
+            f'<span class="cnsa-strip-reason">{esc(cnsa2["reason"])}</span>'
+            "</div>"
+            + (
+                '<div class="cnsa-strip">'
+                '<span class="cnsa-strip-label">FIPS 203 profile</span>'
+                f'<span class="cnsa-tag {esc(fips["class"])}">{esc(fips["label"])}</span>'
+                f'<span class="cnsa-strip-reason">{esc(fips["reason"])}; not a CMVP certification</span>'
+                "</div>"
+                if fips
+                else ""
+            )
+        )
     parts: list[str] = [
         f'<div class="eyebrow">{esc(lib.category_label(product["category"]))} · version {esc(latest_display)}'
         + lts_badge_for(product, version, now)
@@ -2292,35 +2414,8 @@ def render_version(
         f"<h1>Is {esc(name)} {esc(latest_display)} post-quantum ready?</h1>",
         f'<div class="answer-card"><p class="answer-sentence">{esc(sentence)}</p>'
         f'<p class="scope-line"><strong>Scope:</strong> {esc(scope_text)}</p>'
-        '<dl class="fact-grid">'
-        f'<div class="fact"><dt>Tested as</dt><dd>{esc(exact or version)}</dd></div>'
-        f'<div class="fact"><dt>Base OS</dt><dd>{esc(base_os)}</dd></div>'
-        + (
-            f'<div class="fact"><dt>Runtime</dt><dd>{esc(runtime_display)}</dd></div>'
-            if runtime_display != "n/a"
-            else ""
-        )
-        + f'<div class="fact"><dt>Support</dt><dd>{esc(eol_status["label"] if eol_status["known"] else "not recorded")}</dd></div>'
-        f'<div class="fact"><dt>{esc(stack_label)}</dt><dd>{esc(tls_display)}</dd></div>'
-        f'<div class="fact"><dt>Key exchange</dt><dd>{esc(info.get("key_exchange") or ("none offered" if info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))}</dd></div>'
-        f'<div class="fact"><dt>Signatures</dt><dd>{esc(verdict_label(lib.signature_state_for_version(product, version, results)))}</dd></div>'
-        f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
-        f'<div class="fact"><dt>Last tested</dt><dd>{tested_fact}</dd></div>'
-        "</dl>"
-        '<div class="cnsa-strip">'
-        '<span class="cnsa-strip-label">CNSA 2.0 key exchange</span>'
-        f'<span class="cnsa-tag {esc(cnsa2["class"])}">{esc(cnsa2["label"])}</span>'
-        f'<span class="cnsa-strip-reason">{esc(cnsa2["reason"])}</span>'
-        "</div>"
-        + (
-            '<div class="cnsa-strip">'
-            '<span class="cnsa-strip-label">FIPS 203 profile</span>'
-            f'<span class="cnsa-tag {esc(fips["class"])}">{esc(fips["label"])}</span>'
-            f'<span class="cnsa-strip-reason">{esc(fips["reason"])}; not a CMVP certification</span>'
-            "</div>"
-            if fips
-            else ""
-        )
+        f'<dl class="fact-grid">{fact_markup}</dl>'
+        + extra_strips
         + f'<p class="checked-line">Checked with pq-doctor {esc(checked_version)}</p>'
         "</div>",
     ]
@@ -2358,13 +2453,16 @@ def render_version(
             '<div class="callout"><strong>Fatal-alert note:</strong> the alert text comes from the harness client&rsquo;s '
             'extra probe restricted to X25519MLKEM768 only; the completed default handshake negotiates classical X25519, as confirmed independently in the related report.</div>'
         )
-    parts.append(usage_share_block(product, results, load_usage()))
-    parts.append(render_glance_grid(product, version, results, today=now))
+    if not signing_product:
+        parts.append(usage_share_block(product, results, load_usage()))
+        parts.append(render_glance_grid(product, version, results, today=now))
     if remediation_html:
         parts.append(remediation_html)
 
     parts.append('<h2 id="versions">Versions</h2>')
-    if boundary and ready_since:
+    if signing_product:
+        pass
+    elif boundary and ready_since:
         ready_lines = [
             v for v in reversed(versions)
             if lib.headline_for_version(product, v, results)["headline"] == lib.HEADLINE_READY_DEFAULT
@@ -2398,7 +2496,9 @@ def render_version(
             'The history walk continues into older versions as they are measured.</div>'
         )
     parts.append('<div class="table-wrap"><table class="version-table"><thead><tr>'
-                 '<th>Version</th><th>Result</th><th>Key exchange</th><th>Page</th>'
+                 '<th>Version</th><th>Result</th>'
+                 + ('<th>Signature scheme</th>' if signing_product else '<th>Key exchange</th>')
+                 + '<th>Page</th>'
                  '</tr></thead><tbody>')
     for listed in reversed(versions):
         listed_info = lib.headline_for_version(product, listed, results)
@@ -2413,7 +2513,7 @@ def render_version(
         evidence = evidence_levels_for(product, listed, results)
         listed_exact = version_exact_labels(product, listed, results)
         exact_line = f'<span class="version-exact">tested {esc(listed_exact)}</span>' if listed_exact else ""
-        kex = str(listed_info.get("key_exchange") or "")
+        kex = str((listed_info.get("signature") if signing_product else listed_info.get("key_exchange")) or "")
         kex_markup = f'<code class="kex-value">{esc(kex)}</code>' if kex else '<span class="muted">n/a</span>'
         effort = ""
         if listed_info["headline"] == lib.HEADLINE_NOT_READY:
@@ -2421,22 +2521,27 @@ def render_version(
             if rem:
                 effort = f'<span class="effort-pill small">{esc(rem["kind"])}</span>'
         listed_cnsa = cnsa2_version_summary(product, listed, results)
+        listed_cnsa_html = (
+            "" if signing_product
+            else f'<span class="cnsa-tag {esc(listed_cnsa["class"])}">{esc(listed_cnsa["label"])}</span>'
+        )
         parts.append(
             f'<tr{row_class}><td><div class="version-main">'
             f'<div class="version-head"><span class="version-number">{esc(version_rolling_label(product, listed, results))}</span>{lts_mark}{eol_mark}</div>'
             f'{ready_mark}{exact_line}</div></td>'
             f'<td><div class="status-stack">{headline_pill(listed_info["headline"])}'
             f'<span class="row-evidence">evidence: {esc(evidence)}</span>{effort}'
-            f'<span class="cnsa-tag {esc(listed_cnsa["class"])}">{esc(listed_cnsa["label"])}</span></div></td>'
+            f'{listed_cnsa_html}</div></td>'
             f'<td>{kex_markup}</td>'
             f'<td>{link}</td></tr>'
         )
     parts.append("</tbody></table></div>")
-    parts.append(
-        '<p class="small muted cnsa-note">CNSA 2.0 uses pq-doctor&rsquo;s strict '
-        '<code>--profile cnsa2</code>: key establishment must use pure ML-KEM-1024, not the common '
-        'X25519MLKEM768 hybrid. Client-side runtimes are tested against a server restricted to pure ML-KEM-1024. This is not a certification.</p>'
-    )
+    if not signing_product:
+        parts.append(
+            '<p class="small muted cnsa-note">CNSA 2.0 uses pq-doctor&rsquo;s strict '
+            '<code>--profile cnsa2</code>: key establishment must use pure ML-KEM-1024, not the common '
+            'X25519MLKEM768 hybrid. Client-side runtimes are tested against a server restricted to pure ML-KEM-1024. This is not a certification.</p>'
+        )
     if packaged_html:
         parts.append(packaged_html)
 
@@ -2446,7 +2551,9 @@ def render_version(
         'Each row jumps to the command, output and raw JSON in Evidence.</p>'
     )
     parts.append('<div class="table-wrap"><table><thead><tr>'
-                 '<th>Test</th><th>Case verdict</th><th>Key exchange</th><th>Evidence</th>'
+                 '<th>Test</th><th>Case verdict</th>'
+                 + ('<th>Signature</th>' if signing_product else '<th>Key exchange</th>')
+                 + '<th>Evidence</th>'
                  '</tr></thead><tbody>')
     for case in cases:
         key = lib.case_key(product, case)
@@ -2464,30 +2571,46 @@ def render_version(
             if result else '<span class="muted">Not run yet</span>'
         )
         evidence = f'<span class="row-evidence">evidence: {esc(result.get("evidence_level") if result else "n/a")}</span>'
-        kex = str((result or {}).get("key_exchange") or "")
+        kex = str(((result or {}).get("signature") if signing_product else (result or {}).get("key_exchange")) or "")
         kex_markup = f'<code class="kex-value">{esc(kex)}</code>' if kex else '<span class="muted">n/a</span>'
         case_cnsa = cnsa2_result_summary(result)
+        case_cnsa_html = (
+            "" if signing_product
+            else f'<span class="cnsa-tag {esc(case_cnsa["class"])}" title="{esc(case_cnsa["reason"])}">{esc(case_cnsa["label"])}</span>'
+        )
         parts.append(
             f'<tr><td>{case_label}</td>'
             f'<td><div class="status-stack">{status_pill(verdict)}{evidence}'
-            f'<span class="cnsa-tag {esc(case_cnsa["class"])}" title="{esc(case_cnsa["reason"])}">{esc(case_cnsa["label"])}</span></div></td>'
+            f'{case_cnsa_html}</div></td>'
             f'<td>{kex_markup}</td>'
             f'<td>{details}</td></tr>'
         )
     parts.append("</tbody></table></div>")
 
     parts.append('<h2 id="evidence">Evidence</h2>')
-    parts.append(
-        f'<p class="section-lead">Each card shows the actual harness command, pq-doctor output and raw JSON for {esc(name)} {esc(version)}. '
-        'The harness certificate is ephemeral and not part of the verdict.</p>'
-    )
+    if signing_product:
+        parts.append(
+            f'<p class="section-lead">Each card shows the actual harness command, signing output and raw JSON for {esc(name)} {esc(version)}. '
+            'The test key is generated inside the container for each run and is not part of the verdict.</p>'
+        )
+    else:
+        parts.append(
+            f'<p class="section-lead">Each card shows the actual harness command, pq-doctor output and raw JSON for {esc(name)} {esc(version)}. '
+            'The harness certificate is ephemeral and not part of the verdict.</p>'
+        )
     parts.append('<div class="evidence-list">')
     for case in cases:
         parts.append(render_case_evidence(product, case, results.get(lib.case_key(product, case))))
     parts.append("</div>")
 
     parts.append('<h2 id="make-it-ready">Make it ready</h2>')
-    parts.append(render_make_ready(product, version, results))
+    if signing_product:
+        parts.append(
+            '<div class="callout"><strong>Signature scheme:</strong> this test measures the signature produced by the product itself. '
+            'A different signature scheme requires protocol or implementation support in the product; no configuration switch is claimed here.</div>'
+        )
+    else:
+        parts.append(render_make_ready(product, version, results))
 
     parts.append('<h2 id="check-your-own">Check your own</h2>')
     command = product.get("check_command")
@@ -2545,9 +2668,14 @@ def render_version(
         )
     )
 
+    description_text = (
+        f"{sentence} Scope: transaction signatures; the probe signs a test message with a throwaway key."
+        if signing_product
+        else f"{sentence} Scope: key exchange; presented signatures are measured separately."
+    )
     return shell(
         title=f"Is {name} {version} post-quantum ready?",
-        description=f"{sentence} Scope: key exchange; presented signatures are measured separately.",
+        description=description_text,
         products=products,
         active=product["id"],
         breadcrumbs=[
@@ -2597,6 +2725,7 @@ def render_product_page(
     site_base: str,
 ) -> str:
     name = product["name"]
+    signing_product = lib.measurement_kind(product) == "transaction-signatures"
     versions = lib.product_versions(product)
     latest_version = lib.latest_version(product)
     latest_info = lib.headline_for_version(product, latest_version, results) if latest_version else {"headline": lib.HEADLINE_UNTESTED, "key_exchange": "", "last_tested": None}
@@ -2620,17 +2749,27 @@ def render_product_page(
         after_config = after_configuration_label(product, latest_version, latest_info, latest_results, results)
         kex = str(latest_info.get("key_exchange") or ("none offered" if latest_info.get("headline") == lib.HEADLINE_NOT_READY else "n/a"))
         last_tested = latest_info.get("last_tested")
+        if signing_product:
+            facts = (
+                f'<div class="fact"><dt>Latest measured</dt><dd><a href="{esc(version_url(product, latest_version))}">{esc(version_rolling_label(product, latest_version, results))}</a>'
+                + lts_badge_for(product, latest_version, now) + eol_badge_for(product, latest_version, now) + '</dd></div>'
+                f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(latest_info["headline"])}</dd></div>'
+                f'<div class="fact"><dt>Signature scheme</dt><dd>{esc(str(latest_info.get("signature") or "n/a"))}</dd></div>'
+                f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
+            )
+        else:
+            facts = (
+                f'<div class="fact"><dt>Latest measured</dt><dd><a href="{esc(version_url(product, latest_version))}">{esc(version_rolling_label(product, latest_version, results))}</a>'
+                + lts_badge_for(product, latest_version, now) + eol_badge_for(product, latest_version, now) + '</dd></div>'
+                f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(latest_info["headline"])}</dd></div>'
+                f'<div class="fact"><dt>Key exchange</dt><dd>{esc(kex)}</dd></div>'
+                f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
+                f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
+            )
         parts.append(
             '<div class="answer-card">'
             f'<p class="answer-sentence">{esc(sentence)}</p>'
-            '<dl class="fact-grid">'
-            f'<div class="fact"><dt>Latest measured</dt><dd><a href="{esc(version_url(product, latest_version))}">{esc(version_rolling_label(product, latest_version, results))}</a>'
-            + lts_badge_for(product, latest_version, now) + eol_badge_for(product, latest_version, now) + '</dd></div>'
-            f'<div class="fact"><dt>Verdict</dt><dd>{headline_pill(latest_info["headline"])}</dd></div>'
-            f'<div class="fact"><dt>Key exchange</dt><dd>{esc(kex)}</dd></div>'
-            f'<div class="fact"><dt>After configuration</dt><dd>{esc(after_config)}</dd></div>'
-            f'<div class="fact"><dt>Last tested</dt><dd>{esc(fmt_datetime(last_tested) if last_tested else "Untested")}</dd></div>'
-            '</dl></div>'
+            f'<dl class="fact-grid">{facts}</dl></div>'
         )
     if product.get("cause"):
         parts.append(
@@ -2660,14 +2799,18 @@ def render_product_page(
             else f"PQ ready after configuration since {esc(first_any)}."
         )
         parts.append(f'<div class="callout"><strong>First ready version:</strong> {first_text}</div>')
-    if latest_version:
+    if latest_version and not signing_product:
         parts.append(render_glance_grid(product, None, results, product_page=True, today=now))
     parts.append('<h2 id="versions">Versions</h2>')
-    parts.append('<div class="table-wrap"><table class="version-table"><thead><tr><th>Version</th><th>Result</th><th>Key exchange</th><th>Page</th></tr></thead><tbody>')
+    parts.append(
+        '<div class="table-wrap"><table class="version-table"><thead><tr><th>Version</th><th>Result</th>'
+        + ('<th>Signature scheme</th>' if signing_product else '<th>Key exchange</th>')
+        + '<th>Page</th></tr></thead><tbody>'
+    )
     for listed in reversed(versions):
         info = lib.headline_for_version(product, listed, results)
         exact = version_exact_labels(product, listed, results)
-        kex = str(info.get("key_exchange") or "")
+        kex = str((info.get("signature") if signing_product else info.get("key_exchange")) or "")
         kex_markup = f'<code class="kex-value">{esc(kex)}</code>' if kex else '<span class="muted">none offered</span>'
         lts_mark = lts_badge_for(product, listed, now)
         eol_mark = eol_badge_for(product, listed, now)
@@ -2695,9 +2838,14 @@ def render_product_page(
         '<a href="/data/latest.json">JSON API</a>.</p></div>'
     )
     latest_dates = [str(r.get("tested_at") or "")[:10] for r in latest_results if r.get("tested_at")]
+    description_text = (
+        f"Measured post-quantum transaction-signature readiness for {name} across {len(versions)} version line(s), with raw evidence and signed receipts."
+        if signing_product
+        else f"Measured post-quantum key-exchange readiness for {name} across {len(versions)} version line(s), with raw evidence and signed receipts."
+    )
     return shell(
         title=f"{name} post-quantum readiness and measured versions",
-        description=f"Measured post-quantum key-exchange readiness for {name} across {len(versions)} version line(s), with raw evidence and signed receipts.",
+        description=description_text,
         products=products,
         active=product["id"],
         breadcrumbs=[
@@ -2753,7 +2901,7 @@ def render_summary(
     parts: list[str] = []
     parts.append('<div class="eyebrow">For decision makers</div>')
     parts.append("<h1>Post-Quantum Index: summary</h1>")
-    parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong> (TLS, SSH and VPN key exchange). The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
+    parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong>: TLS, SSH and VPN key exchange, plus blockchain transaction signatures. The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
     case_counts = {"ready": 0, "partial": 0, "not_ready": 0, "unknown": 0}
     signature_counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
     for result in results.values():

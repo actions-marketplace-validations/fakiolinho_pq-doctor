@@ -1,0 +1,26 @@
+id: solana
+name: Solana CLI
+category: blockchain
+measurement: transaction-signatures
+homepage: https://solana.com/
+versions_source: https://github.com/solana-labs/solana/releases
+security_contact: https://github.com/anza-xyz/agave/security/policy
+wave: 6
+line_depth: 1
+summary: Solana Labs CLI image with solana-keygen and the Solana CLI, signing an off-chain test message with a throwaway keypair.
+check_command: solana sign-offchain-message "test"
+version_command: solana --version
+published: true
+added_at: '2026-12-29'
+cases:
+- version: '1.18'
+  platform: docker.io/solanalabs/solana:v1.18.26
+  role: server
+  harness: signing
+  signing_file: harness/signing/solana/sign.sh
+  check: transaction-signatures
+  config: default
+  variant: cli
+asserted: []
+artifact_label: The official Solana Labs CLI {version} Docker image
+cause: The signing probe generates a throwaway keypair with solana-keygen and signs an off-chain test message with the Solana CLI.

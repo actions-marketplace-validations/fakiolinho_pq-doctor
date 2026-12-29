@@ -6,6 +6,7 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- **Blockchain and cryptocurrency category.** Adds `bitcoin-core`, `ethereum-geth` and `solana` with a measured signing harness that generates a throwaway key inside the pinned official image, signs a test message and records the public key, signature output and classified scheme in the raw report. Adds a roadmap of pending blockchain products.
 - **Signature measurement in the index.** Client and server TLS results now record a separate signature verdict and detail from the presented TLS certificate key and signature, handshake signature, or SSH host keys. Client-side TLS cases run a second handshake with an ML-DSA-65 test certificate to measure client signature support, and a third handshake against a pure ML-KEM-1024 server to measure the CNSA 2.0 client profile. Server-side TLS cases run a second start with an ML-DSA-65 test certificate and record whether the server serves an ML-DSA certificate. Host-image cases test the image's nginx with an ML-DSA-65 test certificate, and Cassandra uses a PKCS12 keystore built from the same test certificate. SSH host keys remain the product's offered algorithms. The v1 JSON and product pages expose the signature fields alongside the key-exchange verdict. Protocols where the probe does not present a certificate, such as WireGuard, remain Not measured.
 
 ### Fixed

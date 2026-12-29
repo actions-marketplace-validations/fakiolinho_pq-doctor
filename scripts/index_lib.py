@@ -17,12 +17,14 @@ RESULTS_DIR = INDEX_DIR / "results"
 CONFIG_PATH = INDEX_DIR / "config.yaml"
 CHANGELOG_PATH = INDEX_DIR / "changelog.yaml"
 NOTICES_PATH = INDEX_DIR / "notices.yaml"
+ROADMAP_PATH = INDEX_DIR / "roadmap.yaml"
 NOTICES_DIR = INDEX_DIR / "notices"
 LATEST_PATH = RESULTS_DIR / "latest.json"
 DOCS_INDEX_DIR = ROOT / "docs" / "pq-index"
 
 CATEGORY_LABELS = {
     "linux": "Linux distributions",
+    "blockchain": "Blockchain and cryptocurrency",
     "ssh": "SSH",
     "crypto-libraries": "Cryptographic libraries",
     "web": "Web servers and proxies",
@@ -115,6 +117,17 @@ def load_notices(path: Path = NOTICES_PATH) -> dict[str, Any]:
         return {}
     data = load_yaml(path)
     return data or {}
+
+
+def load_roadmap(path: Path = ROADMAP_PATH) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    data = load_yaml(path)
+    return data if isinstance(data, dict) else {}
+
+
+def measurement_kind(product: dict[str, Any]) -> str:
+    return str(product.get("measurement") or "key-exchange")
 
 
 def load_notice_drafts(
@@ -356,6 +369,8 @@ def evidence_level_for(finding: dict[str, Any], harness: str, key_exchange: str 
     detail = str(finding.get("detail", "")).lower()
     if "inferred" in detail and "tested" not in detail:
         return "configured"
+    if harness == "signing":
+        return "negotiated"
     if not key_exchange:
         # Library or crypto-policy rows without a negotiated key exchange are configured.
         return "configured"

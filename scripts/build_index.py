@@ -71,6 +71,21 @@ def product_evidence_url(path: str | None) -> str | None:
 
 def one_sentence(product: dict[str, Any], results: dict[str, dict[str, Any]], now: datetime) -> str:
     name = product["name"]
+    if lib.measurement_kind(product) == "transaction-signatures":
+        tested_dates = [
+            lib.parse_datetime(r.get("tested_at"))
+            for r in results.values()
+            if r.get("id") == product["id"] and lib.parse_datetime(r.get("tested_at"))
+        ]
+        tested = fmt_date(max(tested_dates)) if tested_dates else None
+        latest = lib.latest_version(product)
+        info = lib.headline_for_version(product, latest, results) if latest else {"headline": lib.HEADLINE_UNTESTED, "signature": ""}
+        scheme = str(info.get("signature") or "").strip()
+        if info["headline"] == lib.HEADLINE_READY_DEFAULT:
+            return f"{name} signs test messages with a post-quantum signature scheme ({scheme or 'PQ signature'}) in the tested versions (tested {tested})."
+        if info["headline"] == lib.HEADLINE_NOT_READY:
+            return f"{name} signs test messages with {scheme or 'classical signatures'}; not PQ ready (tested {tested})."
+        return f"{name} has not been measured yet."
     first_default, first_any = lib.first_ready_versions(product, results)
     tested_dates = [
         lib.parse_datetime(r.get("tested_at"))
@@ -107,10 +122,17 @@ def make_product_page(
     lines.append("")
     lines.append(sentence)
     lines.append("")
+    signing_product = lib.measurement_kind(product) == "transaction-signatures"
     known_results = [r for r in results.values() if r.get("id") == product["id"] and r.get("verdict") not in ("unknown", None)]
     not_ready_text = "Not PQ ready in tested images" if known_results else "Untested"
-    lines.append(f"**First ready by default:** {first_default or not_ready_text}  ")
-    lines.append(f"**First ready after configuration:** {first_any or not_ready_text}  ")
+    if signing_product:
+        latest = lib.latest_version(product)
+        latest_info = lib.headline_for_version(product, latest, results) if latest else {"headline": lib.HEADLINE_UNTESTED, "signature": ""}
+        lines.append(f"**Latest signature verdict:** {verdict_label(latest_info['headline'])}  ")
+        lines.append(f"**Signature scheme:** {escape_code_inline(str(latest_info.get('signature') or 'n/a'))}  ")
+    else:
+        lines.append(f"**First ready by default:** {first_default or not_ready_text}  ")
+        lines.append(f"**First ready after configuration:** {first_any or not_ready_text}  ")
     product_versions_measured: list[str] = []
     for result in results.values():
         if result.get("id") == product["id"]:
@@ -130,7 +152,9 @@ def make_product_page(
     lines.append("## Tested versions")
     lines.append("")
     lines.append(
-        "| Version | Role | Default verdict | Verdict after configuration | Key exchange seen | Signature seen | Last tested |"
+        "| Version | Role | Default verdict | Verdict after configuration | "
+        + ("Signature scheme" if signing_product else "Key exchange seen")
+        + " | Signature seen | Last tested |"
     )
     lines.append("|---|---|---|---|---|---|---|")
     any_rows = False
@@ -171,8 +195,8 @@ def make_product_page(
                 )
             config_cell = "<br>".join(config_parts) if config_parts else "n/a"
             seen = default_result or next((r for _, r in named_results if r), None)
-            key_exchange = seen.get("key_exchange", "") if seen else ""
             signature = seen.get("signature", "") if seen else ""
+            key_exchange = (signature if signing_product else (seen.get("key_exchange", "") if seen else ""))
             dates = []
             for r in ([default_result] if default_result else []) + [r for _, r in named_results if r]:
                 tested = lib.parse_datetime(r.get("tested_at")) if r else None
@@ -225,7 +249,9 @@ def make_product_page(
             for c in product.get("cases") or []
             if c.get("config") == "default"
         )
-        if default_ready:
+        if signing_product:
+            lines.append("This test measures the signature scheme produced by the product itself. A different signature scheme requires protocol or implementation support in the product.")
+        elif default_ready:
             lines.append("PQ ready by default. No configuration change is needed.")
         else:
             lines.append("No tested configuration makes this product ready yet.")
@@ -449,6 +475,19 @@ def make_overview_page(
                 + " |"
             )
         lines.append("")
+        roadmap = lib.load_roadmap()
+        pending = roadmap.get(category) or []
+        if pending:
+            lines.append("### Roadmap")
+            lines.append("")
+            for entry in pending:
+                if not isinstance(entry, dict):
+                    continue
+                name = str(entry.get("name") or "").strip()
+                note = str(entry.get("note") or "").strip()
+                status = str(entry.get("status") or "pending").replace("-", " ")
+                lines.append(f"- **{name}** ({status})" + (f": {note}" if note else ""))
+            lines.append("")
     lines.extend(
         [
             "<script>",
@@ -529,6 +568,23 @@ def make_summary_page(
     lines.append(
         f"| **Total** | **{totals['ready_default']}** | **{totals['ready_config']}** | **{totals['not_ready']}** | **{totals['untested']}** |"
     )
+    roadmap = lib.load_roadmap()
+    pending_all = [
+        (category, entry)
+        for category, entries in roadmap.items()
+        for entry in (entries or [])
+        if isinstance(entry, dict)
+    ]
+    if pending_all:
+        lines.extend(["", "### Roadmap", ""])
+        for category, entry in pending_all:
+            name = str(entry.get("name") or "").strip()
+            note = str(entry.get("note") or "").strip()
+            lines.append(
+                f"- **{name}** ({lib.category_label(category)}): {note}"
+                if note
+                else f"- **{name}** ({lib.category_label(category)})"
+            )
     signature_counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
     for result in results.values():
         verdict = str(result.get("signature_verdict") or "not_measured")
