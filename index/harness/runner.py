@@ -1145,8 +1145,17 @@ def harness_client_tls(
             if server_ip:
                 mldsa_args[5:5] = ["--ip", server_ip]
             docker(*mldsa_args, timeout=60)
-            wait_tcp_ready(network, "subject", 8443, timeout=45)
-            time.sleep(0.2)
+            deadline = time.time() + 45
+            mldsa_server_ready = False
+            while time.time() < deadline:
+                pre_logs = docker("logs", server, check=False, timeout=30)
+                pre_text = pre_logs.stdout + pre_logs.stderr
+                if "Using default temp DH parameters" in pre_text or "ACCEPT" in pre_text:
+                    mldsa_server_ready = True
+                    break
+                time.sleep(0.25)
+            if not mldsa_server_ready:
+                raise RuntimeError("ML-DSA OpenSSL trace server did not start listening.")
             proc_mldsa = docker(
                 "run", "--rm", "--network", network,
                 "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
