@@ -1040,7 +1040,7 @@ def render_overview(
     parts.append(
         '<div class="button-row">'
         '<a class="button" href="/summary/">Summary for decision makers</a>'
-        '<a class="button secondary" href="/reports/">Verified reports</a>'
+        '<a class="button secondary" href="/reports/">Reports and self-checks</a>'
         '<a class="button secondary" href="/methodology/">How verdicts are measured</a>'
         "</div>"
     )
@@ -1048,7 +1048,7 @@ def render_overview(
     if featured_reports:
         lead = featured_reports[0]
         parts.append(
-            '<div class="callout"><strong>Verified report:</strong> '
+            f'<div class="callout"><strong>{esc(report_status_label(lead["status"]))}:</strong> '
             f'<a href="/reports/{esc(lead["slug"])}/">{esc(lead["title"])}</a> '
             f'<a class="table-action" href="/reports/{esc(lead["slug"])}/">Read →</a></div>'
         )
@@ -3422,6 +3422,16 @@ def load_reports() -> list[dict[str, Any]]:
     return reports
 
 
+REPORT_STATUS_LABELS = {
+    "verified": "Verified report",
+    "self-check": "Self-check",
+}
+
+
+def report_status_label(status: str) -> str:
+    return REPORT_STATUS_LABELS.get(str(status or "verified"), str(status or "verified").replace("-", " ").capitalize())
+
+
 def render_markdown_with_engine(body: str):
     md = markdown.Markdown(extensions=["tables", "fenced_code", "toc"])
     rendered = md.convert(body)
@@ -3498,36 +3508,42 @@ def render_reports_index(
     base: str,
 ) -> str:
     parts = [
-        '<div class="eyebrow">Verified reports</div>',
-        '<h1>Findings backed by measurements</h1>',
-        '<p class="lede">Each report starts from measured index cases, links the raw pq-doctor reports, '
-        'and adds an independent verification with a second tool where applicable. '
-        'Reports describe the exact pinned artifacts tested, not every build of the software.</p>',
+        '<div class="eyebrow">Reports</div>',
+        '<h1>Verified reports and developer self-checks</h1>',
+        '<p class="lede">Verified reports start from measured index cases, link the raw pq-doctor reports, '
+        'and add an independent verification with a second tool where applicable. Self-checks are run by the '
+        'pq-doctor developers against external datasets and carry their own label. Reports describe the exact '
+        'pinned artifacts tested, not every build of the software.</p>',
     ]
     if not reports:
         parts.append('<div class="empty-state">No reports published yet.</div>')
     else:
-        parts.append('<div class="report-list">')
-        for report in reports:
-            product_names = []
-            for pid in report["products"]:
-                product = next((p for p in products if p["id"] == pid), None)
-                product_names.append(product["name"] if product else pid)
-            featured = ' <span class="lts-badge">Featured</span>' if report.get("featured") else ""
-            meta_parts = [str(report["published_at"])]
-            if product_names:
-                meta_parts.append(", ".join(product_names))
-            meta_parts.append(str(report["status"]))
-            parts.append(
-                f'<a class="report-card" href="/reports/{esc(report["slug"])}/">'
-                f'<div class="report-title">{esc(report["title"])}{featured}</div>'
-                f'<div class="report-summary">{esc(report["description"])}</div>'
-                f'<div class="report-meta">{esc(" · ".join(meta_parts))}</div></a>'
-            )
-        parts.append('</div>')
+        verified = [r for r in reports if str(r.get("status") or "verified") == "verified"]
+        selfchecks = [r for r in reports if str(r.get("status") or "verified") != "verified"]
+        for label, group in (("Verified reports", verified), ("Self-checks by the pq-doctor developers", selfchecks)):
+            if not group:
+                continue
+            parts.append(f'<h2>{esc(label)}</h2><div class="report-list">')
+            for report in group:
+                product_names = []
+                for pid in report["products"]:
+                    product = next((p for p in products if p["id"] == pid), None)
+                    product_names.append(product["name"] if product else pid)
+                featured = ' <span class="lts-badge">Featured</span>' if report.get("featured") else ""
+                meta_parts = [str(report["published_at"])]
+                if product_names:
+                    meta_parts.append(", ".join(product_names))
+                meta_parts.append(report_status_label(str(report.get("status") or "verified")))
+                parts.append(
+                    f'<a class="report-card" href="/reports/{esc(report["slug"])}/">'
+                    f'<div class="report-title">{esc(report["title"])}{featured}</div>'
+                    f'<div class="report-summary">{esc(report["description"])}</div>'
+                    f'<div class="report-meta">{esc(" · ".join(meta_parts))}</div></a>'
+                )
+            parts.append('</div>')
     return shell(
         title="Reports",
-        description="Verified post-quantum findings backed by measured cases, raw reports and independent verification.",
+        description="Verified post-quantum findings backed by measured cases, raw reports and independent verification, plus developer self-checks labelled separately.",
         products=products,
         active="reports",
         breadcrumbs=[("Overview", "/"), ("Reports", None)],
@@ -3659,12 +3675,15 @@ def render_report(
     results: dict[str, dict[str, Any]],
     base: str,
 ) -> str:
+    status = str(report.get("status") or "verified")
+    status_label = report_status_label(status)
+    status_class = "status-ready" if status == "verified" else "status-unknown"
     body = (
-        f'<div class="eyebrow">Verified report · {esc(report["published_at"])}</div>'
+        f'<div class="eyebrow">{esc(status_label)} · {esc(report["published_at"])}</div>'
         f'<h1>{esc(report["title"])}</h1>'
         f'<p class="lede">{esc(report["description"])}</p>'
         '<div class="meta-row">'
-        f'<span class="status status-ready">{esc(report["status"])}</span>'
+        f'<span class="status {status_class}">{esc(status_label)}</span>'
         f'<span class="meta-chip">Verification: <strong>{esc(report["verification"])}</strong></span>'
         '</div>'
         + (
@@ -3693,7 +3712,7 @@ def render_report(
         og_image_alt=(
             "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy."
             if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
-            else "Post-Quantum Index verified report"
+            else ("Post-Quantum Index self-check" if status == "self-check" else "Post-Quantum Index verified report")
         ),
         structured_data=[{
             "@type": "TechArticle",
@@ -3961,7 +3980,7 @@ def render_about_page(products: list[dict[str, Any]], base: str) -> str:
         '<ul>'
         '<li><a href="/methodology/">Methodology</a>: how verdicts are measured, aged and disputed.</li>'
         '<li><a href="/data/">Open data</a>: JSON, schemas, usage weights and the signed snapshot.</li>'
-        '<li><a href="/reports/">Verified reports</a>: findings with independent verification transcripts.</li>'
+        '<li><a href="/reports/">Reports and self-checks</a>: verified findings with independent verification transcripts, plus developer self-checks.</li>'
         '<li><a href="/developers/">Build on this data</a>: versioned API, embed and packages.</li>'
         '</ul>'
         '<h2>For agents and machines</h2>'
@@ -4054,7 +4073,7 @@ def render_llms_txt(
         f"- [Overview]({base}): searchable at-a-glance verdict grid and product list",
         f"- [Summary for decision makers]({base}summary/): share of measured versions and upgrade boundaries",
         f"- [Methodology]({base}methodology/): evidence levels, version history, usage-share limits and dispute process",
-        f"- [Verified reports]({base}reports/): findings with independent verification transcripts",
+        f"- [Reports and self-checks]({base}reports/): verified findings with independent verification transcripts, plus developer self-checks",
         f"- [Deadlines]({base}deadlines/): post-quantum deadlines with primary sources and dates checked",
         f"- [By sector]({base}sectors/): measured readiness of typical stacks for six sectors",
         f"- [Appliances]({base}appliances/): documented vendor statements shown apart from measured rows",
@@ -4069,7 +4088,7 @@ def render_llms_txt(
         f"- [JSON Schema]({base}data/v1/schema.json): schema for the compact v1 dataset",
         f"- [Signed snapshot]({base}data/signed/snapshot.json): manifest of every published data file; Ed25519 and ML-DSA-65 signatures",
         f"- [pqstatus cross-check]({base}reports/pqstatus-cross-check/): independent comparison dataset",
-        f"- [Verified reports dataset]({base}data/reports.json): report metadata and Markdown bodies",
+        f"- [Reports and self-checks dataset]({base}data/reports.json): report metadata and Markdown bodies",
         f"- [Remote MCP endpoint]({base}mcp): JSON-RPC 2.0 tools for agents (Streamable HTTP, no API key)",
         f"- [Build on this data]({base}developers/#mcp): JSON API, embed, MCP and CLI examples",
         "",
@@ -4155,7 +4174,7 @@ def render_llms_full(
                     f"evidence {version_url}{case_anchor}"
                 )
         lines.append("")
-    lines += ["## Verified reports", ""]
+    lines += ["## Reports and self-checks", ""]
     for report in reports:
         lines.append(f"- [{markdown_label(report['title'])}]({base}reports/{report['slug']}/): {markdown_label(report['description'])}")
     lines += [
@@ -4192,7 +4211,7 @@ def render_data(products: list[dict[str, Any]], site_base: str, config: dict[str
         '<a class="data-card" href="/data/usage.json"><strong>usage.json</strong><span>Per-version usage weights with sources and dates</span></a>',
         '<a class="data-card" href="/data/v1/index.json"><strong>v1/index.json</strong><span>Compact versioned verdict API for tools</span></a>',
         '<a class="data-card" href="/data/notices.json"><strong>notices.json</strong><span>Prepared notices and public contacts</span></a>',
-        '<a class="data-card" href="/data/reports.json"><strong>reports.json</strong><span>Verified reports with Markdown bodies</span></a>',
+        '<a class="data-card" href="/data/reports.json"><strong>reports.json</strong><span>Reports and self-checks with Markdown bodies</span></a>',
         '<a class="data-card" href="/data/endpoints.json"><strong>endpoints.json</strong><span>Nightly public endpoint probes and dated history</span></a>',
         '<a class="data-card" href="/data/crosscheck/pqstatus.json"><strong>pqstatus cross-check</strong><span>Independent comparison dataset</span></a>',
         '<a class="data-card" href="/developers/"><strong>Build on this data</strong><span>API, embed, packages and examples</span></a>',

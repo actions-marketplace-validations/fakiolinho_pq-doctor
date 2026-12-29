@@ -718,6 +718,20 @@ class IndexTests(unittest.TestCase):
         self.assertNotIn("pqc-tls-lab-selfcheck", featured)
         self.assertNotIn("default-crypto-policy-blocks-mlkem", featured)
 
+    def test_selfcheck_report_has_its_own_label(self):
+        import build_index_site
+
+        reports = build_index_site.load_reports()
+        selfcheck = next(r for r in reports if r["slug"] == "pqc-tls-lab-selfcheck")
+        self.assertEqual(build_index_site.report_status_label("self-check"), "Self-check")
+        self.assertEqual(build_index_site.report_status_label("verified"), "Verified report")
+        selfcheck_page = build_index_site.render_report([], selfcheck, {}, "https://postquantumindex.org/")
+        self.assertIn("Self-check · 2026-12-28", selfcheck_page)
+        self.assertNotIn("Verified report · 2026-12-28", selfcheck_page)
+        index_page = build_index_site.render_reports_index([], reports, "https://postquantumindex.org/")
+        self.assertIn("Self-checks by the pq-doctor developers", index_page)
+        self.assertIn("Verified reports and developer self-checks", index_page)
+
     def test_stack_picker_accepts_extensionless_dockerfile(self):
         import build_index_site
 
