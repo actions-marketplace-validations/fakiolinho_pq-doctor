@@ -372,6 +372,24 @@ TLS_ALERT_RE = re.compile(
 )
 
 
+def short_error(raw: str, limit: int = 180) -> str:
+    """Reduce noisy client/server logs to one short line."""
+    text = ANSI_ESCAPE_RE.sub("", raw or "")
+    text = text.replace("https://subject:8443/cdn-cgi/trace", "the test endpoint")
+    text = text.replace("subject:8443", "the test endpoint")
+    text = text.replace("/cdn-cgi/trace", "")
+    cleaned = " ".join(text.split())
+    lower = cleaned.lower()
+    positions = [
+        lower.find(token)
+        for token in ("error", "failed", "emerg", "not supported", "unable", "cannot", "refused")
+        if lower.find(token) >= 0
+    ]
+    if positions:
+        cleaned = cleaned[min(positions) :]
+    return cleaned[:limit].strip(" .:;-") or "no error output"
+
+
 def classify_client_failure(raw: str) -> tuple[str, str]:
     """Classify a client failure as a TLS-alert not-ready or an untestable error."""
     text = ANSI_ESCAPE_RE.sub("", raw or "")

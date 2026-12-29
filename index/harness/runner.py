@@ -69,6 +69,14 @@ def docker(*args: str, timeout: int = 120, check: bool = True) -> subprocess.Com
     return run(["docker", *args], timeout=timeout, check=check)
 
 
+def container_ip(name: str) -> str:
+    proc = docker(
+        "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+        name, check=False, timeout=30,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else ""
+
+
 def ensure_inside_context(path: Path) -> str:
     """Return a path relative to ROOT that Docker build can COPY from."""
     path = path.resolve()
@@ -487,6 +495,7 @@ def harness_server_tls(
         # Measure whether the server serves an ML-DSA-65 certificate. This is
         # a separate start with the ML-DSA test certificate mounted at the
         # same paths the enable script already uses.
+        server_ip = container_ip(name)
         docker("rm", "-f", name, check=False)
         mldsa_src = lib.INDEX_DIR / "harness" / "tls" / "mldsa"
         mldsa_dir = out_dir / "tls-mldsa"
@@ -509,6 +518,8 @@ def harness_server_tls(
                 "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
                 "-v", f"{product_src.resolve()}:/harness/product:ro",
             ]
+            if server_ip:
+                args2 += ["--ip", server_ip]
             if config_file:
                 args2 += [
                     "-v", f"{config_file.resolve()}:/harness/config:ro",
@@ -538,9 +549,7 @@ def harness_server_tls(
                     }
             except Exception as exc:  # noqa: BLE001
                 logs2 = docker("logs", name, check=False, timeout=30)
-                detail = " ".join(
-                    (str(exc) + " " + logs2.stdout + " " + logs2.stderr).split()
-                )[-300:]
+                detail = lib.short_error(str(exc) + " " + logs2.stdout + " " + logs2.stderr, 180)
                 signature = {
                     "signature_verdict": "not_ready",
                     "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
@@ -717,6 +726,7 @@ def harness_client_tls(
                 "trace-server did not start listening: "
                 + (logs.stdout + logs.stderr)[-2000:]
             )
+        server_ip = container_ip(server)
         client_command = case.get("client_command")
         if not client_command:
             raise RuntimeError(
@@ -781,6 +791,18 @@ def harness_client_tls(
                 "--cert", "/tls/leaf.crt",
                 "--key", "/tls/leaf.key",
                 timeout=60,
+            ) if not server_ip else docker(
+                "run", "-d", "--rm", "--name", server,
+                "--network", network, "--network-alias", "subject", "--ip", server_ip,
+                "-v", f"{mldsa_dir.resolve()}:/tls",
+                "-v", f"{binary.resolve()}:/pq-doctor:ro",
+                "--entrypoint", "/pq-doctor",
+                PROBER_IMAGE,
+                "trace-server",
+                "--listen", "0.0.0.0:8443",
+                "--cert", "/tls/leaf.crt",
+                "--key", "/tls/leaf.key",
+                timeout=60,
             )
             deadline = time.time() + 30
             listening = False
@@ -835,13 +857,15 @@ def harness_client_tls(
                 "exec openssl s_server -accept 8443 -cert /tls/leaf.crt -key /tls/leaf.key "
                 "-tls1_3 -groups MLKEM1024 -quiet"
             )
-            docker(
+            cnsa_args = [
                 "run", "-d", "--rm", "--name", server,
                 "--network", network, "--network-alias", "subject",
                 "-v", f"{tls_dir.resolve()}:/tls:ro",
                 "--entrypoint", "sh", PROBER_IMAGE, "-c", cnsa_cmd,
-                timeout=60,
-            )
+            ]
+            if server_ip:
+                cnsa_args[5:5] = ["--ip", server_ip]
+            docker(*cnsa_args, timeout=60)
             deadline = time.time() + 45
             cnsa_ready = False
             while time.time() < deadline:
