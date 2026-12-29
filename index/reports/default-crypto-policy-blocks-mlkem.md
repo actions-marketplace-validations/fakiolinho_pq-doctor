@@ -1,6 +1,6 @@
 ---
 title: "Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy"
-featured: true
+featured: false
 description: "They ship OpenSSL 3.5 with X25519MLKEM768, but their DEFAULT policy omits it; DEFAULT:PQ enables it."
 published_at: "2026-12-26"
 status: verified
@@ -12,15 +12,31 @@ cases:
 verification: "OpenSSL 3.6.1 s_client and s_server against each distribution's own OpenSSL"
 ---
 
+This default is intentional and documented. This report measures it and verifies the fix.
+
 **Claim:** Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 ship an OpenSSL that supports the hybrid `X25519MLKEM768` group, but their default system crypto policy leaves it off by default.
+
+First raised publicly in work item 66 by Asmit Desai.
+
+## Maintainer answers
+
+Both replies are dated 9 December.
+
+**GitLab work item 66, Alexander Sosedkin (`@t184256`), maintainer** ([link](https://gitlab.com/redhat-crypto/fedora-crypto-policies/-/work_items/66)):
+
+> PQ is intentionally opt-in on 9 through PQ subpolicy because of stability/compatibility.
+
+**Amazon Linux issue 1169, `szarkos`** ([link](https://github.com/amazonlinux/amazon-linux-2023/issues/1169)):
+
+> This is intentional, please see the AL2023 documentation on how to enable PQ globally, it is very easy: https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html
+>
+> We may consider updating the default AL2023 posture in the future. Our latest version - Amazon Linux 2027 (Preview) - enables PQ by default.
+
+The Amazon Linux reply links the [AL2023 post-quantum crypto-policies documentation](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html).
 
 ## Intent
 
-We did not find a vendor statement in the measured artifacts saying whether this default is intentional for the 9 line. CentOS Stream 10 and Rocky Linux 10 measured PQ ready by default when tested with OpenSSL 3.5.10, which suggests the 9 line keeps ML-KEM opt-in. A related question about the EL9 default policy was filed in the upstream crypto-policies tracker: [redhat-crypto/fedora-crypto-policies#66](https://gitlab.com/redhat-crypto/fedora-crypto-policies/-/work_items/66). It is closed, with no public comment visible without signing in. This report describes the measured default, not a defect.
-
-### Public answer for Amazon Linux 2023
-
-A public question about Amazon Linux 2023 was answered in [amazonlinux/amazon-linux-2023#1169](https://github.com/amazonlinux/amazon-linux-2023/issues/1169). A reply said leaving ML-KEM off by default in AL2023 is intentional, linked the [AL2023 post-quantum crypto-policies documentation](https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html), and said Amazon Linux 2027 (Preview) enables PQ by default.
+The default on the 9 line is intentional: the maintainer said PQ is intentionally opt-in on 9 through the PQ subpolicy because of stability/compatibility. CentOS Stream 10 and Rocky Linux 10 measured PQ ready by default when tested with OpenSSL 3.5.10. A related question about the EL9 default policy was filed in the upstream crypto-policies tracker: [redhat-crypto/fedora-crypto-policies#66](https://gitlab.com/redhat-crypto/fedora-crypto-policies/-/work_items/66). It is closed, and the maintainer replied there. This report describes the measured default, not a defect.
 
 ## What the index measured
 

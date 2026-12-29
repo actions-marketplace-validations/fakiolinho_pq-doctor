@@ -1,3 +1,9 @@
+---
+status: sent
+notified_at: "2026-12-29"
+to: research@securagen.ai
+subject: "pq-doctor self-check on the v2.0.0 lab dataset (144/144) and a question about held-out endpoints"
+---
 To: research@securagen.ai
 Cc: Georgios Feretzakis, Alexandros Papaspyridis
 Subject: pq-doctor self-check on the v2.0.0 lab dataset (144/144) and a question about held-out endpoints
@@ -8,7 +14,7 @@ Your dataset mattered to us because it gave us an independent, ground-truth chec
 
 https://postquantumindex.org/reports/pqc-tls-lab-selfcheck/
 
-We describe this as a self-check against your ground truth, not as part of your scored results or a certification. The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are not answered yet; the 144 accuracy cells are the ones scored. The report records the ghcr.io lab image digest, the pq-doctor 0.64.0 image digest, the dataset commit and the official self-check hashes. We had no held-out endpoints available.
+We describe this as a self-check against your ground truth, not as part of your scored results or a certification. The 48 behaviour cells (browser-like outcome, classical forced by HelloRetryRequest, retry behaviour) are not answered yet; the 144 accuracy cells are the ones scored. The report records the ghcr.io lab image digest, the pq-doctor 0.64.0 image digest, the dataset commit and the official self-check hashes. The tool was revised between three runs against the same 16 endpoints. We had no held-out endpoints available.
 
 Two questions:
 

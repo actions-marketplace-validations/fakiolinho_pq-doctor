@@ -52,7 +52,7 @@ VERDICT_LABELS = {
     "ready": "PQ ready",
     "partial": "Partly PQ ready",
     "not_ready": "Not PQ ready",
-    "unknown": "Could not judge",
+    "unknown": "Could not test",
     "not_measured": "Not measured",
     "untested": "Untested",
 }
@@ -280,6 +280,21 @@ def case_key(product: dict[str, Any], case: dict[str, Any]) -> str:
     return f"{product['id']}/{case['version']}/{case['role']}/{case['config']}/{case_variant(case)}"
 
 
+def dockerfile_base_image_digest(path: Path) -> str:
+    """Return the upstream base image digest from the final FROM stage of a Dockerfile."""
+    if not path.is_file():
+        return ""
+    digests = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        if not stripped.upper().startswith("FROM "):
+            continue
+        match = re.search(r"@(sha256:[0-9a-f]{64})", stripped)
+        if match:
+            digests.append(match.group(1))
+    return digests[-1] if digests else ""
+
+
 def all_case_keys(products: list[dict[str, Any]]) -> dict[str, tuple[str, dict[str, Any]]]:
     keys: dict[str, tuple[str, dict[str, Any]]] = {}
     duplicates: list[str] = []
@@ -370,7 +385,7 @@ def evidence_level_for(finding: dict[str, Any], harness: str, key_exchange: str 
     if "inferred" in detail and "tested" not in detail:
         return "configured"
     if harness == "signing":
-        return "negotiated"
+        return "protocol-defined"
     if not key_exchange:
         # Library or crypto-policy rows without a negotiated key exchange are configured.
         return "configured"
@@ -506,6 +521,22 @@ def classify_client_failure(raw: str) -> tuple[str, str]:
     if not short:
         short = "no error output from client"
     return "unknown", f"Could not test: {short}."
+
+
+def signature_harness_error_is_untestable(detail: str) -> bool:
+    """True when a server ML-DSA certificate test failed before a certificate verdict."""
+    lower = str(detail or "").lower()
+    tokens = (
+        "failed to parse private key",
+        "failed to load cert/key pair",
+        "unable to get certificate",
+        "could not find server certificate private key",
+        "failed to load certificate:",
+        "cannot read certificate file",
+        "failed to load certificate chain",
+        "failed to create ssl context",
+    )
+    return any(token in lower for token in tokens)
 
 
 def is_pq_signature_name(name: str) -> bool:
@@ -705,6 +736,7 @@ def build_result(
     *,
     version_exact: str,
     platform_digest: str,
+    base_image_digest: str = "",
     tested_at: str,
     run_url: str | None,
     raw_report: str | None,
@@ -728,6 +760,7 @@ def build_result(
         "version_exact": version_exact or case["version"],
         "platform": case["platform"],
         "platform_digest": platform_digest or "unrecorded",
+        "base_image_digest": base_image_digest or platform_digest or "unrecorded",
         "variant": case_variant(case),
         "role": case["role"],
         "config": case["config"],
@@ -1357,7 +1390,11 @@ def build_data_v1(
     base = site_base if site_base.endswith("/") else site_base + "/"
     usage_products = (usage or {}).get("products") or {}
     out_products = []
-    for product in sorted(products, key=category_sort_key):
+    transport_products = [
+        product for product in products
+        if measurement_kind(product) != "transaction-signatures"
+    ]
+    for product in sorted(transport_products, key=category_sort_key):
         versions = list(reversed(product_versions(product)))
         usage_info = usage_shares(product, results, usage_products.get(product["id"]) or {})
         usage_info["captured_at"] = usage_info.get("captured_at") or (usage or {}).get("captured_at", "")
@@ -1412,6 +1449,7 @@ def build_data_v1(
                     "tls_library": result.get("tls_library") or "",
                     "tls_library_version": result.get("tls_library_version") or tls_library_version(result),
                     "evidence_level": result.get("evidence_level") or "",
+                    "base_image_digest": result.get("base_image_digest") or "",
                     "cnsa2_verdict": result.get("cnsa2_verdict") or "not_measured",
                     "fips_verdict": result.get("fips_verdict") or "not_measured",
                     "test_certificate": bool(result.get("test_certificate")),

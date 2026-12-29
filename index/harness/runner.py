@@ -215,6 +215,29 @@ def uses_test_certificate(case: dict[str, Any]) -> bool:
     return case.get("harness") in ("server-tls", "server-ssh", "client-tls")
 
 
+def base_image_digest_for_case(
+    product: dict[str, Any],
+    case: dict[str, Any],
+    platform_digest: str,
+) -> str:
+    """Return the upstream image digest used to build the tested fixture."""
+    harness = case.get("harness")
+    if harness == "host":
+        fixtures_path = lib.INDEX_DIR / "harness" / "host" / "fixtures.yaml"
+        fixtures = lib.load_yaml(fixtures_path) or {}
+        dockerfile = fixtures.get(f"{product['id']}-{case['version']}")
+        if dockerfile:
+            digest = lib.dockerfile_base_image_digest(ROOT / str(dockerfile))
+            if digest:
+                return digest
+    platform = str(case.get("platform") or "")
+    if platform.startswith("dockerfile:"):
+        digest = lib.dockerfile_base_image_digest(ROOT / platform.split(":", 1)[1])
+        if digest:
+            return digest
+    return platform_digest or "unrecorded"
+
+
 def write_result(
     out_dir: Path,
     product: dict[str, Any],
@@ -223,6 +246,7 @@ def write_result(
     *,
     version_exact: str,
     platform_digest: str,
+    base_image_digest: str,
     tested_at: str,
     run_url: str | None,
     raw_report: str | None,
@@ -240,6 +264,7 @@ def write_result(
         report,
         version_exact=version_exact,
         platform_digest=platform_digest,
+        base_image_digest=base_image_digest,
         tested_at=tested_at,
         run_url=run_url,
         raw_report=raw_report,
@@ -791,12 +816,20 @@ def harness_server_tls(
                     detail = probe_detail
                 else:
                     detail = "server did not complete a TLS handshake with the ML-DSA test certificate."
-                signature = {
-                    "signature_verdict": "not_ready",
-                    "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
-                    "certificate_key": "ML-DSA-65",
-                    "certificate_signature": "ML-DSA-65",
-                }
+                if lib.signature_harness_error_is_untestable(detail):
+                    signature = {
+                        "signature_verdict": "unknown",
+                        "signature_detail": "Could not test: " + detail,
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
+                else:
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
         except Exception as exc:  # noqa: BLE001
             signature = {
                 "signature_verdict": "unknown",
@@ -1375,6 +1408,7 @@ def main() -> int:
             (out_dir / "raw-fips.json").write_text(
                 json.dumps(fips_report, indent=2, sort_keys=False) + "\n", encoding="utf-8"
             )
+        base_image_digest = base_image_digest_for_case(product, case, digest)
         signature_override = None
         signature_path = out_dir / "signature.json"
         if signature_path.exists():
@@ -1391,6 +1425,7 @@ def main() -> int:
             report,
             version_exact=version_exact,
             platform_digest=digest,
+            base_image_digest=base_image_digest,
             tested_at=tested_at,
             run_url=args.run_url or None,
             raw_report=raw_rel,
@@ -1410,6 +1445,7 @@ def main() -> int:
             None,
             version_exact=version_exact,
             platform_digest=digest,
+            base_image_digest=base_image_digest_for_case(product, case, digest),
             tested_at=tested_at,
             run_url=args.run_url or None,
             raw_report=None,

@@ -103,10 +103,14 @@ def social_card_text(x: int, y: int, text: str, size: int, fill: str = "#f0f6fc"
 
 
 def social_card_svgs(products: list[dict[str, Any]], results: dict[str, dict[str, Any]]) -> dict[str, str]:
-    total = len(results)
-    ready = sum(1 for r in results.values() if r.get("verdict") == "ready")
-    not_ready = sum(1 for r in results.values() if r.get("verdict") == "not_ready")
-    partial = sum(1 for r in results.values() if r.get("verdict") == "partial")
+    standard = {
+        key: result for key, result in results.items()
+        if result.get("evidence_level") != "protocol-defined"
+    }
+    total = len(standard)
+    ready = sum(1 for r in standard.values() if r.get("verdict") == "ready")
+    not_ready = sum(1 for r in standard.values() if r.get("verdict") == "not_ready")
+    partial = sum(1 for r in standard.values() if r.get("verdict") == "partial")
     products_line = f"{len(products)} products."
     cases_line = f"{total} measured cases."
     verdict_line = f"{ready} PQ ready by default. {not_ready} not PQ ready."
@@ -1224,9 +1228,13 @@ def render_overview(
     search_json = json.dumps(search_items, separators=(",", ":")).replace("</", "<\\/")
     parts.append(f'<script type="application/json" id="search-index">{search_json}</script>')
     body = "".join(parts)
-    total_cases = len(results)
-    ready_cases = sum(1 for r in results.values() if r.get("verdict") == "ready")
-    not_ready_cases = sum(1 for r in results.values() if r.get("verdict") == "not_ready")
+    standard_results = {
+        key: result for key, result in results.items()
+        if result.get("evidence_level") != "protocol-defined"
+    }
+    total_cases = len(standard_results)
+    ready_cases = sum(1 for r in standard_results.values() if r.get("verdict") == "ready")
+    not_ready_cases = sum(1 for r in standard_results.values() if r.get("verdict") == "not_ready")
     return shell(
         title="Post-Quantum Index",
         description="Measured post-quantum key-exchange readiness for pinned software images and artifacts, naming the base OS and TLS library behind each result.",
@@ -1315,6 +1323,7 @@ def render_case_evidence(
     )
     platform = str(case.get("platform", ""))
     digest = str(result.get("platform_digest") or "")
+    base_image_digest = str(result.get("base_image_digest") or "")
     base_os = str(result.get("base_os") or "")
     tls_display = lib.tls_library_display(result)
     test_certificate = bool(result.get("test_certificate"))
@@ -1345,7 +1354,8 @@ def render_case_evidence(
             f"protocol={protocol or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
             f"base_os={base_os or 'n/a'}",
             f"platform={platform}",
-            f"digest={digest or 'n/a'}",
+            f"upstream_image={base_image_digest or 'n/a'}",
+            f"tested_fixture={digest or 'n/a'}",
             f"pq_doctor_version={result.get('pq_doctor_version', 'n/a')} tested_at={result.get('tested_at', 'n/a')}",
         ]
     else:
@@ -1355,7 +1365,8 @@ def render_case_evidence(
             f"base_os={base_os or 'n/a'}",
             f"tls_library={tls_display}",
             f"platform={platform}",
-            f"digest={digest or 'n/a'}",
+            f"upstream_image={base_image_digest or 'n/a'}",
+            f"tested_fixture={digest or 'n/a'}",
             f"pq_doctor_version={result.get('pq_doctor_version', 'n/a')} tested_at={result.get('tested_at', 'n/a')}",
         ]
     terminal_id = f"term-{key.replace('/', '-')}"
@@ -1386,7 +1397,8 @@ def render_case_evidence(
             *(([("Signature detail", signature_detail)]) if signature_detail else []),
             ("Platform", platform),
             ("Image variant", str(result.get("variant") or lib.case_variant(case))),
-            ("Digest", digest or "n/a"),
+            ("Upstream image", base_image_digest or "n/a"),
+            ("Tested fixture", digest or "n/a"),
             ("Evidence level", str(result.get("evidence_level") or "n/a")),
             ("Finding id", str(result.get("finding_id") or "n/a")),
             ("Tested", str(result.get("tested_at") or "n/a")),
@@ -1415,14 +1427,15 @@ def render_case_evidence(
             ("Platform", platform),
             ("Image variant", str(result.get("variant") or lib.case_variant(case))),
             *(([("Runtime version", str(result.get("runtime_version")))]) if result.get("runtime_version") else []),
-            ("Digest", digest or "n/a"),
+            ("Upstream image", base_image_digest or "n/a"),
+            ("Tested fixture", digest or "n/a"),
             ("Evidence level", str(result.get("evidence_level") or "n/a")),
             ("Finding id", str(result.get("finding_id") or "n/a")),
             ("Tested", str(result.get("tested_at") or "n/a")),
         ]
     parts.append('<dl class="evidence-facts">')
     for label, value in facts:
-        dd_class = ' class="digest-value"' if label == "Digest" else ""
+        dd_class = ' class="digest-value"' if label in ("Upstream image", "Tested fixture") else ""
         parts.append(f'<div><dt>{esc(label)}</dt><dd{dd_class}>{esc(value)}</dd></div>')
     parts.append("</dl>")
 
@@ -2880,8 +2893,11 @@ def render_summary(
     results: dict[str, dict[str, Any]],
     site_base: str,
 ) -> str:
+    standard_products = [
+        p for p in products if lib.measurement_kind(p) != "transaction-signatures"
+    ]
     rows: dict[str, dict[str, int]] = {}
-    for product in products:
+    for product in standard_products:
         category = product["category"]
         rows.setdefault(category, {"ready_default": 0, "ready_config": 0, "not_ready": 0, "untested": 0})
         info = lib.product_status_summary(product, results)
@@ -2901,14 +2917,13 @@ def render_summary(
     parts: list[str] = []
     parts.append('<div class="eyebrow">For decision makers</div>')
     parts.append("<h1>Post-Quantum Index: summary</h1>")
-    parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong>: TLS, SSH and VPN key exchange, plus blockchain transaction signatures. The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
+    parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong>: TLS, SSH and VPN key exchange. The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
     case_counts = {"ready": 0, "partial": 0, "not_ready": 0, "unknown": 0}
-    signature_counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
     for result in results.values():
+        if result.get("evidence_level") == "protocol-defined":
+            continue
         verdict = str(result.get("verdict") or "unknown")
         case_counts[verdict] = case_counts.get(verdict, 0) + 1
-        sig_verdict = str(result.get("signature_verdict") or "not_measured")
-        signature_counts[sig_verdict] = signature_counts.get(sig_verdict, 0) + 1
     case_total = sum(case_counts.values())
     parts.append(
         '<div class="stats-grid">'
@@ -2919,36 +2934,11 @@ def render_summary(
     )
     parts.append(
         '<div class="callout"><strong>Latest version vs all measured cases:</strong> '
-        f'The cards above count one latest version for each of the {len(products)} products. '
+        f'The cards above count one latest version for each of the {len(standard_products)} transport products. '
         f'Across all {case_total} measured cases (every measured version, configuration and image variant), '
         f'<strong>{case_counts.get("ready", 0)}</strong> are PQ ready, <strong>{case_counts.get("partial", 0)}</strong> partly ready, '
         f'<strong>{case_counts.get("not_ready", 0)}</strong> not ready and <strong>{case_counts.get("unknown", 0)}</strong> could not be judged. '
-        'Use the case counts when judging the installed base rather than the product headline.</div>'
-    )
-    latest_sig = lib.latest_signature_counts(products, results)
-    latest_sig_parts = [
-        f'{latest_sig.get("ready", 0)} PQ ready',
-        f'{latest_sig.get("partial", 0)} partly ready',
-        f'{latest_sig.get("not_ready", 0)} not ready',
-        f'{latest_sig.get("not_measured", 0)} not measured',
-    ]
-    if latest_sig.get("unknown", 0):
-        latest_sig_parts.append(f'{latest_sig["unknown"]} could not be judged')
-    sig_parts = [
-        f'{signature_counts.get("ready", 0)} PQ ready',
-        f'{signature_counts.get("partial", 0)} partly ready',
-        f'{signature_counts.get("not_ready", 0)} not ready',
-        f'{signature_counts.get("not_measured", 0)} not measured',
-    ]
-    if signature_counts.get("unknown", 0):
-        sig_parts.append(f'{signature_counts["unknown"]} could not be judged')
-    parts.append(
-        '<div class="callout"><strong>Signatures:</strong> On the latest measured version of each of '
-        f'{len(products)} products: {", ".join(latest_sig_parts)}. '
-        f'Across all {case_total} cases: {", ".join(sig_parts)}. '
-        'Signatures are measured separately from the key-exchange verdicts above, and many measured products still present classical certificates or classical transaction signatures. '
-        'Server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, host-image rows test nginx with an ML-DSA-65 certificate, and SSH rows use the offered host-key algorithms. '
-        'Cases where the harness cannot present an ML-DSA certificate are marked not measured.</div>'
+        'Use the case counts when judging the installed base rather than the product headline. Blockchain transaction signatures are reported separately below and are excluded from these counts.</div>'
     )
     parts.append('<h2>Readiness by category</h2><div class="table-wrap"><table><thead><tr>'
                  '<th>Category</th><th>PQ ready by default</th><th>PQ ready after configuration</th><th>Not PQ ready</th></tr></thead><tbody>')
@@ -2965,7 +2955,7 @@ def render_summary(
                  + f'</td><td><strong>{totals["ready_default"]}</strong></td>'
                  f'<td><strong>{totals["ready_config"]}</strong></td><td><strong>{totals["not_ready"]}</strong></td></tr></tbody></table></div>')
     not_ready = []
-    for product in products:
+    for product in standard_products:
         info = lib.product_status_summary(product, results)
         if info.get("headline") in (lib.HEADLINE_NOT_READY, lib.HEADLINE_READY_CONFIG):
             not_ready.append((product.get("usage_rank", 10**9), product, info))
@@ -2990,6 +2980,31 @@ def render_summary(
     else:
         parts.append('<h2>Most used products not ready by default</h2>')
         parts.append('<div class="empty-state">No ranked non-ready products yet.</div>')
+    blockchain_products = [
+        p for p in products if lib.measurement_kind(p) == "transaction-signatures"
+    ]
+    if blockchain_products:
+        parts.append('<div class="page-break"></div>')
+        parts.append('<h2 id="blockchain">Blockchain transaction signatures</h2>')
+        parts.append(
+            '<p class="section-lead">Separate from the key-exchange counts above: each row is a local signing probe '
+            'in which the product signs a fixed test message with a throwaway key. These rows use evidence level '
+            '<code>protocol-defined</code> and are excluded from the transport summary cards and totals.</p>'
+        )
+        parts.append('<div class="table-wrap"><table><thead><tr><th>Product</th><th>Version</th><th>Signature scheme</th><th>Signature verdict</th><th>Detail</th></tr></thead><tbody>')
+        for product in sorted(blockchain_products, key=lambda p: p.get("name", p["id"]).lower()):
+            for case in product.get("cases") or []:
+                result = results.get(lib.case_key(product, case))
+                if not result:
+                    continue
+                parts.append(
+                    f'<tr><td><a href="{esc(product_latest_url(product))}"><strong>{esc(product["name"])}</strong></a></td>'
+                    f'<td>{esc(str(case.get("version") or ""))}</td>'
+                    f'<td><code>{esc(str(result.get("signature") or "n/a"))}</code></td>'
+                    f'<td>{status_pill(result.get("signature_verdict") or "not_measured")}</td>'
+                    f'<td>{esc(str(result.get("signature_detail") or result.get("detail") or ""))}</td></tr>'
+                )
+        parts.append('</tbody></table></div>')
     parts.append('<div class="page-break"></div>')
     parts.append('<h2>Five questions to ask a vendor</h2>')
     parts.append(

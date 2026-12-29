@@ -28,7 +28,7 @@ Verdicts are derived mechanically from one pq-doctor JSON row:
 | `ready` | PQ ready | row status `pq`: hybrid ML-KEM negotiated or offered by default, or `sntrup761x25519` for SSH |
 | `partial` | Partly PQ ready | row status `partial` |
 | `not_ready` | Not PQ ready | row status `not_pq` |
-| `unknown` | Could not judge | row status `unknown`, or the test failed to start or timed out |
+| `unknown` | Could not test | row status `unknown`, or the test failed to start or timed out |
 
 The headline per version is one of **PQ ready by default**, **PQ ready after configuration**, **Not PQ ready**, **Could not test** or **Untested**. Each result records the measured image variant, digest, base OS and TLS library version; a failure to pull, start or probe is **Could not test** and is never rendered as a verdict. The first ready version (by default and after configuration) is the lowest tested version with a ready result; the version history walks from the latest release backwards until the first version that does not negotiate PQ key exchange, and stops there. When every published release line measured is ready, the list continues to the oldest published line measured. For SSH a ready verdict reached through `sntrup761x25519` and not ML-KEM is shown by name.
 
@@ -59,6 +59,8 @@ Common rules:
 6. Timeouts: 120 seconds for a service to accept connections, 30 seconds for a probe. On timeout the case is `unknown` with the service log attached.
 7. Host, server-tls, client-tls and server-ssh have a self test: one case known to be ready and one known to be not ready, asserted in CI on pull requests that touch `index/harness/`. Only these harnesses are part of the published dataset.
 
+Fixtures apply package updates during the build before measurement. For example, Rocky Linux 9 stock ships OpenSSL 3.5.9 while the tested fixture installed 3.5.10. Each result records both the upstream base image digest (`base_image_digest`) and the tested fixture digest (`platform_digest`), and evidence cards show them as **Upstream image** and **Tested fixture**.
+
 ## Virtual machine cross-check
 
 Container images can differ from installer and cloud images. The host harness results published here describe the tested container images and their recorded digests, not every cloud or installer image of the same version.
@@ -72,7 +74,7 @@ Container images can differ from installer and cloud images. The host harness re
 - `client-tls` (outbound runtime): `signature` is omitted from the main key-exchange report because the reference server logs the negotiated group and the runtime's client command only reads the trace response; `test_certificate` is true. The signature verdict comes from a separate handshake against an ML-DSA-65 test certificate.
 - `host` (local scan): `signature` is omitted and `test_certificate` is false because the main scan reads the local OpenSSL, configuration and policy state. Host TLS rows test the image's nginx with an ML-DSA-65 test certificate in a separate container start; WireGuard remains Not measured because it does not use certificates.
 
-A configured row (host or library read from configuration/policy) has `evidence_level: configured`; a negotiated row has `evidence_level: negotiated`.
+A configured row (host or library read from configuration/policy) has `evidence_level: configured`; a negotiated row has `evidence_level: negotiated`; a blockchain signing probe that signs a fixed test message is `evidence_level: protocol-defined`.
 
 **Status:** container measurements are cross-checked on temporary EC2 VMs for Amazon Linux 2023, Debian 13 and Ubuntu 24.04. The results and raw transcripts are published in the verified reports. An automated comparison with the independent pqstatus dataset is also published and refreshed weekly by `.github/workflows/crosscheck.yml`, with the full machine-readable comparison under `/data/crosscheck/pqstatus.json`.
 

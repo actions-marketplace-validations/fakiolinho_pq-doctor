@@ -2,7 +2,7 @@
 
 Shell transcript from the fresh Ubuntu 24.04.5 AWS EC2 VM `i-014b78c8d4c5a3b49` (us-east-1), captured with `script` while running Phases 1-8 and the Phase 0 source re-read. Terminal control sequences, carriage-return progress lines and Docker/Git progress bars were removed for readability; commands, outputs, errors and correction notes are preserved in order.
 
-The companion sentence map, phase sign-off lines and digest notes are in `default-crypto-policy-blocks-mlkem-verification.md`. The independent Steps 10-23 reread and rerun is in `default-crypto-policy-blocks-mlkem-verification-rerun.md`.
+The companion sentence map, phase sign-off lines and digest notes are in `default-crypto-policy-blocks-mlkem-verification.md`. The second agent Steps 10-23 reread and rerun on a second VM is in `default-crypto-policy-blocks-mlkem-verification-rerun.md`; the Phase 9b manual rerun is in `default-crypto-policy-blocks-mlkem-verification-phase9b.md`.
 
 ```text
 Script started on 2026-12-29 10:20:56+00:00 [COMMAND="bash /home/ubuntu/phase1.sh" <not executed on terminal>]

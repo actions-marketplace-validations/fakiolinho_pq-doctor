@@ -1,11 +1,12 @@
 # Fresh-VM verification record: crypto-policy report and lab self-check (2026-12-29)
 
-This record covers the 2026-12-29 verification of the EL9 crypto-policy report, the fresh-VM reproduction of the findings, the public issue checks, the pq-doctor 0.64.0 lab self-check, the Phase 8 evidence map and the Phase 9 independent rerun. All factual claims below point to the command transcript or to the published evidence files.
+This record covers the 2026-12-29 verification of the EL9 crypto-policy report, the fresh-VM reproduction of the findings, the public issue checks, the pq-doctor 0.64.0 lab self-check, the Phase 8 evidence map, the Phase 9 second agent rerun on a second VM and the Phase 9b manual rerun. All factual claims below point to the command transcript or to the published evidence files.
 
 ## Artifacts and environment
 
 - Fresh VM 1: AWS EC2 `i-014b78c8d4c5a3b49`, `us-east-1`, Ubuntu 24.04.5 LTS, Docker 29.1.3, network `pqtest`; used for Phases 1 to 8.
-- Fresh VM 2: AWS EC2 `i-0d9d1789ea3300b9e`, `us-east-1`, Ubuntu 24.04.5 LTS, Docker 29.1.3, network `pq9-replay`; used only for the independent Phase 9 reread and rerun.
+- Fresh VM 2: AWS EC2 `i-0d9d1789ea3300b9e`, `us-east-1`, Ubuntu 24.04.5 LTS, Docker 29.1.3, network `pq9-replay`; used only for the Phase 9 second agent reread and rerun.
+- Fresh VM 3: AWS EC2 `i-096e19ec8201d219b`, `us-east-1`, Ubuntu 24.04.5 LTS, Docker 29.1.3, network `pq9b`; used only for the Phase 9b manual rerun.
 - Debian 13 client image: `debian:13`, digest `sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c`, OpenSSL 3.5.10 installed inside the container because the base image has no `openssl` CLI.
 - CentOS Stream 9 image: `quay.io/centos/centos:stream9`, digest `sha256:b33c02027732769fe042ef2c4b9ae7ba3f60bd9c04cc4bc0bae4ab99b25c9da9`.
 - Rocky Linux 9 image: `docker.io/rockylinux/rockylinux:9`, digest `sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4`.
@@ -16,14 +17,15 @@ This record covers the 2026-12-29 verification of the EL9 crypto-policy report, 
 - Dataset: `securagenai/pqc-tls-benchmark-dataset`, tag `v2.0.0`, commit `8c4238c7658fa6747f22ce30091e8d09c416dc22`.
 - Lab image: `ghcr.io/securagenai/pqc-tls-lab:2.0.0`, digest `sha256:c90cf3190a5333b3e8a2484ca9752b024ec1839f228e0b49026c310a8cae7d2a`.
 - Official self-check: answers file SHA-256 `c693fd07fba5627278486c63d28a98a14eb47b4ca157c8bc251678ddc9338a6f`, ground truth SHA-256 `12edabbc0af4f161ac77b56a3c79f05ec6a29e9c11ff620d7f8ea51c83347276`, report JSON SHA-256 `55a2f2085b1b53e24f3047e41057d8992ac6e8e76ffcc04b3b8105f20912b466`.
-- Main command transcript: `default-crypto-policy-blocks-mlkem-verification-transcript.md` (SHA-256 `6de9602d9c6ed8e45f7b96f653b22bdf4518ce9ef6c12202f1205d90ea75f20d`).
-- Independent rerun transcript and script: `default-crypto-policy-blocks-mlkem-verification-rerun.md` (SHA-256 `c49cf658c1b44be84038c27b0757af0e4ecd5b249ee4254e13eda419b94b6df0`); script SHA-256 `685952c4122a79ed42be786b757be6a251fa73300b9273e514ac418664681bae`.
+- Main command transcript: `default-crypto-policy-blocks-mlkem-verification-transcript.md` (SHA-256 `d10fdbe2c04596009cd75dc806ecac704aea0f256224f5d6772d6f3970d62da1`).
+- Second agent rerun transcript and script: `default-crypto-policy-blocks-mlkem-verification-rerun.md` (SHA-256 `0b5f81bcaedaf81040f8683a2cd6960ae3fd0c2d06dacf6bb3af9bba29e556da`); script SHA-256 `685952c4122a79ed42be786b757be6a251fa73300b9273e514ac418664681bae`.
+- Phase 9b manual rerun transcript: `default-crypto-policy-blocks-mlkem-verification-phase9b.md` (SHA-256 `94010cb621309a9e409c6f81472eec11b80eb110b7592c5da2833356b2c754ad`).
 
 ## Phase status
 
-### Phase 0 - read first: done
+### Phase 0 - read first: done after authenticated read of work item 66
 
-Amazon Linux issue 1169 is closed and has two comments. The maintainer reply from `szarkos` on 2026-12-09 says the default is intentional, links `https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html`, and says Amazon Linux 2027 (Preview) enables PQ by default. The AWS documentation URL returned HTTP 200. GitLab work item 66 is closed (`closed_at` 2026-12-09T12:57:37.808Z, `closed_by` `t184256`); the public page shows `Closed`, and the unauthenticated notes API returns 401, so no public reply is visible without signing in. No duplicate post was made because Amazon already has a public answer and GitLab 66 is already closed.
+Amazon Linux issue 1169 is closed and has two comments. The maintainer reply from `szarkos` on 2026-12-09 says the default is intentional, links `https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html`, and says Amazon Linux 2027 (Preview) enables PQ by default. The AWS documentation URL returned HTTP 200. GitLab work item 66 was read after signing in to GitLab: maintainer Alexander Sosedkin (`@t184256`) wrote on 9 December: "PQ is intentionally opt-in on 9 through PQ subpolicy because of stability/compatibility." The work item is closed (`closed_at` 2026-12-09T12:57:37.808Z, `closed_by` `t184256`). No duplicate post was made because Amazon already has a public answer and GitLab 66 is already closed and answered.
 
 Phase 0 sign-off: complete; see the Phase 0 source re-read block in the transcript.
 
@@ -122,7 +124,7 @@ The GitLab 66 comment draft and the author email were checked sentence by senten
 | E7 | Report records ghcr.io lab image digest, pq-doctor 0.64.0 image digest, dataset commit and official self-check hashes | Phase 7 and evidence JSON fields | Kept; digest wording corrected from "gc.io" to "ghcr.io" |
 | E8 | No held-out endpoints were available | Dataset v2.0.0 has 16 scored endpoints and no held-out set was supplied; report limitation | Kept |
 | E9 | Two questions about held-out endpoints and transcript/corrections review | Not factual claims; recipient contact verified as `research@securagen.ai` from the paper PDF | Kept; reworded question 2 |
-| E10 | "The tool was revised between three runs against the same 16 endpoints" | No step in this verification transcript; only prior repository history | Deleted from the email |
+| E10 | "The tool was revised between three runs against the same 16 endpoints" | Kept: disclosure against interest, supported by commit history: `f4c7f060` (88 correct, 56 abstained), `8b827e9c` (131 correct, 13 abstained), `f39004a0` (144 correct, 0 abstained) | Kept: disclosure against interest, supported by commit history |
 
 #### Link and contact checks
 
@@ -139,18 +141,24 @@ The Phase 8 block in the transcript returned HTTP 200 for:
 
 The arXiv PDF text contains `research@securagen.ai`. GitLab API state for work item 66 is `closed`, with `closed_at` 2026-12-09T12:57:37.808Z and `closed_by` `t184256`; the notes API is 401 unauthenticated, so no public comment body was retrievable.
 
-Phase 8 sign-off: complete; posting remains blocked by Phase 10 credentials.
+Phase 8 sign-off: complete; no post was needed because work item 66 is closed and answered.
 
-### Phase 9 - publish transcript and independent reread/rerun: done
+### Phase 9 - publish transcript and second agent rerun on a second VM: done
 
-The main transcript and the rerun transcript are published in this evidence directory as Markdown files included in the signed snapshot. A fresh-context reviewer read only the raw transcript and wrote a self-contained replay script for Steps 10-23 (CentOS Stream 9 default policy and `DEFAULT:PQ` fix). On a second fresh Ubuntu 24.04.5 VM with Docker 29.1.3, the script ran against fresh `debian:13` and `quay.io/centos/centos:stream9` containers and passed 38 of 38 assertions: matching digests, OpenSSL 3.5.10, DEFAULT group list without ML-KEM, X25519 default, alert 40 for hybrid-only, X25519 for combined offer, X25519MLKEM768 under `DEFAULT:PQ` for default and restricted clients, and X25519 again after reverting to `DEFAULT`.
+The main transcript and the rerun transcript are published in this evidence directory as Markdown files included in the signed snapshot. A second fresh-context agent read only the raw transcript and wrote a self-contained replay script for Steps 10-23 (CentOS Stream 9 default policy and `DEFAULT:PQ` fix). On a second fresh Ubuntu 24.04.5 VM with Docker 29.1.3, the script ran against fresh `debian:13` and `quay.io/centos/centos:stream9` containers and passed 38 of 38 assertions: matching digests, OpenSSL 3.5.10, DEFAULT group list without ML-KEM, X25519 default, alert 40 for hybrid-only, X25519 for combined offer, X25519MLKEM768 under `DEFAULT:PQ` for default and restricted clients, and X25519 again after reverting to `DEFAULT`.
 
-The reviewer noted these transcript ambiguities, which do not change the result: the raw log does not label Steps 10-23 explicitly; Phases 3 and 3b contain failed restart attempts; the exact `/proc` kill command text was not printed, only its output; `openssl s_client` returns exit 0 on the alert case, so assertions use output text; and the original `dpkg-query` line logged an empty package value. The rerun script handled all of these and still passed 38 assertions with 0 failures.
+The second agent noted these transcript ambiguities, which do not change the result: the raw log does not label Steps 10-23 explicitly; Phases 3 and 3b contain failed restart attempts; the exact `/proc` kill command text was not printed, only its output; `openssl s_client` returns exit 0 on the alert case, so assertions use output text; and the original `dpkg-query` line logged an empty package value. The rerun script handled all of these and still passed 38 assertions with 0 failures.
 
 Phase 9 sign-off: complete; see `default-crypto-policy-blocks-mlkem-verification-rerun.md`.
 
-### Phase 10 - post and email: blocked
+### Phase 9b - manual rerun of Steps 10-23: done
 
-No GitLab authentication token is available to comment on work item 66, which is closed and has no public reply visible without signing in. No working local mail channel is configured to send the author email, and external contact requires authorization. The notice record stays `status: prepared`; no notice was marked sent and no email was sent.
+Date: 2026-12-29. Executed by hand by DeepSeek V4.1 Flash 1214 (OpenCode assistant) on fresh Ubuntu 24.04.5 VM `i-096e19ec8201d219b` with Docker 29.1.3 and network `pq9b`, without the Phase 9 replay script. Fresh `debian:13` (`sha256:db311a...`) and `quay.io/centos/centos:stream9` (`sha256:b33c020...`) both ran OpenSSL 3.5.10. Under `DEFAULT`, the default handshake negotiated X25519, the hybrid-only client received TLS alert 40, and the combined `X25519MLKEM768:X25519` client chose X25519. Under `DEFAULT:PQ`, default and restricted clients negotiated X25519MLKEM768. Reverting to `DEFAULT` restored X25519. Transcript: `default-crypto-policy-blocks-mlkem-verification-phase9b.md`.
 
-Phase 10 sign-off: blocked; awaiting credentials and explicit authorization. Do not post or send until provided.
+Phase 9b sign-off: complete; manual rerun recorded with date and name.
+
+### Phase 10 - post and email: author email sent
+
+The author email was sent to `research@securagen.ai` from the Gmail account on 2026-12-29, with `status: sent` and `notified_at: "2026-12-29"` recorded in `index/outreach/pqc-tls-lab-authors.md`. GitLab work item 66 was answered and closed upstream, so no comment was posted there; the two answered-upstream notices were removed from `index/notices.yaml` along with their draft files.
+
+Phase 10 sign-off: complete for the authorized author email; no GitLab comment was posted because the issue is closed and answered.

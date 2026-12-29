@@ -1,6 +1,6 @@
-# Independent reread and rerun of Steps 10-23 (2026-12-29)
+# Second agent reread and rerun on a second VM for Steps 10-23 (2026-12-29)
 
-A fresh-context reviewer read only the raw command transcript above and wrote a self-contained replay script for the CentOS Stream 9 default-policy and `DEFAULT:PQ` fix demonstration (Steps 10-23). The script was not taken from any earlier phase script.
+A second fresh-context agent read only the raw command transcript above and wrote a self-contained replay script for the CentOS Stream 9 default-policy and `DEFAULT:PQ` fix demonstration (Steps 10-23). The script was not taken from any earlier phase script.
 
 - Reviewer output: `/tmp/phase9-reread.sh`, SHA-256 `685952c4122a79ed42be786b757be6a251fa73300b9273e514ac418664681bae`.
 - Executed on a second fresh Ubuntu 24.04.5 AWS EC2 VM `i-0d9d1789ea3300b9e` (us-east-1), Docker 29.1.3, isolated network `pq9-replay`.

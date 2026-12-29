@@ -399,6 +399,7 @@ class IndexTests(unittest.TestCase):
                         "version_exact": "1.0.4",
                         "platform": "docker.io/library/demo:1.0",
                         "platform_digest": "sha256:aaaa",
+                        "base_image_digest": "sha256:aaaa",
                         "role": "server",
                         "config": "default",
                         "verdict": "not_ready",
@@ -419,6 +420,7 @@ class IndexTests(unittest.TestCase):
                         "version_exact": "2.0.1",
                         "platform": "docker.io/library/demo:1.0",
                         "platform_digest": "sha256:bbbb",
+                        "base_image_digest": "sha256:bbbb",
                         "role": "server",
                         "config": "hybrid",
                         "verdict": "ready",
@@ -572,12 +574,12 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(json.loads((pypi_dir / "pq_index_data" / "data.json").read_text()), expected)
         npm_pkg = json.loads((npm_dir / "package.json").read_text())
         self.assertEqual(npm_pkg["name"], "postquantumindex-data")
-        self.assertEqual(npm_pkg["version"], "1.0.4")
+        self.assertEqual(npm_pkg["version"], "1.0.5")
         pyproject = (pypi_dir / "pyproject.toml").read_text()
         self.assertIn('name = "postquantumindex-data"', pyproject)
-        self.assertIn('version = "1.0.4"', pyproject)
+        self.assertIn('version = "1.0.5"', pyproject)
         init = (pypi_dir / "pq_index_data" / "__init__.py").read_text()
-        self.assertIn('__version__ = "1.0.4"', init)
+        self.assertIn('__version__ = "1.0.5"', init)
         self.assertIn("def get(", init)
 
     def test_plan_chunks_matrix_under_github_job_limit(self):
@@ -610,14 +612,14 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(len(cases), 295)
             self.assertEqual(len({item["key"] for item in cases}), 295)
 
-    def test_home_featured_report_is_crypto_policy_not_self_check(self):
+    def test_home_featured_report_is_public_endpoints(self):
         import build_index_site
 
         reports = build_index_site.load_reports()
         featured = [r["slug"] for r in reports if r.get("featured")]
-        self.assertIn("default-crypto-policy-blocks-mlkem", featured)
+        self.assertEqual(featured, ["public-endpoints-readiness"])
         self.assertNotIn("pqc-tls-lab-selfcheck", featured)
-        self.assertEqual(featured[0], "default-crypto-policy-blocks-mlkem")
+        self.assertNotIn("default-crypto-policy-blocks-mlkem", featured)
 
     def test_stack_picker_accepts_extensionless_dockerfile(self):
         import build_index_site
@@ -660,6 +662,7 @@ class IndexTests(unittest.TestCase):
                         "version_exact": "1.0.1",
                         "platform": "docker.io/library/demo:1.0",
                         "platform_digest": "sha256:aaaa",
+                        "base_image_digest": "sha256:aaaa",
                         "role": "server",
                         "config": "default",
                         "verdict": "not_ready",
@@ -680,6 +683,7 @@ class IndexTests(unittest.TestCase):
                         "version_exact": "1.0.1",
                         "platform": "docker.io/library/demo:1.0",
                         "platform_digest": "sha256:aaaa",
+                        "base_image_digest": "sha256:aaaa",
                         "role": "client",
                         "config": "default",
                         "verdict": "not_ready",
@@ -711,6 +715,7 @@ class IndexTests(unittest.TestCase):
                     "version_exact": "1.0.1",
                     "platform": "docker.io/library/demo:1.0",
                     "platform_digest": "sha256:aaaa",
+                    "base_image_digest": "sha256:aaaa",
                     "role": name,
                     "config": "default",
                     "verdict": verdict,
