@@ -48,7 +48,9 @@ REPORTS_DIR = ROOT / "index" / "reports"
 SOCIAL_CARD_GENERIC = "assets/social-card-generic.png"
 SOCIAL_CARD_HOME = "assets/social-card-home.png"
 SOCIAL_CARD_REPORT_CRYPTO_POLICY = "assets/social-card-report-crypto-policy.png"
+SOCIAL_CARD_REPORT_ENDPOINTS = "assets/social-card-report-endpoints.png"
 CRYPTO_POLICY_REPORT_SLUG = "default-crypto-policy-blocks-mlkem"
+ENDPOINTS_REPORT_SLUG = "public-endpoints-readiness"
 
 
 def esc(value: Any) -> str:
@@ -140,10 +142,22 @@ def social_card_svgs(products: list[dict[str, Any]], results: dict[str, dict[str
                            19, "#6e7681", 400, "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
         bottom_right=False,
     )
+    endpoints_report = social_card_shell(
+        social_card_text(80, 190, "VERIFIED REPORT", 26, "#b39ddb", 700,
+                         "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+        + social_card_text(80, 280, "30 of 34", 84, weight=700)
+        + social_card_text(80, 345, "public TLS services are PQ ready", 38, "#cbd5e1")
+        + social_card_text(80, 455, "90 of 291", 84, weight=700)
+        + social_card_text(80, 520, "measured product cases are not PQ ready", 38, "#cbd5e1")
+        + social_card_text(80, 596, "postquantumindex.org/reports/public-endpoints-readiness/",
+                           19, "#6e7681", 400, "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"),
+        bottom_right=False,
+    )
     return {
         SOCIAL_CARD_GENERIC: generic,
         SOCIAL_CARD_HOME: home,
         SOCIAL_CARD_REPORT_CRYPTO_POLICY: report,
+        SOCIAL_CARD_REPORT_ENDPOINTS: endpoints_report,
     }
 
 
@@ -1317,6 +1331,10 @@ def render_case_evidence(
     signature_detail = result.get("signature_detail") or ""
     certificate_key = result.get("certificate_key") or ""
     certificate_signature = result.get("certificate_signature") or ""
+    if signature_verdict == "unknown" or str(signature_detail).startswith("Could not test"):
+        signature = ""
+        certificate_key = ""
+        certificate_signature = ""
     command = str(result.get("command") or "").strip() or str(
         product.get("check_command")
         or (f"pq-doctor probe {case.get('target')}" if case.get("target") else "pq-doctor scan")
@@ -2319,8 +2337,10 @@ def protocol_fact_markup(product: dict[str, Any]) -> str:
             if source
             else esc(title)
         )
+        checked = str(proposal.get("checked") or "n/a")
         parts.append(f'<div class="fact"><dt>Proposal</dt><dd>{title_html}</dd></div>')
         parts.append(f'<div class="fact"><dt>Proposal status</dt><dd>{esc(status)}</dd></div>')
+        parts.append(f'<div class="fact"><dt>Proposal checked</dt><dd>{esc(checked)}</dd></div>')
         parts.append(f'<div class="fact"><dt>Source</dt><dd>{source_html}</dd></div>')
     return "".join(parts)
 
@@ -3708,11 +3728,19 @@ def render_report(
         article_published=report["published_at"],
         article_modified=report["published_at"],
         og_type="article",
-        og_image=(SOCIAL_CARD_REPORT_CRYPTO_POLICY if report["slug"] == CRYPTO_POLICY_REPORT_SLUG else ""),
+        og_image=(
+            SOCIAL_CARD_REPORT_CRYPTO_POLICY
+            if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
+            else (SOCIAL_CARD_REPORT_ENDPOINTS if report["slug"] == ENDPOINTS_REPORT_SLUG else "")
+        ),
         og_image_alt=(
             "Verified report: Amazon Linux 2023, CentOS Stream 9 and Rocky Linux 9 leave ML-KEM off by default in the crypto policy."
             if report["slug"] == CRYPTO_POLICY_REPORT_SLUG
-            else ("Post-Quantum Index self-check" if status == "self-check" else "Post-Quantum Index verified report")
+            else (
+                "Verified report: 30 of 34 public TLS services are PQ ready; 90 of 291 measured product cases are not."
+                if report["slug"] == ENDPOINTS_REPORT_SLUG
+                else ("Post-Quantum Index self-check" if status == "self-check" else "Post-Quantum Index verified report")
+            )
         ),
         structured_data=[{
             "@type": "TechArticle",

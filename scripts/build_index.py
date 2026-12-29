@@ -135,9 +135,9 @@ def make_product_page(
             source = str(proposal.get("source") or "")
             status = str(proposal.get("status") or "status n/a")
             lines.append(
-                f"**Proposal:** [{title}]({source}) ({status})  "
+                f"**Proposal:** [{title}]({source}) ({status}, checked {proposal.get('checked') or 'n/a'})  "
                 if source
-                else f"**Proposal:** {title} ({status})  "
+                else f"**Proposal:** {title} ({status}, checked {proposal.get('checked') or 'n/a'})  "
             )
             if source:
                 lines.append(f"**Source:** {source}  ")

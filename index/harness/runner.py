@@ -766,7 +766,16 @@ def harness_server_tls(
                 cert_key = str(sig_info.get("certificate_key") or "")
                 serves_mldsa = lib.is_pq_signature_name(cert_key)
                 verdict = sig_info["signature_verdict"]
-                if serves_mldsa and verdict == "ready":
+                sig_logs = docker("logs", name, check=False, timeout=30)
+                sig_log_text = (sig_logs.stdout + "\n" + sig_logs.stderr).strip()
+                if not serves_mldsa and lib.signature_product_load_failure(sig_log_text):
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. Cannot load an ML-DSA key: " + lib.signature_product_load_detail(sig_log_text),
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
+                elif serves_mldsa and verdict == "ready":
                     signature = {
                         "signature_verdict": "ready",
                         "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
@@ -1122,9 +1131,24 @@ def harness_client_tls(
                         "(ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature)."
                     )
                 else:
-                    signature_verdict, signature_detail = lib.classify_client_failure(
-                        proc_mldsa.stderr + " " + proc_mldsa.stdout
-                    )
+                    failure_text = proc_mldsa.stderr + " " + proc_mldsa.stdout
+                    lower_failure = failure_text.lower()
+                    lower_server = mldsa_log_text.lower()
+                    if "no signature schemes in common" in lower_server:
+                        signature_verdict = "not_ready"
+                        signature_detail = "Cannot load an ML-DSA key: no signature scheme in common with the ML-DSA-65 test certificate."
+                    elif "ca load failed" in lower_failure:
+                        signature_verdict = "not_ready"
+                        signature_detail = "Cannot load an ML-DSA key: CA load failed."
+                    elif proc_mldsa.returncode != 0 and (
+                        "connectionrefused" in lower_failure
+                        or "e proto" in lower_failure
+                        or "eproto" in lower_failure
+                    ):
+                        signature_verdict = "not_ready"
+                        signature_detail = "Cannot load an ML-DSA key: ML-DSA-65 test certificate handshake failed."
+                    else:
+                        signature_verdict, signature_detail = lib.classify_client_failure(failure_text)
         except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
             signature_verdict = "unknown"
             signature_detail = f"ML-DSA signature handshake could not be measured: {exc}"

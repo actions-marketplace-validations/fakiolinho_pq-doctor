@@ -95,7 +95,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["title", "status", "source"],
+            "required": ["title", "status", "source", "checked"],
             "properties": {
               "title": {
                 "type": "string",
@@ -111,6 +111,11 @@
                 "type": "string",
                 "format": "uri",
                 "description": "Official source for the proposal and its status."
+              },
+              "checked": {
+                "type": "string",
+                "format": "date",
+                "description": "Date the proposal source and status field were checked."
               }
             }
           }

@@ -319,11 +319,13 @@ class IndexTests(unittest.TestCase):
                     "title": "BIP-360: Pay-to-Merkle-Root (P2MR)",
                     "status": "Draft",
                     "source": "https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki",
+                    "checked": "2026-12-29",
                 },
                 {
                     "title": "BIP-361: Post Quantum Migration and Legacy Signature Sunset",
                     "status": "Draft",
                     "source": "https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki",
+                    "checked": "2026-12-29",
                 },
             ],
         }
@@ -338,6 +340,8 @@ class IndexTests(unittest.TestCase):
         self.assertIn("BIP-360", markup)
         self.assertIn("BIP-361", markup)
         self.assertIn("Proposal status", markup)
+        self.assertIn("Proposal checked", markup)
+        self.assertIn("2026-12-29", markup)
         self.assertIn("https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki", markup)
         self.assertIn("https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki", markup)
         upstream = build_index_site.upstream_callout(p)
@@ -607,6 +611,8 @@ class IndexTests(unittest.TestCase):
         self.assertIn("2 measured cases.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("1 PQ ready by default. 1 not PQ ready.", cards[build_index_site.SOCIAL_CARD_HOME])
         self.assertIn("leave ML-KEM off", cards[build_index_site.SOCIAL_CARD_REPORT_CRYPTO_POLICY])
+        self.assertIn("30 of 34", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
+        self.assertIn("90 of 291", cards[build_index_site.SOCIAL_CARD_REPORT_ENDPOINTS])
         for svg in cards.values():
             self.assertNotIn("fakiolinho.github.io/pq-doctor", svg)
             self.assertIn("POST-QUANTUM INDEX", svg)

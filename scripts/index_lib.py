@@ -542,6 +542,10 @@ def signature_product_load_failure(detail: str) -> bool:
         "failed to load certificate chain",
         "failed to create ssl context",
         "no available authentication scheme",
+        "ssl_config:group_pairs",
+        "privatekeyinfo",
+        "ca load failed",
+        "no signature schemes in common",
     )
     return any(token in lower for token in tokens)
 
@@ -574,6 +578,12 @@ def signature_product_load_detail(detail: str) -> str:
         return "OpenSSL decode error."
     if "failed to parse private key" in lower or "failed to load cert/key pair" in lower:
         return "failed to parse private key."
+    if "ssl_config:group_pairs" in lower or "privatekeyinfo" in lower:
+        return "Erlang ssl cannot use the ML-DSA-65 private key."
+    if "ca load failed" in lower:
+        return "CA load failed."
+    if "no signature schemes in common" in lower:
+        return "no signature scheme in common with the ML-DSA-65 test certificate."
     if "server certificate private key" in lower:
         return "OpenSSL could not load the ML-DSA-65 private key."
     if "unable to get certificate" in lower:
@@ -890,6 +900,10 @@ def build_result(
             "finding_id": finding.get("id"),
         }
     )
+    if result["signature_verdict"] == "unknown" or str(result["signature_detail"]).startswith("Could not test"):
+        result["signature"] = ""
+        result["certificate_key"] = ""
+        result["certificate_signature"] = ""
     if finding.get("cnsa2_verdict"):
         result["cnsa2_verdict"] = str(finding.get("cnsa2_verdict"))
         result["cnsa2_detail"] = str(finding.get("cnsa2_detail") or "")
