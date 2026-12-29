@@ -2755,9 +2755,12 @@ def render_summary(
     parts.append("<h1>Post-Quantum Index: summary</h1>")
     parts.append('<p class="lede">Counts of measured headlines by category for <strong>data in motion</strong> (TLS, SSH and VPN key exchange). The index reports facts; it does not score or rank vendors by security. The <strong>Usage rank</strong> column below is an editorial usage-frequency rank (1 = most used; ties are allowed), used only to prioritize which products to list; it is not a readiness score.</p>')
     case_counts = {"ready": 0, "partial": 0, "not_ready": 0, "unknown": 0}
+    signature_counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
     for result in results.values():
         verdict = str(result.get("verdict") or "unknown")
         case_counts[verdict] = case_counts.get(verdict, 0) + 1
+        sig_verdict = str(result.get("signature_verdict") or "not_measured")
+        signature_counts[sig_verdict] = signature_counts.get(sig_verdict, 0) + 1
     case_total = sum(case_counts.values())
     parts.append(
         '<div class="stats-grid">'
@@ -2773,6 +2776,22 @@ def render_summary(
         f'<strong>{case_counts.get("ready", 0)}</strong> are PQ ready, <strong>{case_counts.get("partial", 0)}</strong> partly ready, '
         f'<strong>{case_counts.get("not_ready", 0)}</strong> not ready and <strong>{case_counts.get("unknown", 0)}</strong> could not be judged. '
         'Use the case counts when judging the installed base rather than the product headline.</div>'
+    )
+    sig_parts = [
+        f'{signature_counts.get("ready", 0)} PQ ready',
+        f'{signature_counts.get("partial", 0)} partly ready',
+        f'{signature_counts.get("not_ready", 0)} not ready',
+        f'{signature_counts.get("not_measured", 0)} not measured',
+    ]
+    if signature_counts.get("unknown", 0):
+        sig_parts.append(f'{signature_counts["unknown"]} could not be judged')
+    parts.append(
+        '<div class="callout"><strong>Signatures:</strong> Across the same '
+        f'{case_total} measured cases, {", ".join(sig_parts)}. '
+        'Signatures are measured separately from the key-exchange verdicts above; '
+        'server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, '
+        'and SSH rows use the offered host-key algorithms. '
+        'Host-image rows whose harness test certificate is RSA are marked not measured.</div>'
     )
     parts.append('<h2>Readiness by category</h2><div class="table-wrap"><table><thead><tr>'
                  '<th>Category</th><th>PQ ready by default</th><th>PQ ready after configuration</th><th>Not PQ ready</th></tr></thead><tbody>')
@@ -3384,7 +3403,15 @@ def render_notices(products: list[dict[str, Any]], base: str) -> str:
             contact_html = f'<a href="{esc(href)}" target="_blank" rel="noopener">{esc(url)}</a>' if href else "n/a"
             notified = contact.get("notified_at")
             state = "notified " + esc(notified) if notified else "prepared, not sent"
-            links.append(f'<li><strong>{name}</strong>: {contact_html} <span class="muted">({state})</span></li>')
+            public = ""
+            if contact.get("public_thread"):
+                public = (
+                    f' <span class="muted">Public thread: '
+                    f'<a href="{esc(contact["public_thread"])}" target="_blank" rel="noopener">{esc(contact["public_thread"])}</a>'
+                    + (f' ({esc(contact["public_answer"])})' if contact.get("public_answer") else "")
+                    + '</span>'
+                )
+            links.append(f'<li><strong>{name}</strong>: {contact_html} <span class="muted">({state})</span>{public}</li>')
         parts.append(
             f'<section class="notice-card" id="{esc(draft["slug"])}">'
             f'<div class="notice-head"><h2>{esc(draft["subject"])}</h2>'

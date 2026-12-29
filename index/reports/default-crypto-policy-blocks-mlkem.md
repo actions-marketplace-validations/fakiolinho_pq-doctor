@@ -16,7 +16,7 @@ verification: "OpenSSL 3.6.1 s_client and s_server against each distribution's o
 
 ## Intent
 
-We did not find a vendor statement in the measured artifacts saying whether this default is intentional for the 9 line. CentOS Stream 10 and Rocky Linux 10 measured PQ ready by default on the same OpenSSL 3.5.10, which suggests the 9 line keeps ML-KEM opt-in. A related question about the EL9 default policy is open in the upstream crypto-policies tracker: [redhat-crypto/fedora-crypto-policies#66](https://gitlab.com/redhat-crypto/fedora-crypto-policies/-/work_items/66). This report describes the measured default, not a defect.
+We did not find a vendor statement in the measured artifacts saying whether this default is intentional for the 9 line. CentOS Stream 10 and Rocky Linux 10 measured PQ ready by default on the same OpenSSL 3.5.10, which suggests the 9 line keeps ML-KEM opt-in. A related question about the EL9 default policy was filed in the upstream crypto-policies tracker: [redhat-crypto/fedora-crypto-policies#66](https://gitlab.com/redhat-crypto/fedora-crypto-policies/-/work_items/66). It is closed, with no public comment visible without signing in. This report describes the measured default, not a defect.
 
 ### Public answer for Amazon Linux 2023
 

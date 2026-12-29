@@ -150,6 +150,8 @@ def load_notice_drafts(
                 "method": str(record.get("method") or "security-contact-page"),
                 "status": str(record.get("status") or meta.get("status") or "prepared"),
                 "notified_at": record.get("notified_at"),
+                "public_thread": str(record.get("public_thread") or ""),
+                "public_answer": str(record.get("public_answer") or ""),
             })
         drafts.append({
             "slug": path.stem,
