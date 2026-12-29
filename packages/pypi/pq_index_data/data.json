@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-29T08:02:28Z",
+  "generated_at": "2026-12-29T08:22:19Z",
   "pq_doctor_version": "0.63.0",
   "products": [
     {
@@ -1371,8 +1371,8 @@
         "shares": {
           "ready": 0.0,
           "after_config": 0.0,
-          "not_ready": 0.0,
-          "unknown": 100.0
+          "not_ready": 100.0,
+          "unknown": 0.0
         },
         "weighted": false,
         "source": "none",
@@ -1384,41 +1384,86 @@
         {
           "version": "32.1",
           "lts": false,
-          "state": "unknown",
-          "headline": "Untested",
+          "state": "not_ready",
+          "headline": "Not PQ ready",
           "key_exchange": "",
-          "signature_verdict": "not_measured",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "debian",
-              "state": "unknown",
-              "case_key": null,
-              "evidence_url": null
+              "state": "not_ready",
+              "case_key": "bitcoin-core/32.1/server/default/debian",
+              "evidence_url": "https://postquantumindex.org/bitcoin-core/32.1/#case-bitcoin-core-32.1-server-default-debian"
             }
           ],
           "url": "https://postquantumindex.org/bitcoin-core/32.1/",
-          "last_tested": null
+          "last_tested": "2026-12-29T08:22:19+00:00"
         },
         {
           "version": "31.3",
           "lts": false,
-          "state": "unknown",
-          "headline": "Untested",
+          "state": "not_ready",
+          "headline": "Not PQ ready",
           "key_exchange": "",
-          "signature_verdict": "not_measured",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "debian",
-              "state": "unknown",
-              "case_key": null,
-              "evidence_url": null
+              "state": "not_ready",
+              "case_key": "bitcoin-core/31.3/server/default/debian",
+              "evidence_url": "https://postquantumindex.org/bitcoin-core/31.3/#case-bitcoin-core-31.3-server-default-debian"
             }
           ],
           "url": "https://postquantumindex.org/bitcoin-core/31.3/",
-          "last_tested": null
+          "last_tested": "2026-12-29T08:22:19+00:00"
         }
       ],
-      "cases": []
+      "cases": [
+        {
+          "key": "bitcoin-core/32.1/server/default/debian",
+          "version": "32.1",
+          "role": "server",
+          "config": "default",
+          "variant": "debian",
+          "verdict": "not_ready",
+          "key_exchange": "",
+          "signature": "ECDSA secp256k1",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Test message signed with ECDSA secp256k1 (classical); not PQ ready.",
+          "certificate_key": "",
+          "certificate_signature": "",
+          "tls_library": "",
+          "tls_library_version": "n/a",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_measured",
+          "fips_verdict": "not_measured",
+          "test_certificate": false,
+          "url": "https://postquantumindex.org/bitcoin-core/32.1/#case-bitcoin-core-32.1-server-default-debian",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/bitcoin-core-32.1-server-default-debian.json"
+        },
+        {
+          "key": "bitcoin-core/31.3/server/default/debian",
+          "version": "31.3",
+          "role": "server",
+          "config": "default",
+          "variant": "debian",
+          "verdict": "not_ready",
+          "key_exchange": "",
+          "signature": "ECDSA secp256k1",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Test message signed with ECDSA secp256k1 (classical); not PQ ready.",
+          "certificate_key": "",
+          "certificate_signature": "",
+          "tls_library": "",
+          "tls_library_version": "n/a",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_measured",
+          "fips_verdict": "not_measured",
+          "test_certificate": false,
+          "url": "https://postquantumindex.org/bitcoin-core/31.3/#case-bitcoin-core-31.3-server-default-debian",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/bitcoin-core-31.3-server-default-debian.json"
+        }
+      ]
     },
     {
       "id": "ethereum-geth",
@@ -1431,8 +1476,8 @@
         "shares": {
           "ready": 0.0,
           "after_config": 0.0,
-          "not_ready": 0.0,
-          "unknown": 100.0
+          "not_ready": 100.0,
+          "unknown": 0.0
         },
         "weighted": false,
         "source": "none",
@@ -1444,23 +1489,46 @@
         {
           "version": "1.17",
           "lts": false,
-          "state": "unknown",
-          "headline": "Untested",
+          "state": "not_ready",
+          "headline": "Not PQ ready",
           "key_exchange": "",
-          "signature_verdict": "not_measured",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "alltools",
-              "state": "unknown",
-              "case_key": null,
-              "evidence_url": null
+              "state": "not_ready",
+              "case_key": "ethereum-geth/1.17/server/default/alltools",
+              "evidence_url": "https://postquantumindex.org/ethereum-geth/1.17/#case-ethereum-geth-1.17-server-default-alltools"
             }
           ],
           "url": "https://postquantumindex.org/ethereum-geth/1.17/",
-          "last_tested": null
+          "last_tested": "2026-12-29T08:22:19+00:00"
         }
       ],
-      "cases": []
+      "cases": [
+        {
+          "key": "ethereum-geth/1.17/server/default/alltools",
+          "version": "1.17",
+          "role": "server",
+          "config": "default",
+          "variant": "alltools",
+          "verdict": "not_ready",
+          "key_exchange": "",
+          "signature": "ECDSA secp256k1",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Test message signed with ECDSA secp256k1 (classical); not PQ ready.",
+          "certificate_key": "",
+          "certificate_signature": "",
+          "tls_library": "",
+          "tls_library_version": "n/a",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_measured",
+          "fips_verdict": "not_measured",
+          "test_certificate": false,
+          "url": "https://postquantumindex.org/ethereum-geth/1.17/#case-ethereum-geth-1.17-server-default-alltools",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/ethereum-geth-1.17-server-default-alltools.json"
+        }
+      ]
     },
     {
       "id": "solana",
@@ -1473,8 +1541,8 @@
         "shares": {
           "ready": 0.0,
           "after_config": 0.0,
-          "not_ready": 0.0,
-          "unknown": 100.0
+          "not_ready": 100.0,
+          "unknown": 0.0
         },
         "weighted": false,
         "source": "none",
@@ -1486,23 +1554,46 @@
         {
           "version": "1.18",
           "lts": false,
-          "state": "unknown",
-          "headline": "Untested",
+          "state": "not_ready",
+          "headline": "Not PQ ready",
           "key_exchange": "",
-          "signature_verdict": "not_measured",
+          "signature_verdict": "not_ready",
           "variants": [
             {
               "variant": "cli",
-              "state": "unknown",
-              "case_key": null,
-              "evidence_url": null
+              "state": "not_ready",
+              "case_key": "solana/1.18/server/default/cli",
+              "evidence_url": "https://postquantumindex.org/solana/1.18/#case-solana-1.18-server-default-cli"
             }
           ],
           "url": "https://postquantumindex.org/solana/1.18/",
-          "last_tested": null
+          "last_tested": "2026-12-29T08:22:19+00:00"
         }
       ],
-      "cases": []
+      "cases": [
+        {
+          "key": "solana/1.18/server/default/cli",
+          "version": "1.18",
+          "role": "server",
+          "config": "default",
+          "variant": "cli",
+          "verdict": "not_ready",
+          "key_exchange": "",
+          "signature": "Ed25519",
+          "signature_verdict": "not_ready",
+          "signature_detail": "Test message signed with Ed25519 (classical); not PQ ready.",
+          "certificate_key": "",
+          "certificate_signature": "",
+          "tls_library": "",
+          "tls_library_version": "n/a",
+          "evidence_level": "negotiated",
+          "cnsa2_verdict": "not_measured",
+          "fips_verdict": "not_measured",
+          "test_certificate": false,
+          "url": "https://postquantumindex.org/solana/1.18/#case-solana-1.18-server-default-cli",
+          "receipt_url": "https://postquantumindex.org/data/signed/results/solana-1.18-server-default-cli.json"
+        }
+      ]
     },
     {
       "id": "openssh",
