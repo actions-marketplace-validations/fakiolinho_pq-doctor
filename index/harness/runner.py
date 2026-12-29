@@ -364,11 +364,143 @@ def probe_profile_if_supported(
     return report
 
 
+def write_signature_file(out_dir: Path, signature: dict[str, Any]) -> None:
+    (out_dir / "signature.json").write_text(
+        json.dumps(signature, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+    )
+
+
+def measure_host_signature(
+    product: dict[str, Any],
+    case: dict[str, Any],
+    image_tag: str,
+    out_dir: Path,
+) -> dict[str, Any] | None:
+    if product["id"] == "wireguard":
+        return None
+    config_file: Path | None = None
+    if case.get("config") != "default":
+        config_file = lib.find_config_file(str(case.get("config_file", "")))
+    mldsa_src = lib.INDEX_DIR / "harness" / "tls" / "mldsa"
+    mldsa_dir = out_dir / "tls-mldsa"
+    mldsa_dir.mkdir(parents=True, exist_ok=True)
+    mldsa_dir.chmod(0o777)
+    shutil.copy2(mldsa_src / "leaf.crt", mldsa_dir / "tls.crt")
+    shutil.copy2(mldsa_src / "leaf.key", mldsa_dir / "tls.key")
+    (mldsa_dir / "tls.crt").chmod(0o644)
+    (mldsa_dir / "tls.key").chmod(0o600)
+    script = """
+set -eu
+if [ -n "${PQ_INDEX_CONFIG:-}" ] && [ -f "$PQ_INDEX_CONFIG" ]; then
+  sh "$PQ_INDEX_CONFIG"
+fi
+found=""
+for conf in $(grep -rl "ssl_certificate" /etc/nginx /etc/nginx.conf 2>/dev/null || true); do
+  cert=$(grep -oE 'ssl_certificate[[:space:]]+[^;]+' "$conf" | awk '{print $2}' | head -n 1 || true)
+  key=$(grep -oE 'ssl_certificate_key[[:space:]]+[^;]+' "$conf" | awk '{print $2}' | head -n 1 || true)
+  if [ -n "$cert" ] && [ -n "$key" ]; then
+    cp /harness/tls/tls.crt "$cert"
+    cp /harness/tls/tls.key "$key"
+    chmod 644 "$cert"
+    chmod 600 "$key"
+    found=1
+  fi
+done
+if [ -z "$found" ]; then
+  echo "no nginx ssl_certificate config found" >&2
+  exit 3
+fi
+if command -v start-services >/dev/null 2>&1; then
+  start-services >/dev/null 2>/harness/tls/signature-service.log || true
+fi
+pq-doctor probe https://127.0.0.1:443 --json --timeout 20 > /harness/tls/signature-report.json 2>>/harness/tls/signature-service.log || true
+"""
+    run_args = [
+        "run", "--rm", "--network", "none",
+        "-v", f"{mldsa_dir.resolve()}:/harness/tls",
+    ]
+    if config_file:
+        run_args += [
+            "-v", f"{config_file.resolve()}:/harness/config:ro",
+            "-e", "PQ_INDEX_CONFIG=/harness/config",
+        ]
+    run_args += [image_tag, "sh", "-c", script]
+    proc = docker(*run_args, timeout=TIMEOUT_SERVICE, check=False)
+    log_path = mldsa_dir / "signature-service.log"
+    log_text = proc.stderr
+    if log_path.exists():
+        log_text = log_path.read_text(encoding="utf-8", errors="replace")
+    report_path = mldsa_dir / "signature-report.json"
+    report: dict[str, Any] | None = None
+    if report_path.exists():
+        try:
+            loaded = json.loads(report_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                report = loaded
+        except json.JSONDecodeError:
+            report = None
+    if report is None:
+        return {
+            "signature_verdict": "unknown",
+            "signature_detail": "Could not test host ML-DSA-65 certificate: "
+            + lib.short_error(log_text or proc.stderr, 180),
+            "certificate_key": "ML-DSA-65",
+            "certificate_signature": "ML-DSA-65",
+        }
+    findings = [f for f in (report.get("findings") or []) if isinstance(f, dict)]
+    finding = next(
+        (f for f in findings if (f.get("evidence") or {}).get("cert")),
+        findings[0] if findings else {},
+    )
+    sig_info = lib.signature_measurement(finding, report, case, False)
+    cert_key = str(sig_info.get("certificate_key") or "")
+    serves_mldsa = lib.is_pq_signature_name(cert_key)
+    verdict = sig_info["signature_verdict"]
+    if serves_mldsa and verdict == "ready":
+        return {
+            "signature_verdict": "ready",
+            "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: yes.",
+            "certificate_key": cert_key or "ML-DSA-65",
+            "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+        }
+    if serves_mldsa and verdict == "partial":
+        return {
+            "signature_verdict": "partial",
+            "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: yes. " + sig_info["signature_detail"],
+            "certificate_key": cert_key or "ML-DSA-65",
+            "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+        }
+    if serves_mldsa:
+        return {
+            "signature_verdict": "not_ready",
+            "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. " + sig_info["signature_detail"],
+            "certificate_key": cert_key or "ML-DSA-65",
+            "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
+        }
+    if verdict == "unknown":
+        detail = lib.short_error(log_text, 180) if log_text else finding.get("detail", "")
+        return {
+            "signature_verdict": "unknown",
+            "signature_detail": "Could not test host ML-DSA-65 certificate: " + (detail or "no report detail"),
+            "certificate_key": "ML-DSA-65",
+            "certificate_signature": "ML-DSA-65",
+        }
+    detail = lib.short_error(log_text, 180) if log_text else ""
+    if detail == "no error output":
+        detail = str(finding.get("detail") or sig_info.get("signature_detail") or "no certificate evidence")
+    return {
+        "signature_verdict": "not_ready",
+        "signature_detail": "Host image nginx serves an ML-DSA-65 test certificate: no. " + detail,
+        "certificate_key": "ML-DSA-65",
+        "certificate_signature": "ML-DSA-65",
+    }
+
+
 def harness_host(
     product: dict[str, Any],
     case: dict[str, Any],
     binary: Path,
-    product_dir: Path | None = None,
+    out_dir: Path,
 ) -> tuple[dict[str, Any], str, str, dict[str, str], dict[str, Any] | None, dict[str, Any] | None]:
     fixtures_path = lib.INDEX_DIR / "harness" / "host" / "fixtures.yaml"
     fixtures = lib.load_yaml(fixtures_path) or {}
@@ -439,6 +571,9 @@ def harness_host(
                     fips_report = json.loads(fips_proc.stdout)
                 except json.JSONDecodeError:
                     fips_report = None
+        signature = measure_host_signature(product, case, image_tag, out_dir)
+        if signature is not None:
+            write_signature_file(out_dir, signature)
         return report, version_exact, digest, meta, cnsa2_report, fips_report
     finally:
         docker("rm", "-f", image_tag, check=False)
@@ -536,6 +671,9 @@ def harness_server_tls(
         shutil.copy2(mldsa_src / "leaf.key", mldsa_dir / "tls.key")
         (mldsa_dir / "tls.crt").chmod(0o644)
         (mldsa_dir / "tls.key").chmod(0o644)
+        if (mldsa_src / "server.p12").exists():
+            shutil.copy2(mldsa_src / "server.p12", mldsa_dir / "server.p12")
+            (mldsa_dir / "server.p12").chmod(0o644)
         signature: dict[str, Any] = {
             "signature_verdict": "not_ready",
             "signature_detail": "Serves an ML-DSA-65 test certificate: no.",
@@ -1170,7 +1308,7 @@ def main() -> int:
         if not binary.read_bytes()[:4] == b"\x7fELF" and harness not in ("os-runner",):
             log("warning: pq-doctor binary is not a Linux ELF for container harnesses")
         if harness == "host":
-            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_host(product, case, binary)
+            report, version_exact, digest, meta, cnsa2_report, fips_report = harness_host(product, case, binary, out_dir)
         elif harness == "server-tls":
             report, version_exact, digest, meta, cnsa2_report, fips_report = harness_server_tls(product, case, binary, out_dir)
         elif harness == "server-ssh":

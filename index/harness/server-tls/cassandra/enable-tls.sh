@@ -3,14 +3,18 @@
 # The official image has keytool but not openssl, so generate the test
 # keystore inside the container with the bundled JDK.
 set -eu
-keytool -genkeypair \
-  -alias server \
-  -keyalg RSA -keysize 2048 -validity 1 \
-  -dname "CN=localhost" \
-  -ext "SAN=dns:localhost,ip:127.0.0.1" \
-  -keystore /tmp/cassandra-server.p12 \
-  -storetype PKCS12 \
-  -storepass changeit -keypass changeit >/dev/null 2>&1
+if [ -f /harness/tls/server.p12 ]; then
+  cp /harness/tls/server.p12 /tmp/cassandra-server.p12
+else
+  keytool -genkeypair \
+    -alias server \
+    -keyalg RSA -keysize 2048 -validity 1 \
+    -dname "CN=localhost" \
+    -ext "SAN=dns:localhost,ip:127.0.0.1" \
+    -keystore /tmp/cassandra-server.p12 \
+    -storetype PKCS12 \
+    -storepass changeit -keypass changeit >/dev/null 2>&1
+fi
 awk '
 /^client_encryption_options:/ { inblock=1; print; next }
 inblock && /^[^ #]/ { inblock=0 }

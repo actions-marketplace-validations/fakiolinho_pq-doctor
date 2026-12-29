@@ -2777,6 +2777,15 @@ def render_summary(
         f'<strong>{case_counts.get("not_ready", 0)}</strong> not ready and <strong>{case_counts.get("unknown", 0)}</strong> could not be judged. '
         'Use the case counts when judging the installed base rather than the product headline.</div>'
     )
+    latest_sig = lib.latest_signature_counts(products, results)
+    latest_sig_parts = [
+        f'{latest_sig.get("ready", 0)} PQ ready',
+        f'{latest_sig.get("partial", 0)} partly ready',
+        f'{latest_sig.get("not_ready", 0)} not ready',
+        f'{latest_sig.get("not_measured", 0)} not measured',
+    ]
+    if latest_sig.get("unknown", 0):
+        latest_sig_parts.append(f'{latest_sig["unknown"]} could not be judged')
     sig_parts = [
         f'{signature_counts.get("ready", 0)} PQ ready',
         f'{signature_counts.get("partial", 0)} partly ready',
@@ -2786,11 +2795,11 @@ def render_summary(
     if signature_counts.get("unknown", 0):
         sig_parts.append(f'{signature_counts["unknown"]} could not be judged')
     parts.append(
-        '<div class="callout"><strong>Signatures:</strong> Across all '
-        f'{case_total} cases, {", ".join(sig_parts)}. '
-        'Signatures are measured separately from the key-exchange verdicts above; '
-        'server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, '
-        'and SSH rows use the offered host-key algorithms. '
+        '<div class="callout"><strong>Signatures:</strong> On the latest measured version of each of '
+        f'{len(products)} products: {", ".join(latest_sig_parts)}. '
+        f'Across all {case_total} cases: {", ".join(sig_parts)}. '
+        'Signatures are measured separately from the key-exchange verdicts above, and many measured products still present classical certificates. '
+        'Server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, host-image rows test nginx with an ML-DSA-65 certificate, and SSH rows use the offered host-key algorithms. '
         'Cases where the harness cannot present an ML-DSA certificate are marked not measured.</div>'
     )
     parts.append('<h2>Readiness by category</h2><div class="table-wrap"><table><thead><tr>'

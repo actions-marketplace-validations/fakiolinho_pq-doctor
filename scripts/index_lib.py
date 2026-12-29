@@ -427,6 +427,8 @@ def short_error(raw: str, limit: int = 180) -> str:
             lower,
         ):
             score += 4
+        if score and "caused by" in lower:
+            score += 1
         if score:
             candidates.append((score, candidate))
     if not candidates:
@@ -1035,6 +1037,18 @@ def signature_state_for_version(
 def latest_version(product: dict[str, Any]) -> str | None:
     versions = product_versions(product)
     return versions[-1] if versions else None
+
+
+def latest_signature_counts(
+    products: list[dict[str, Any]],
+    results: dict[str, dict[str, Any]],
+) -> dict[str, int]:
+    counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
+    for product in products:
+        version = latest_version(product)
+        state = signature_state_for_version(product, version, results) if version else "not_measured"
+        counts[state] = counts.get(state, 0) + 1
+    return counts
 
 
 def artifact_label(product: dict[str, Any], version: str, version_exact: str = "") -> str:
