@@ -367,6 +367,42 @@ def wait_for_probe(
     raise RuntimeError(f"service did not become probeable within {timeout}s: {last_output[-2000:]}")
 
 
+def wait_for_mldsa_signature_probe(
+    binary: Path,
+    network: str,
+    target: str,
+    container: str,
+    timeout: int = 20,
+) -> tuple[dict[str, Any], str]:
+    """Probe until the ML-DSA certificate is served, or logs show a load failure."""
+    deadline = time.time() + timeout
+    last_report: dict[str, Any] | None = None
+    last_logs = ""
+    while time.time() < deadline:
+        state = docker("inspect", "-f", "{{.State.Running}}", container, check=False, timeout=30)
+        if state.returncode == 0 and state.stdout.strip() == "false":
+            logs = docker("logs", container, check=False, timeout=30)
+            last_logs = (logs.stdout + "\n" + logs.stderr).strip()
+            raise RuntimeError(f"service container exited: {last_logs[-1500:]}")
+        report, _ = probe_in_container(binary, network, target)
+        logs = docker("logs", container, check=False, timeout=30)
+        last_logs = (logs.stdout + "\n" + logs.stderr).strip()
+        if report is not None:
+            last_report = report
+            findings = [f for f in (report.get("findings") or []) if isinstance(f, dict)]
+            if findings:
+                info = lib.signature_measurement(findings[0], report, {"harness": "server-tls"}, False)
+                if lib.is_pq_signature_name(str(info.get("certificate_key") or "")):
+                    return report, last_logs
+        if lib.signature_product_load_failure(last_logs):
+            if report is not None:
+                return report, last_logs
+        time.sleep(2)
+    if last_report is not None:
+        return last_report, last_logs
+    raise RuntimeError(f"no ML-DSA signature probe response within {timeout}s: {last_logs[-1500:]}")
+
+
 _PROFILE_SUPPORT: dict[tuple[str, str], bool] = {}
 
 
@@ -760,14 +796,12 @@ def harness_server_tls(
             args2 += ["--entrypoint", "sh", image, "/harness/product/enable-tls.sh"]
             docker(*args2)
             try:
-                sig_report, _ = wait_for_probe(binary, network, target, timeout=TIMEOUT_SERVICE, container=name)
+                sig_report, sig_log_text = wait_for_mldsa_signature_probe(binary, network, target, name)
                 sig_finding = lib.select_finding(sig_report, case)
                 sig_info = lib.signature_measurement(sig_finding, sig_report, case, False)
                 cert_key = str(sig_info.get("certificate_key") or "")
                 serves_mldsa = lib.is_pq_signature_name(cert_key)
                 verdict = sig_info["signature_verdict"]
-                sig_logs = docker("logs", name, check=False, timeout=30)
-                sig_log_text = (sig_logs.stdout + "\n" + sig_logs.stderr).strip()
                 if not serves_mldsa and lib.signature_product_load_failure(sig_log_text):
                     signature = {
                         "signature_verdict": "not_ready",

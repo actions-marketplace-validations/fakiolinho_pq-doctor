@@ -74,7 +74,6 @@ The enumeration mode is covered by local TLS test cases in the repository:
 - The Post-Quantum Index harness does not use `--enumerate-groups`; this self-check uses that opt-in mode.
 - The tool version is the tagged release 0.64.0, verified on 2026-12-29 on a fresh Ubuntu 24.04 VM; the answers file SHA-256 is `c693fd07fba5627278486c63d28a98a14eb47b4ca157c8bc251678ddc9338a6f`.
 - The dataset is v2.0.0 with sixteen scored endpoints; the paper's primary experiment used twelve v1 endpoints.
-- Endpoint history is still one day deep; no trend claims are made.
 
 ## Evidence
 
