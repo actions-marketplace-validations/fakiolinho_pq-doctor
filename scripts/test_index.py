@@ -102,7 +102,7 @@ class IndexTests(unittest.TestCase):
             tested_at="2027-01-04T05:00:00Z",
             run_url="https://example.invalid/run",
             raw_report="index/results/raw/2027-01-04/demo.json",
-            pq_doctor_version="0.63.0",
+            pq_doctor_version="0.64.0",
         )
         classical = lib.build_result(
             p,
