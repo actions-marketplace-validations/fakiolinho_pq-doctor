@@ -380,7 +380,7 @@ def short_error(raw: str, limit: int = 180) -> str:
     text = text.replace("https://subject:8443/cdn-cgi/trace", "the test endpoint")
     text = text.replace("subject:8443", "the test endpoint")
     text = text.replace("/cdn-cgi/trace", "")
-    messages: list[str] = []
+    candidates: list[tuple[int, str]] = []
     for line in text.splitlines():
         candidate = line.strip()
         if not candidate:
@@ -413,19 +413,45 @@ def short_error(raw: str, limit: int = 180) -> str:
                 if not parts:
                     continue
                 candidate = ": ".join(dict.fromkeys(parts))
-        messages.append(candidate)
-    cleaned = " ".join(" ".join(messages).split())
+        lower = candidate.lower()
+        is_noise = any(tag in lower for tag in ("[warning]", "[warn]", "[info]", "[note]", " info ", " warn ", " debug "))
+        if is_noise and not any(tok in lower for tok in ("fatal", "error", "exception")):
+            continue
+        score = 0
+        if any(tok in lower for tok in ("fatal", "exception", "error", "emerg")):
+            score += 3
+        if any(tok in lower for tok in ("failed", "cannot", "unable", "unsupported", "not supported", "invalid value", "refused")):
+            score += 1
+        if score:
+            candidates.append((score, candidate))
+    if not candidates:
+        return "no error output"
+    best_score = max(score for score, _ in candidates)
+    cleaned = " ".join(next(c for score, c in candidates if score == best_score).split())
     lower = cleaned.lower()
-    positions = [
-        lower.find(token)
-        for token in ("error: ", "failed to ", "failed with ", "emerg", "not supported", "unable to ", "cannot ", "refused")
-        if lower.find(token) >= 0
-    ]
-    if positions:
-        cleaned = cleaned[min(positions) :]
+    for token in (
+        "failed to ", "cannot ", "unable to ", "not supported", "unsupported",
+        "invalid value", "error: ", "failed with ", "failed", "refused",
+    ):
+        index = lower.find(token)
+        if index >= 0:
+            cleaned = cleaned[index:]
+            break
     cleaned = re.split(r'["{}]', cleaned)[0]
     return cleaned[:limit].strip(" .:;-, ") or "no error output"
 
+
+def extract_probe_detail(text: str, limit: int = 180) -> str:
+    """Pull the last pq-doctor finding detail out of a timeout message."""
+    match = re.search(r'"detail"\s*:\s*"((?:\\.|[^"\\])*)"', text or "")
+    if not match:
+        return ""
+    try:
+        detail = json.loads('"' + match.group(1) + '"')
+    except (json.JSONDecodeError, ValueError):
+        detail = match.group(1)
+    detail = ANSI_ESCAPE_RE.sub("", str(detail))
+    return " ".join(detail.split())[:limit].strip(" .:;-, ")
 
 def classify_client_failure(raw: str) -> tuple[str, str]:
     """Classify a client failure as a TLS-alert not-ready or an untestable error."""

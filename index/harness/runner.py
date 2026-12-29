@@ -300,6 +300,19 @@ def probe_in_container(
     return None, (proc.stdout + "\n" + proc.stderr).strip()
 
 
+def report_has_pq_contradiction(report: dict[str, Any]) -> bool:
+    for finding in report.get("findings") or []:
+        if not isinstance(finding, dict):
+            continue
+        evidence = finding.get("evidence") or {}
+        if not isinstance(evidence, dict):
+            continue
+        kex = str(evidence.get("key_exchange") or "").upper()
+        if ("MLKEM" in kex or "ML-KEM" in kex) and not evidence.get("pq_key_exchange"):
+            return True
+    return False
+
+
 def wait_for_probe(
     binary: Path,
     network: str,
@@ -319,7 +332,7 @@ def wait_for_probe(
         last_output = output
         if report is not None and report.get("findings"):
             statuses = [str(f.get("status", "unknown")) for f in report["findings"]]
-            if any(status != "unknown" for status in statuses):
+            if any(status != "unknown" for status in statuses) and not report_has_pq_contradiction(report):
                 return report, output
         time.sleep(2)
     raise RuntimeError(f"service did not become probeable within {timeout}s: {last_output[-2000:]}")
@@ -573,17 +586,35 @@ def harness_server_tls(
                         "certificate_key": cert_key or "ML-DSA-65",
                         "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
                     }
-                else:
+                elif verdict == "unknown":
                     signature = {
                         "signature_verdict": "unknown",
                         "signature_detail": "Serves an ML-DSA-65 test certificate: could not judge. " + sig_info["signature_detail"],
                         "certificate_key": cert_key or "ML-DSA-65",
                         "certificate_signature": sig_info["certificate_signature"] or "ML-DSA-65",
                     }
+                else:
+                    detail = sig_info["signature_detail"]
+                    if not (cert_key or sig_info.get("certificate_signature")):
+                        detail = "The service did not present a TLS certificate with the ML-DSA test certificate configured."
+                    signature = {
+                        "signature_verdict": "not_ready",
+                        "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,
+                        "certificate_key": "ML-DSA-65",
+                        "certificate_signature": "ML-DSA-65",
+                    }
             except Exception as exc:  # noqa: BLE001
                 logs2 = docker("logs", name, check=False, timeout=30)
-                log_text = (logs2.stdout + " " + logs2.stderr).strip()
-                detail = lib.short_error(log_text or str(exc), 180)
+                log_text = (logs2.stdout + "\n" + logs2.stderr).strip()
+                (out_dir / "signature-service.log").write_text(log_text + "\n", encoding="utf-8")
+                log_detail = lib.short_error(log_text, 180) if log_text else "no error output"
+                probe_detail = lib.extract_probe_detail(str(exc))
+                if log_detail != "no error output":
+                    detail = log_detail
+                elif probe_detail:
+                    detail = probe_detail
+                else:
+                    detail = "server did not complete a TLS handshake with the ML-DSA test certificate."
                 signature = {
                     "signature_verdict": "not_ready",
                     "signature_detail": "Serves an ML-DSA-65 test certificate: no. " + detail,

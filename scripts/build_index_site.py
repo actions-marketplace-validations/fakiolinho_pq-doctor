@@ -2786,12 +2786,12 @@ def render_summary(
     if signature_counts.get("unknown", 0):
         sig_parts.append(f'{signature_counts["unknown"]} could not be judged')
     parts.append(
-        '<div class="callout"><strong>Signatures:</strong> Across the same '
-        f'{case_total} measured cases, {", ".join(sig_parts)}. '
+        '<div class="callout"><strong>Signatures:</strong> Across all '
+        f'{case_total} cases, {", ".join(sig_parts)}. '
         'Signatures are measured separately from the key-exchange verdicts above; '
         'server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, '
         'and SSH rows use the offered host-key algorithms. '
-        'Host-image rows whose harness test certificate is RSA are marked not measured.</div>'
+        'Cases where the harness cannot present an ML-DSA certificate are marked not measured.</div>'
     )
     parts.append('<h2>Readiness by category</h2><div class="table-wrap"><table><thead><tr>'
                  '<th>Category</th><th>PQ ready by default</th><th>PQ ready after configuration</th><th>Not PQ ready</th></tr></thead><tbody>')

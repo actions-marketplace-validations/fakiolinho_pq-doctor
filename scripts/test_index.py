@@ -248,8 +248,13 @@ class IndexTests(unittest.TestCase):
         detail = lib.short_error(
             'Error: Cannot read certificate file {"attr":{"error":"digital envelope routines::decode error"}}'
         )
-        self.assertTrue(detail.startswith("Error: Cannot read certificate file"))
+        self.assertEqual(detail, "Cannot read certificate file")
         self.assertNotIn("{", detail)
+        self.assertEqual(lib.short_error("[Warning] Failed to validate certificate"), "no error output")
+        self.assertEqual(
+            lib.extract_probe_detail('service did not become probeable: {"detail": "TLS handshake failed: handshake_failure"}'),
+            "TLS handshake failed: handshake_failure",
+        )
 
     def test_headlines_and_first_ready_versions(self):
         p = product(
