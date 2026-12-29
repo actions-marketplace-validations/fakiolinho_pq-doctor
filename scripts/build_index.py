@@ -529,6 +529,25 @@ def make_summary_page(
     lines.append(
         f"| **Total** | **{totals['ready_default']}** | **{totals['ready_config']}** | **{totals['not_ready']}** | **{totals['untested']}** |"
     )
+    signature_counts = {"ready": 0, "partial": 0, "not_ready": 0, "not_measured": 0, "unknown": 0}
+    for result in results.values():
+        verdict = str(result.get("signature_verdict") or "not_measured")
+        signature_counts[verdict] = signature_counts.get(verdict, 0) + 1
+    case_total = sum(signature_counts.values())
+    sig_parts = [
+        f"{signature_counts.get('ready', 0)} PQ ready",
+        f"{signature_counts.get('partial', 0)} partly ready",
+        f"{signature_counts.get('not_ready', 0)} not ready",
+        f"{signature_counts.get('not_measured', 0)} not measured",
+    ]
+    if signature_counts.get("unknown", 0):
+        sig_parts.append(f"{signature_counts['unknown']} could not be judged")
+    lines.extend([
+        "",
+        "## Signatures",
+        "",
+        f"Across all {case_total} cases, {', '.join(sig_parts)}. Signatures are measured separately from the key-exchange verdicts above; server TLS rows use an ML-DSA-65 test certificate, client TLS rows use an ML-DSA-65 test server, and SSH rows use the offered host-key algorithms. Cases where the harness cannot present an ML-DSA certificate are marked not measured.",
+    ])
     not_ready = []
     for product in products:
         info = lib.product_status_summary(product, results)
