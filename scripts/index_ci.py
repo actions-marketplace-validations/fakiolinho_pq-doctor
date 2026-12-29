@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 import urllib.request
@@ -93,43 +94,118 @@ def _raw_strings(value: Any) -> list[str]:
     return []
 
 
+def _signature_evidence(raw: dict[str, Any]) -> dict[str, Any]:
+    if isinstance(raw.get("signature_evidence"), dict):
+        return raw["signature_evidence"]
+    for finding in raw.get("findings") or []:
+        if isinstance(finding, dict) and isinstance(finding.get("signature_evidence"), dict):
+            return finding["signature_evidence"]
+    return {}
+
+
 def validate_signature_evidence(results_path: Path = lib.LATEST_PATH) -> None:
     data = lib.load_results(results_path)
     errors: list[str] = []
     for row in data.get("results", []):
-        if row.get("signature_verdict") != "not_ready":
-            continue
         key = str(row.get("key") or "")
+        role = str(row.get("role") or "")
+        verdict = str(row.get("signature_verdict") or "")
         detail = str(row.get("signature_detail") or "").strip()
+        raw_rel = row.get("raw_report")
+        raw_path = ROOT / str(raw_rel) if raw_rel else None
+        raw: dict[str, Any] | None = None
+        if raw_path and raw_path.exists():
+            try:
+                loaded = json.loads(raw_path.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    raw = loaded
+            except (json.JSONDecodeError, OSError):
+                errors.append(f"{key}: raw report is not readable JSON")
+        evidence = _signature_evidence(raw or {})
+        algorithms = row.get("signature_algorithms")
+        mldsa_algorithms = row.get("mldsa_signature_algorithms")
+        if role == "client":
+            if not isinstance(algorithms, list):
+                errors.append(f"{key}: client row has no signature_algorithms list")
+                algorithms_list: list[str] = []
+            else:
+                algorithms_list = [str(item) for item in algorithms if str(item)]
+            if not isinstance(mldsa_algorithms, list):
+                errors.append(f"{key}: client row has no mldsa_signature_algorithms list")
+                mldsa_list: list[str] = []
+            else:
+                mldsa_list = [str(item) for item in mldsa_algorithms if str(item)]
+            expected_mldsa = lib.mldsa_signature_algorithms(algorithms_list)
+            if mldsa_list != expected_mldsa:
+                errors.append(f"{key}: mldsa_signature_algorithms does not match the ClientHello list")
+            if not algorithms_list and verdict != "not_ready":
+                errors.append(f"{key}: client row has no captured signature_algorithms list")
+            if algorithms_list:
+                evidence_list = evidence.get("signature_algorithms") if isinstance(evidence.get("signature_algorithms"), list) else []
+                if [str(item) for item in evidence_list] != algorithms_list:
+                    errors.append(f"{key}: signature_algorithms does not match the raw report evidence")
+        if verdict != "not_ready":
+            continue
         if not detail:
             errors.append(f"{key}: not_ready signature row has an empty detail")
             continue
-        raw_rel = row.get("raw_report")
-        raw_path = ROOT / str(raw_rel) if raw_rel else None
-        if not raw_path or not raw_path.exists():
+        if not raw_path or not raw_path.exists() or raw is None:
             errors.append(f"{key}: not_ready signature row has no raw report")
-            continue
-        try:
-            raw = json.loads(raw_path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            errors.append(f"{key}: raw report is not readable JSON")
             continue
         raw_text = raw_path.read_text(encoding="utf-8")
         if detail not in _raw_strings(raw) and detail not in raw_text:
             errors.append(f"{key}: signature detail not found in raw report")
         if "ML-DSA-65 test certificate handshake failed" in detail:
             errors.append(f"{key}: not_ready usage uses a generic default string")
-        role = str(row.get("role") or "")
         if role == "client":
             if "load an ML-DSA key" in detail.lower():
                 errors.append(f"{key}: client signature detail uses server load wording")
-            if not detail.startswith("Cannot verify an ML-DSA certificate:"):
-                errors.append(f"{key}: client not_ready detail does not use certificate verification wording")
-            if "default build does not include ML-DSA" in detail:
-                if "ca load failed" not in raw_text.lower() or "no --enable-mldsa" not in raw_text:
-                    errors.append(f"{key}: default-build client refusal is not backed by the captured CA load failure and build flags")
+            client_output = (
+                str(evidence.get("client_stdout") or "")
+                + "\n"
+                + str(evidence.get("client_stderr") or "")
+            )
+            server_log = str(evidence.get("server_log") or "")
+            if detail.startswith("Client hello offers no ML-DSA signature algorithm") or detail.startswith(
+                "Client hello does not offer ML-DSA-65"
+            ):
+                if not isinstance(algorithms, list):
+                    errors.append(f"{key}: ClientHello refusal has no captured signature_algorithms list")
+                elif not algorithms_list:
+                    if "ClientHello," not in server_log or "extension_type=signature_algorithms(13)" in server_log:
+                        errors.append(f"{key}: empty ClientHello list has no captured ClientHello without the extension")
+                elif "ML-DSA-65" in algorithms_list:
+                    errors.append(f"{key}: ClientHello refusal lists ML-DSA-65 as offered")
+                if detail.startswith("Client hello offers no ML-DSA signature algorithm") and mldsa_list:
+                    errors.append(f"{key}: ClientHello refusal lists an ML-DSA algorithm")
+                match = re.search(r"; server: (.+)$", detail)
+                quoted = match.group(1).strip() if match else ""
+                captured_error = str(evidence.get("server_error") or "")
+                if not quoted:
+                    errors.append(f"{key}: ClientHello refusal does not quote the server error")
+                elif quoted != captured_error:
+                    errors.append(f"{key}: quoted server error {quoted!r} does not exactly match captured evidence {captured_error!r}")
+                elif quoted not in server_log:
+                    errors.append(f"{key}: quoted server error {quoted!r} is not present in the captured server log")
+            elif detail.startswith("Cannot verify an ML-DSA certificate:"):
+                if "default build does not include ML-DSA" in detail:
+                    if "ca load failed" not in client_output.lower():
+                        errors.append(f"{key}: default-build client refusal is not backed by the captured CA load failure")
+                    build_flags = str(evidence.get("build_flags") or row.get("build_flags") or "")
+                    if "no --enable-mldsa" not in build_flags:
+                        errors.append(f"{key}: default-build client refusal is not backed by the captured build flags")
+                else:
+                    alert = detail.removeprefix("Cannot verify an ML-DSA certificate:").strip().rstrip(".").lower()
+                    captured_compact = re.sub(r"[\s_]+", "", (client_output + "\n" + server_log).lower())
+                    alert_compact = re.sub(r"[\s_]+", "", alert)
+                    if not alert or alert_compact not in captured_compact:
+                        errors.append(f"{key}: client alert {alert!r} is not present in captured client output or server log")
+            else:
+                errors.append(f"{key}: client not_ready detail does not use captured refusal evidence")
     if errors:
         raise SystemExit("signature evidence validation failed:\n  - " + "\n  - ".join(errors))
+
+
 
 
 def parse_products_arg(value: str | None) -> list[str] | None:
