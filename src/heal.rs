@@ -1476,6 +1476,19 @@ fn outbound_remedy(f: &Finding, os: &Os, runtime: &str) -> Remedy {
             step("Node.js 24.x bundles OpenSSL 3.5 too. Distro packages built with `--shared-openssl` follow the system library instead."),
             code("Check which OpenSSL Node uses:", "node -p process.versions.openssl"),
         ],
+        "npm" | "yarn" | "pnpm" => vec![
+            node_lts_step(),
+            step("npm, Yarn and pnpm run on Node.js, so the Node.js runtime on PATH decides their TLS groups. Upgrade Node.js and the package manager together."),
+            code("Check which Node and OpenSSL the package manager uses:", "node -p process.version + ' ' + process.versions.openssl"),
+        ],
+        "bun" => vec![
+            step("Bun ships its own BoringSSL TLS stack. Upgrade Bun with the method you installed it with (`bun upgrade`, `brew upgrade bun`, or your version manager)."),
+            code("Check which Bun version is on PATH:", "bun --version"),
+        ],
+        "deno" => vec![
+            step("Deno ships its own Rust TLS stack. Upgrade Deno with `deno upgrade` or `brew upgrade deno`."),
+            code("Check which Deno version is on PATH:", "deno --version"),
+        ],
         "python" => {
             // Python's `ssl` uses the OpenSSL it was built against.
             let mut steps = vec![python_install_step(os)];
@@ -1542,6 +1555,11 @@ fn runtime_name(r: &str) -> &str {
         "httpie" => "HTTPie",
         "brew" => "Homebrew",
         "wget" => "wget",
+        "npm" => "npm",
+        "yarn" => "Yarn",
+        "pnpm" => "pnpm",
+        "bun" => "Bun",
+        "deno" => "Deno",
         other => other,
     }
 }

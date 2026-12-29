@@ -6,6 +6,8 @@ All notable changes to pq-doctor are listed here. The format follows [Keep a Cha
 
 ### Added
 
+- **JavaScript stack coverage in `pq-doctor scan`.** Adds outbound rows for `npm`, `Yarn` and `pnpm` (using the Node.js TLS runtime they run on), plus `Bun` (BoringSSL) and `Deno` (Rust TLS), with `--online` handshake testing, heal plans and docs.
+
 ### Fixed
 
 ## 0.64.0 - 2026-12-29
