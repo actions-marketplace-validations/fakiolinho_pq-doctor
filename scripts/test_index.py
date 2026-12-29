@@ -282,7 +282,16 @@ class IndexTests(unittest.TestCase):
             detail = str(row.get("signature_detail") or "")
             self.assertNotIn("load an ML-DSA key", detail, row.get("key"))
             if row.get("signature_verdict") == "not_ready":
-                self.assertTrue(detail.startswith("Cannot verify an ML-DSA certificate:"), row.get("key"))
+                self.assertTrue(
+                    detail.startswith(
+                        (
+                            "Cannot verify an ML-DSA certificate:",
+                            "Client hello offers no ML-DSA signature algorithm",
+                            "Client hello does not offer ML-DSA-65",
+                        )
+                    ),
+                    row.get("key"),
+                )
 
     def test_signature_not_ready_requires_captured_evidence(self):
         p = product([case()])
@@ -324,6 +333,95 @@ class IndexTests(unittest.TestCase):
         )
         self.assertEqual(client["signature_verdict"], "unknown")
         self.assertNotIn("load an ML-DSA key", client["signature_detail"])
+
+    def test_client_hello_signature_algorithm_parsing_and_validation_gap(self):
+        trace_13 = (ROOT / "index/results/evidence/bun-mldsa-trace/mldsa-bun-1.3.14/server.log").read_text()
+        trace_14 = (ROOT / "index/results/evidence/bun-mldsa-trace/mldsa-bun-1.4.5/server.log").read_text()
+        self.assertEqual(len(lib.parse_client_hello_signature_algorithms(trace_13)), 9)
+        algorithms = lib.parse_client_hello_signature_algorithms(trace_14)
+        self.assertEqual(len(algorithms), 11)
+        self.assertNotIn("ML-DSA-65", algorithms)
+        self.assertEqual(lib.mldsa_signature_algorithms(algorithms), [])
+        self.assertEqual(lib.extract_server_signature_failure(trace_14), "no suitable signature algorithm")
+        self.assertEqual(lib.extract_server_signature_failure("peer is incompatible: NoSignatureSchemesInCommon"), "")
+        exact_detail = "Client hello offers no ML-DSA signature algorithm; server: no suitable signature algorithm"
+
+        def write_case(tmp: Path, detail: str, server_error: str = "no suitable signature algorithm") -> Path:
+            raw_path = tmp / "bun-1.3.json"
+            raw = {
+                "findings": [{
+                    "id": "tls:subject-8443",
+                    "check": "outbound-tls",
+                    "signature_verdict": "not_ready",
+                    "signature_detail": detail,
+                    "signature_evidence": {
+                        "client_stderr": "ConnectionRefused",
+                        "server_log": "282D08B3FFFF0000:error:0A000076:SSL routines:tls_choose_sigalg:no suitable signature algorithm:ssl/t1_lib.c:4636:",
+                        "signature_algorithms": algorithms,
+                        "mldsa_signature_algorithms": [],
+                        "server_error": server_error,
+                    },
+                }],
+                "signature_test": {
+                    "signature_verdict": "not_ready",
+                    "signature_detail": detail,
+                    "signature_algorithms": algorithms,
+                    "mldsa_signature_algorithms": [],
+                },
+            }
+            raw_path.write_text(json.dumps(raw))
+            results_path = tmp / "latest.json"
+            results_path.write_text(json.dumps({
+                "schema_version": "1",
+                "generated_at": "2026-12-30T00:00:00Z",
+                "pq_doctor_version": "0.64.0",
+                "results": [{
+                    "key": "bun/1.3/client/default/debian",
+                    "role": "client",
+                    "signature_verdict": "not_ready",
+                    "signature_detail": detail,
+                    "signature_algorithms": algorithms,
+                    "mldsa_signature_algorithms": [],
+                    "raw_report": str(raw_path),
+                    "build_flags": "",
+                }],
+            }))
+            return results_path
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            index_ci.validate_signature_evidence(write_case(tmp_path, exact_detail))
+            with self.assertRaises(SystemExit) as exc:
+                index_ci.validate_signature_evidence(write_case(
+                    tmp_path,
+                    "Client hello offers no ML-DSA signature algorithm; server: peer is incompatible: NoSignatureSchemesInCommon",
+                ))
+            self.assertIn("does not exactly match captured evidence", str(exc.exception))
+            with self.assertRaises(SystemExit) as exc:
+                index_ci.validate_signature_evidence(write_case(
+                    tmp_path,
+                    "Client hello offers no ML-DSA signature algorithm; server: signature algorithm",
+                ))
+            self.assertIn("does not exactly match captured evidence", str(exc.exception))
+
+    def test_client_rows_record_hello_signature_algorithms(self):
+        for row in lib.load_results()["results"]:
+            if row.get("role") != "client":
+                continue
+            key = row.get("key")
+            self.assertIsInstance(row.get("signature_algorithms"), list, key)
+            self.assertIsInstance(row.get("mldsa_signature_algorithms"), list, key)
+            algorithms = row.get("signature_algorithms") or []
+            mldsa = row.get("mldsa_signature_algorithms") or []
+            self.assertEqual(mldsa, lib.mldsa_signature_algorithms(algorithms), key)
+            if row.get("signature_verdict") == "ready":
+                self.assertIn("ML-DSA-65", algorithms, key)
+            if not algorithms:
+                detail = str(row.get("signature_detail") or "")
+                self.assertTrue(
+                    "default build does not include ML-DSA" in detail
+                    or detail.startswith("Client hello offers no ML-DSA signature algorithm"),
+                    key,
+                )
 
     def test_no_mldsa_certificate_with_classical_handshake_signature(self):
         results = lib.load_results()["results"]
@@ -676,9 +774,14 @@ class IndexTests(unittest.TestCase):
         latest = json.loads((lib.INDEX_DIR / "endpoints" / "latest.json").read_text())
         for row in latest["results"]:
             self.assertTrue(str(row.get("kind") or "").strip(), row.get("id"))
+        rows = {str(row.get("id")): row for row in latest["results"]}
+        self.assertEqual(rows["infura"]["verdict"], "not_ready")
+        for row in latest["results"]:
+            self.assertNotEqual(row.get("verdict"), "varies_by_edge", row.get("id"))
         rendered = build_index_site.render_endpoints_page([], "https://postquantumindex.org/")
         self.assertIn("<th>Kind</th>", rendered)
-        self.assertIn("Varies by edge", rendered)
+        self.assertIn("Infura region check", rendered)
+        self.assertIn("requires at least two completed handshakes negotiating different groups", rendered)
         with tempfile.TemporaryDirectory() as tmp:
             index_dir = Path(tmp)
             (index_dir / "endpoints").mkdir()
