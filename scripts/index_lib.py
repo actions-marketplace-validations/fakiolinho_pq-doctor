@@ -523,6 +523,56 @@ def classify_client_failure(raw: str) -> tuple[str, str]:
     return "unknown", f"Could not test: {short}."
 
 
+SIGNATURE_ALGORITHM_LINE_RE = re.compile(r"^\s+([A-Za-z0-9_-]+) \(0x[0-9A-Fa-f]+\)\s*$")
+
+
+def normalize_signature_algorithm(name: str) -> str:
+    """Normalize OpenSSL trace names for ML-DSA while preserving other names."""
+    value = str(name or "").strip()
+    lowered = value.lower().replace("_", "-")
+    mapping = {
+        "mldsa44": "ML-DSA-44",
+        "mldsa65": "ML-DSA-65",
+        "mldsa87": "ML-DSA-87",
+        "ml-dsa-44": "ML-DSA-44",
+        "ml-dsa-65": "ML-DSA-65",
+        "ml-dsa-87": "ML-DSA-87",
+    }
+    return mapping.get(lowered, value)
+
+
+def parse_client_hello_signature_algorithms(log_text: str) -> list[str]:
+    """Read the signature_algorithms list from an OpenSSL -trace ClientHello."""
+    lines = str(log_text or "").splitlines()
+    for index, line in enumerate(lines):
+        if "extension_type=signature_algorithms(13)" not in line:
+            continue
+        algorithms: list[str] = []
+        for candidate in lines[index + 1 :]:
+            match = SIGNATURE_ALGORITHM_LINE_RE.match(candidate)
+            if not match:
+                break
+            algorithm = normalize_signature_algorithm(match.group(1))
+            if algorithm and algorithm not in algorithms:
+                algorithms.append(algorithm)
+        if algorithms:
+            return algorithms
+    return []
+
+
+def mldsa_signature_algorithms(algorithms: list[str]) -> list[str]:
+    wanted = {"ML-DSA-44", "ML-DSA-65", "ML-DSA-87"}
+    return [item for item in algorithms if item in wanted]
+
+
+def extract_server_signature_failure(log_text: str) -> str:
+    """Return an exact captured OpenSSL signature selection error phrase."""
+    for line in str(log_text or "").splitlines():
+        if "no suitable signature algorithm" in line:
+            return "no suitable signature algorithm"
+    return ""
+
+
 def signature_product_load_failure(detail: str) -> bool:
     """True when the product itself could not parse or load an ML-DSA key/certificate."""
     lower = str(detail or "").lower()
@@ -643,6 +693,12 @@ def signature_measurement(
             ),
             "certificate_signature": str(
                 finding.get("certificate_signature") or evidence.get("certificate_signature") or ""
+            ),
+            "signature_algorithms": list(
+                finding.get("signature_algorithms") or evidence.get("signature_algorithms") or []
+            ),
+            "mldsa_signature_algorithms": list(
+                finding.get("mldsa_signature_algorithms") or evidence.get("mldsa_signature_algorithms") or []
             ),
             "ssh_host_keys": [],
         }
@@ -843,6 +899,8 @@ def build_result(
         "signature": "",
         "signature_default": "",
         "signature_mldsa": "",
+        "signature_algorithms": [],
+        "mldsa_signature_algorithms": [],
         "signature_verdict": "not_measured",
         "signature_detail": "",
         "certificate_key": "",
@@ -915,6 +973,8 @@ def build_result(
             "signature_mldsa": mldsa_signature if is_ml_dsa_cert_run else "",
             "signature_verdict": signature_info["signature_verdict"],
             "signature_detail": signature_info["signature_detail"],
+            "signature_algorithms": list(signature_info.get("signature_algorithms") or []),
+            "mldsa_signature_algorithms": list(signature_info.get("mldsa_signature_algorithms") or []),
             "certificate_key": signature_info["certificate_key"],
             "certificate_signature": signature_info["certificate_signature"],
             "ssh_host_keys": signature_info["ssh_host_keys"],
@@ -934,7 +994,10 @@ def build_result(
     if result["signature_verdict"] == "not_ready":
         signature_detail = str(result["signature_detail"] or "").strip()
         generic_handshake = "ML-DSA-65 test certificate handshake failed" in signature_detail
-        captured_tokens = ("alert", "handshake_failure", "handshake failure", "ssl routines", "error:")
+        captured_tokens = (
+            "alert", "handshake_failure", "handshake failure", "ssl routines", "error:",
+            "no suitable signature algorithm", "client hello offers no ml-dsa", "client hello does not offer ml-dsa-65",
+        )
         client_wrong_phrase = str(case.get("role") or "") == "client" and "load an ML-DSA key" in signature_detail.lower()
         if not signature_detail or (generic_handshake and not any(t in signature_detail.lower() for t in captured_tokens)) or client_wrong_phrase:
             result["signature_verdict"] = "unknown"
@@ -1561,6 +1624,8 @@ def build_data_v1(
                     "signature": result.get("signature") or "",
                     "signature_verdict": result.get("signature_verdict") or "not_measured",
                     "signature_detail": result.get("signature_detail") or "",
+                    "signature_algorithms": list(result.get("signature_algorithms") or []),
+                    "mldsa_signature_algorithms": list(result.get("mldsa_signature_algorithms") or []),
                     "certificate_key": result.get("certificate_key") or "",
                     "certificate_signature": result.get("certificate_signature") or "",
                     "tls_library": result.get("tls_library") or "",

@@ -1122,90 +1122,78 @@ def harness_client_tls(
         shutil.copy2(mldsa_src / "leaf.key", mldsa_dir / "leaf.key")
         for name in ("tls.crt", "leaf.crt", "leaf.key"):
             (mldsa_dir / name).chmod(0o644)
+        www_dir = mldsa_dir / "www"
+        (www_dir / "cdn-cgi").mkdir(parents=True, exist_ok=True)
+        (www_dir / "cdn-cgi" / "trace").write_text("kex=ML-DSA-65\n", encoding="utf-8")
         signature_verdict = "unknown"
         signature_detail = "ML-DSA signature handshake did not run."
+        signature_algorithms: list[str] = []
+        server_signature_error = ""
         try:
-            docker(
+            mldsa_cmd = (
+                "apk add --no-cache openssl >/dev/null 2>&1; "
+                "cd /www; exec openssl s_server -accept 8443 "
+                "-cert /tls/leaf.crt -key /tls/leaf.key -tls1_3 -WWW -msg -trace"
+            )
+            mldsa_args = [
                 "run", "-d", "--rm", "--name", server,
                 "--network", network, "--network-alias", "subject",
-                "-v", f"{mldsa_dir.resolve()}:/tls",
-                "-v", f"{binary.resolve()}:/pq-doctor:ro",
-                "--entrypoint", "/pq-doctor",
-                PROBER_IMAGE,
-                "trace-server",
-                "--listen", "0.0.0.0:8443",
-                "--cert", "/tls/leaf.crt",
-                "--key", "/tls/leaf.key",
+                "-v", f"{mldsa_dir.resolve()}:/tls:ro",
+                "-v", f"{www_dir.resolve()}:/www:ro",
+                "--entrypoint", "sh", PROBER_IMAGE, "-c", mldsa_cmd,
+            ]
+            if server_ip:
+                mldsa_args[5:5] = ["--ip", server_ip]
+            docker(*mldsa_args, timeout=60)
+            wait_tcp_ready(network, "subject", 8443, timeout=45)
+            time.sleep(0.2)
+            proc_mldsa = docker(
+                "run", "--rm", "--network", network,
+                "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
+                "-v", f"{clients_dir.resolve()}:/harness/clients:ro",
+                *env_args,
+                "--entrypoint", "sh",
+                image,
+                "-c", str(client_command),
                 timeout=60,
-            ) if not server_ip else docker(
-                "run", "-d", "--rm", "--name", server,
-                "--network", network, "--network-alias", "subject", "--ip", server_ip,
-                "-v", f"{mldsa_dir.resolve()}:/tls",
-                "-v", f"{binary.resolve()}:/pq-doctor:ro",
-                "--entrypoint", "/pq-doctor",
-                PROBER_IMAGE,
-                "trace-server",
-                "--listen", "0.0.0.0:8443",
-                "--cert", "/tls/leaf.crt",
-                "--key", "/tls/leaf.key",
-                timeout=60,
+                check=False,
             )
-            deadline = time.time() + 30
-            listening = False
-            while time.time() < deadline:
-                mldsa_logs = docker("logs", server, check=False, timeout=30)
-                if "listening on" in mldsa_logs.stdout + mldsa_logs.stderr:
-                    listening = True
-                    break
-                time.sleep(0.2)
-            if not listening:
-                signature_detail = "ML-DSA test trace-server did not start listening."
-            else:
-                wait_tcp_ready(network, "subject", 8443)
-                proc_mldsa = docker(
-                    "run", "--rm", "--network", network,
-                    "-v", f"{mldsa_dir.resolve()}:/harness/tls:ro",
-                    "-v", f"{clients_dir.resolve()}:/harness/clients:ro",
-                    *env_args,
-                    "--entrypoint", "sh",
-                    image,
-                    "-c", str(client_command),
-                    timeout=60,
-                    check=False,
+            mldsa_logs = docker("logs", server, check=False, timeout=30)
+            mldsa_log_text = mldsa_logs.stderr + "\n" + mldsa_logs.stdout
+            signature_algorithms = lib.parse_client_hello_signature_algorithms(mldsa_log_text)
+            server_signature_error = lib.extract_server_signature_failure(mldsa_log_text)
+            failure_text = proc_mldsa.stderr + " " + proc_mldsa.stdout
+            client_verdict, client_detail = lib.classify_client_failure(failure_text)
+            if proc_mldsa.returncode == 0 and "ML-DSA-65" in signature_algorithms:
+                signature_verdict = "ready"
+                signature_detail = (
+                    "TLS handshake completed with an ML-DSA-65 test certificate "
+                    "(ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature)."
                 )
-                mldsa_logs = docker("logs", server, check=False, timeout=30)
-                mldsa_log_text = mldsa_logs.stderr + "\n" + mldsa_logs.stdout
-                if proc_mldsa.returncode == 0 and "kex=" in mldsa_log_text:
-                    signature_verdict = "ready"
-                    signature_detail = (
-                        "TLS handshake completed with an ML-DSA-65 test certificate "
-                        "(ML-DSA-65 certificate key and signature, ML-DSA-65 handshake signature)."
-                    )
+            elif "ca load failed" in failure_text.lower() and case.get("mldsa_enabled") is False:
+                signature_verdict = "not_ready"
+                signature_detail = "Cannot verify an ML-DSA certificate: CA load failed; default build does not include ML-DSA."
+            elif signature_algorithms and "ML-DSA-65" not in signature_algorithms:
+                offered_mldsa = lib.mldsa_signature_algorithms(signature_algorithms)
+                if offered_mldsa:
+                    subject = f"Client hello does not offer ML-DSA-65 (offers {', '.join(offered_mldsa)})"
                 else:
-                    failure_text = proc_mldsa.stderr + " " + proc_mldsa.stdout
-                    lower_server = mldsa_log_text.lower()
-                    client_verdict, client_detail = lib.classify_client_failure(failure_text)
-                    if client_verdict == "not_ready":
-                        alert = client_detail.removeprefix("TLS alert: ").rstrip(".")
-                        signature_verdict = "not_ready"
-                        signature_detail = f"Cannot verify an ML-DSA certificate: {alert}."
-                    elif "ca load failed" in failure_text.lower() and case.get("mldsa_enabled") is False:
-                        signature_verdict = "not_ready"
-                        signature_detail = "Cannot verify an ML-DSA certificate: CA load failed; default build does not include ML-DSA."
-                    else:
-                        reason = client_detail.removeprefix("Could not test: ").rstrip(".")
-                        server_reason = ""
-                        if "no suitable signature algorithm" in lower_server:
-                            server_reason = "no suitable signature algorithm"
-                        elif "nosignatureschemesincommon" in lower_server:
-                            server_reason = "peer is incompatible: NoSignatureSchemesInCommon"
-                        if server_reason:
-                            signature_verdict = "unknown"
-                            signature_detail = (
-                                f"Could not test: {reason}; server trace: {server_reason}, no client alert."
-                            )
-                        else:
-                            signature_verdict, signature_detail = client_verdict, client_detail
+                    subject = "Client hello offers no ML-DSA signature algorithm"
+                signature_verdict = "not_ready"
+                signature_detail = subject + (
+                    f"; server: {server_signature_error}" if server_signature_error else ""
+                )
+            elif client_verdict == "not_ready":
+                alert = client_detail.removeprefix("TLS alert: ").rstrip(".")
+                signature_verdict = "not_ready"
+                signature_detail = f"Cannot verify an ML-DSA certificate: {alert}."
+            else:
+                reason = client_detail.removeprefix("Could not test: ").rstrip(".")
+                if server_signature_error:
+                    signature_verdict = "unknown"
+                    signature_detail = f"Could not test: {reason}; server: {server_signature_error}."
+                else:
+                    signature_verdict, signature_detail = client_verdict, client_detail
         except Exception as exc:  # noqa: BLE001 - keep the key-exchange result usable
             signature_verdict = "unknown"
             signature_detail = f"ML-DSA signature handshake could not be measured: {exc}"
@@ -1277,6 +1265,8 @@ def harness_client_tls(
             "check": str(case.get("check") or "outbound-tls"),
             "signature_verdict": signature_verdict,
             "signature_detail": signature_detail,
+            "signature_algorithms": signature_algorithms,
+            "mldsa_signature_algorithms": lib.mldsa_signature_algorithms(signature_algorithms),
             "certificate_key": "ML-DSA-65",
             "certificate_signature": "ML-DSA-65",
             "cnsa2_verdict": cnsa_verdict,
@@ -1288,7 +1278,10 @@ def harness_client_tls(
                 "client_stdout": str(proc_mldsa.stdout if "proc_mldsa" in locals() else ""),
                 "client_stderr": str(proc_mldsa.stderr if "proc_mldsa" in locals() else ""),
                 "client_exit_code": proc_mldsa.returncode if "proc_mldsa" in locals() else None,
-                "server_log": mldsa_log_text[-8000:] if "mldsa_log_text" in locals() else "",
+                "signature_algorithms": signature_algorithms,
+                "mldsa_signature_algorithms": lib.mldsa_signature_algorithms(signature_algorithms),
+                "server_error": server_signature_error,
+                "server_log": mldsa_log_text[-16000:] if "mldsa_log_text" in locals() else "",
                 "build_flags": str(case.get("build_flags") or ""),
             },
             "evidence": {"protocol": "tls", "key_exchange": kex},
@@ -1524,9 +1517,12 @@ def main() -> int:
             finding_records = [f for f in (report.get("findings") or []) if isinstance(f, dict)]
             for finding_record in finding_records:
                 if finding_record.get("signature_verdict") or finding_record.get("signature_detail"):
+                    signature_evidence = finding_record.get("signature_evidence") or {}
                     report["signature_test"] = {
                         "signature_verdict": finding_record.get("signature_verdict", ""),
                         "signature_detail": finding_record.get("signature_detail", ""),
+                        "signature_algorithms": list(signature_evidence.get("signature_algorithms") or []),
+                        "mldsa_signature_algorithms": list(signature_evidence.get("mldsa_signature_algorithms") or []),
                         "certificate_key": finding_record.get("certificate_key", ""),
                         "certificate_signature": finding_record.get("certificate_signature", ""),
                     }

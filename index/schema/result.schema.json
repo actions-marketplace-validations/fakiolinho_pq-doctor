@@ -146,6 +146,20 @@
           "type": "string",
           "description": "Handshake signature from the ML-DSA-65 test certificate run; empty when that run did not complete."
         },
+        "signature_algorithms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Signature algorithms listed in the client ClientHello signature_algorithms extension; empty when no ClientHello was received."
+        },
+        "mldsa_signature_algorithms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ML-DSA signature algorithms offered in the client ClientHello (ML-DSA-44, ML-DSA-65, ML-DSA-87)."
+        },
         "detail": {
           "type": "string"
         },

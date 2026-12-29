@@ -880,7 +880,9 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
         'A different network path, edge, load balancer or region can negotiate a different group.</div>',
         '<div class="callout"><strong>Scope:</strong> the verdict column grades transport key exchange. '
         'The Signatures column reports the presented certificate key, certificate signature and handshake signature separately. '
-        'Results describe the endpoint as reached on the test date, not every edge or region of the service.</div>',
+        'Results describe the endpoint as reached on the test date, not every edge or region of the service. '
+        'A <strong>Varies by edge</strong> label requires at least two completed handshakes negotiating different groups; '
+        'an incomplete handshake is recorded as an incomplete check, not as a different result.</div>',
     ]
     second_path = ROOT / "index" / "results" / "evidence" / "endpoints-second-tool.json"
     if second_path.exists():
@@ -904,13 +906,20 @@ def render_endpoints_page(products: list[dict[str, Any]], base: str) -> str:
             infra = json.loads(infra_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             infra = {}
-        if infra.get("outcome") == "varies_by_edge":
+        if infra.get("outcome") == "classical_confirmed":
+            parts.append(
+                '<div class="callout"><strong>Infura region check:</strong> '
+                f'<code>{esc(infra.get("host") or "mainnet.infura.io")}</code> completed TLS 1.3 handshakes with '
+                'classical <code>X25519</code> in CI, us-west-2 and us-east-1; the hybrid-only offer closed on those paths. '
+                'TLS 1.3-only probes from Athens closed before ServerHello, while curl from Athens negotiated TLS 1.2 '
+                'with <code>prime256v1</code>. The row remains <strong>Not PQ ready</strong>. '
+                '<a href="/data/evidence/endpoints-infura-second-tool.json">Transcript</a>.</div>'
+            )
+        elif infra.get("outcome") == "varies_by_edge":
             parts.append(
                 '<div class="callout"><strong>Infura region check:</strong> '
                 f'<code>{esc(infra.get("host") or "mainnet.infura.io")}</code> varies by edge: '
-                'us-west-2 negotiated classical X25519 while the Athens edge closed the default handshake; '
-                'the hybrid-only offer was closed from both locations. The row is marked <strong>Varies by edge</strong> '
-                'and is not counted as not ready. '
+                'completed handshakes from different locations negotiated different groups. '
                 '<a href="/data/evidence/endpoints-infura-second-tool.json">Transcript</a>.</div>'
             )
     if not results:
@@ -1388,6 +1397,8 @@ def render_case_evidence(
     signature_mldsa = result.get("signature_mldsa") or ""
     signature_verdict = result.get("signature_verdict") or "not_measured"
     signature_detail = result.get("signature_detail") or ""
+    signature_algorithms = list(result.get("signature_algorithms") or [])
+    mldsa_signature_algorithms = list(result.get("mldsa_signature_algorithms") or [])
     certificate_key = result.get("certificate_key") or ""
     certificate_signature = result.get("certificate_signature") or ""
     if signature_verdict == "unknown" or str(signature_detail).startswith("Could not test"):
@@ -1440,6 +1451,11 @@ def render_case_evidence(
         terminal += [
             f"protocol={protocol or 'n/a'} version={protocol_version or 'n/a'}",
             f"key_exchange={key_exchange or 'n/a'} signature={signature or 'n/a'} signature_verdict={signature_verdict}",
+            *(
+                [f"signature_algorithms={', '.join(signature_algorithms) if signature_algorithms else 'none'}"]
+                if case.get("role") == "client"
+                else []
+            ),
             f"base_os={base_os or 'n/a'}",
             f"tls_library={tls_display}",
             f"platform={platform}",
@@ -1495,6 +1511,17 @@ def render_case_evidence(
             ("Protocol", (protocol + (" " + protocol_version if protocol_version else "")).strip() or "n/a"),
             ("Signature verdict", verdict_label(signature_verdict)),
             ("Handshake signature", signature_mldsa or "n/a"),
+            *(
+                [
+                    ("ClientHello ML-DSA offered", ", ".join(mldsa_signature_algorithms) or "none"),
+                    (
+                        "ClientHello signature algorithms",
+                        ", ".join(signature_algorithms) if signature_algorithms else "not captured (no ClientHello)",
+                    ),
+                ]
+                if case.get("role") == "client"
+                else []
+            ),
             ("Certificate key", certificate_key or "n/a"),
             ("Certificate signature", certificate_signature or "n/a"),
             *(([("Signature detail", signature_detail)]) if signature_detail else []),
