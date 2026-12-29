@@ -76,5 +76,8 @@ Step 5: Compare the observed output with the prepared notice sentence by sentenc
 | We verified the group list and priority-string behavior independently with gnutls-cli | Step 4 fresh-VM `gnutls-cli` commands and output | Confirmed |
 | the raw pq-doctor report is linked from the report | `index/reports/configuration-limits-kafka-gnutls-java21.md` and its published evidence link | Confirmed in the report |
 | A build with ML-KEM support could change this result | Conditional statement; not a measurement claim | Kept as conditional |
+| Report: https://postquantumindex.org/reports/configuration-limits-kafka-gnutls-java21/ | Link check returned HTTP 200 on 2026-12-29 | Confirmed |
+| If a newer package or a build with leancrypto changes this, please reply in the Alpine package tracker. | Conditional request; not a measurement claim | Kept as conditional |
+| Marios Fakiolas / Post-Quantum Index | Notice signature | Attribution only |
 
 The fresh VM confirms the prepared Alpine packaging notice is ready to send after authorization.

@@ -1,7 +1,7 @@
 {
   "schema": "postquantumindex.verdicts",
   "schema_version": "1.0",
-  "generated_at": "2026-12-29T20:08:13Z",
+  "generated_at": "2026-12-29T20:13:22Z",
   "pq_doctor_version": "0.64.0",
   "products": [
     {
@@ -4379,7 +4379,7 @@
           "state": "ready",
           "headline": "PQ ready by default",
           "key_exchange": "X25519MLKEM768",
-          "signature_verdict": "not_ready",
+          "signature_verdict": "ready",
           "variants": [
             {
               "variant": "alpine",
@@ -4389,7 +4389,7 @@
             }
           ],
           "url": "https://postquantumindex.org/traefik/3.7/",
-          "last_tested": "2026-12-29T20:08:13+00:00"
+          "last_tested": "2026-12-29T20:13:22+00:00"
         },
         {
           "version": "3.6",
@@ -4497,10 +4497,10 @@
           "verdict": "ready",
           "key_exchange": "X25519MLKEM768",
           "signature": "RSA_PSS_SHA512",
-          "signature_verdict": "not_ready",
-          "signature_detail": "Serves an ML-DSA-65 test certificate: no. certificate key RSA-2048 (classical); certificate signed with sha256WithRSAEncryption (classical); handshake signature RSA_PSS_SHA512 (classical); classical certificate key and signature; not PQ ready",
-          "certificate_key": "RSA-2048",
-          "certificate_signature": "sha256WithRSAEncryption",
+          "signature_verdict": "ready",
+          "signature_detail": "Serves an ML-DSA-65 test certificate: yes.",
+          "certificate_key": "ML-DSA-65",
+          "certificate_signature": "ML-DSA-65",
           "tls_library": "Go crypto/tls",
           "tls_library_version": "go1.27.5",
           "evidence_level": "negotiated",
